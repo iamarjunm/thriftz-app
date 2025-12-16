@@ -1,12 +1,9 @@
 // Fallback for using MaterialIcons on Android and web.
 
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { SymbolWeight, SymbolViewProps } from 'expo-symbols';
+import { SymbolWeight } from 'expo-symbols';
 import { ComponentProps } from 'react';
-import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
-
-type IconMapping = Record<SymbolViewProps['name'], ComponentProps<typeof MaterialIcons>['name']>;
-type IconSymbolName = keyof typeof MAPPING;
+import { OpaqueColorValue, Platform, type StyleProp, type TextStyle } from 'react-native';
 
 /**
  * Add your SF Symbols to Material Icons mappings here.
@@ -17,8 +14,44 @@ const MAPPING = {
   'house.fill': 'home',
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
+  'chevron.left': 'chevron-left',
   'chevron.right': 'chevron-right',
-} as IconMapping;
+  'storefront.fill': 'storefront',
+  'tag.fill': 'local-offer',
+  'message.fill': 'message',
+  'person.fill': 'person',
+  'cart.fill': 'shopping-cart',
+  'checkmark.circle': 'check-circle',
+  'arrow.left.arrow.right': 'swap-horiz',
+  'book.fill': 'book',
+  'bicycle': 'pedal-bike',
+  'tshirt.fill': 'checkroom',
+  'laptopcomputer': 'laptop',
+  'sportscourt.fill': 'sports-basketball',
+  'sparkles': 'stars',
+  'star.fill': 'star',
+  'person.circle.fill': 'account-circle',
+  'magnifyingglass': 'search',
+  'line.3.horizontal.decrease': 'tune',
+  'square.and.pencil': 'edit',
+  'bag.fill': 'shopping-bag',
+  'list.bullet': 'list',
+  'heart.fill': 'favorite',
+  'bell.fill': 'notifications',
+  'creditcard.fill': 'credit-card',
+  'location.fill': 'location-on',
+  'clock': 'schedule',
+  'shield.fill': 'shield',
+  'questionmark.circle.fill': 'help',
+  'exclamationmark.bubble.fill': 'report-problem',
+  'info.circle.fill': 'info',
+  'arrow.right.square.fill': 'logout',
+  'sun.max.fill': 'wb-sunny',
+  'moon.fill': 'nightlight-round',
+  'bolt.fill': 'flash-on',
+} as const;
+
+export type IconSymbolName = keyof typeof MAPPING;
 
 /**
  * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.
@@ -37,5 +70,19 @@ export function IconSymbol({
   style?: StyleProp<TextStyle>;
   weight?: SymbolWeight;
 }) {
-  return <MaterialIcons color={color} size={size} name={MAPPING[name]} style={style} />;
+  const iconName = MAPPING[name];
+  if (!iconName) {
+    console.warn(`Icon "${name}" not found in mapping`);
+    return null;
+  }
+  
+  return (
+    <MaterialIcons 
+      color={color} 
+      size={size} 
+      name={iconName} 
+      style={style}
+      suppressHighlighting
+    />
+  );
 }

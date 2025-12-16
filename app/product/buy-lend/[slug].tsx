@@ -1,0 +1,747 @@
+import { useMemo } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Image, ActivityIndicator } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTheme } from '@/contexts/ThemeContext';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useProductBySlug, useProductListings } from '@/hooks/useProductListings';
+import { getImageUrl } from '@/lib/sanity';
+
+const CONDITION_MAP = {
+  'new': { label: 'Brand New', color: '#10B981' },
+  'like-new': { label: 'Like New', color: '#3B82F6' },
+  'good': { label: 'Good', color: '#F59E0B' },
+  'fair': { label: 'Fair', color: '#F97316' },
+  'poor': { label: 'Poor', color: '#EF4444' },
+};
+
+export default function BuyLendProductScreen() {
+  const router = useRouter();
+  const { slug } = useLocalSearchParams<{ slug?: string }>();
+  const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const { product, loading, error } = useProductBySlug(slug || '');
+  const { products: allProducts } = useProductListings();
+
+  // Debug log
+  console.log('Product data:', product ? { 
+    id: product._id, 
+    hasImages: !!product.images, 
+    imagesLength: product.images?.length,
+    imagesType: typeof product.images,
+    images: product.images 
+  } : 'No product');
+
+  const suggestedProducts = useMemo(() => {
+    if (!product) return [];
+    return allProducts
+      .filter(item => item && item._id !== product._id && item.category === product.category)
+      .slice(0, 4);
+  }, [product, allProducts]);
+
+  const bottomPadding = Math.max(insets.bottom, 18) + 100;
+
+  // Early return for loading state
+  if (loading) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.tint} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading product...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !product) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <View style={styles.emptyState}>
+          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}>
+            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
+          </View>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>Listing unavailable</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            {error || 'This product listing might have been removed or is no longer available.'}
+          </Text>
+          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
+            <Text style={styles.backButtonText}>Go back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Safety check - ensure product has required fields before rendering
+  // Check if images is an array with at least one element
+  if (!product.images || !Array.isArray(product.images) || product.images.length === 0 || !product.condition || !product.listingType) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <View style={styles.emptyState}>
+          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}>
+            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
+          </View>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>Incomplete data</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            This product listing has incomplete information.
+          </Text>
+          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
+            <Text style={styles.backButtonText}>Go back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // NOW it's safe to access these properties because we've verified above
+  const isRental = product.listingType === 'lend';
+  const conditionInfo = CONDITION_MAP[product.condition];
+  const displayPrice = isRental ? product.rentalRate?.amount : product.price;
+  const imageUrl = getImageUrl(product.images[0], 800, 800); // Safe now - we verified images is an array with length > 0
+
+  const formatTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+    
+    if (diffInDays === 0) return 'today';
+    if (diffInDays === 1) return 'yesterday';
+    if (diffInDays < 7) return `${diffInDays} days ago`;
+    if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
+    return `${Math.floor(diffInDays / 30)} months ago`;
+  };
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={[styles.headerIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]} 
+          onPress={() => router.back()}
+        >
+          <IconSymbol name="chevron.left" size={22} color={colors.text} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
+      >
+        {/* Product Image */}
+        <View style={[styles.mediaContainer, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}>
+          {imageUrl ? (
+            <Image source={{ uri: imageUrl }} style={styles.productImage} resizeMode="cover" />
+          ) : (
+            <View style={styles.mediaPlaceholder}>
+              <IconSymbol name="bag.fill" size={56} color={isDark ? colors.border : '#D1D5DB'} />
+            </View>
+          )}
+          <View style={[styles.typeBadge, { backgroundColor: isRental ? '#2563EB' : colors.tint }]}>
+            <Text style={styles.typeBadgeText}>{isRental ? 'FOR RENT' : 'FOR SALE'}</Text>
+          </View>
+          {product.isBoosted && (
+            <View style={styles.boostedBadge}>
+              <IconSymbol name="star.fill" size={16} color="#FFD700" />
+              <Text style={styles.boostedText}>Boosted</Text>
+            </View>
+          )}
+          {/* Single wishlist icon - top right */}
+          <TouchableOpacity 
+            style={styles.wishlistIconButton}
+            onPress={() => router.push('/wishlist')}
+          >
+            <IconSymbol name="heart.fill" size={20} color={colors.tint} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Product Info */}
+        <View style={styles.section}>
+          <Text style={[styles.title, { color: colors.text }]}>{product.title}</Text>
+          
+          <View style={styles.metaRow}>
+            {product.location && (
+              <View style={[styles.metaPill, { backgroundColor: `${colors.tint}15` }]}>
+                <IconSymbol name="location.fill" size={14} color={colors.tint} />
+                <Text style={[styles.metaText, { color: colors.tint }]}>
+                  {product.location.lat.toFixed(2)}, {product.location.lng.toFixed(2)}
+                </Text>
+              </View>
+            )}
+            <View style={[styles.metaPill, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
+              <IconSymbol name="clock" size={14} color={colors.textSecondary} />
+              <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                {formatTimeAgo(product._createdAt)}
+              </Text>
+            </View>
+          </View>
+
+          {/* Price */}
+          <View style={styles.priceBlock}>
+            <Text style={[styles.price, { color: colors.tint }]}>
+              ₹{displayPrice?.toLocaleString('en-IN')}
+            </Text>
+            {isRental && product.rentalRate && (
+              <Text style={[styles.period, { color: colors.textSecondary }]}>
+                /{product.rentalRate.duration}
+              </Text>
+            )}
+          </View>
+
+          {/* Tags */}
+          <View style={styles.tagRow}>
+            <View style={[styles.tag, { backgroundColor: `${conditionInfo.color}15` }]}>
+              <Text style={[styles.tagText, { color: conditionInfo.color }]}>{conditionInfo.label}</Text>
+            </View>
+            {product.category && (
+              <View style={[styles.tag, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
+                <Text style={[styles.tagText, { color: colors.textSecondary }]}>
+                  {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Rental Details */}
+          {isRental && product.rentalRate?.deposit && (
+            <View style={[styles.rentalInfo, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}>
+              <IconSymbol name="shield.fill" size={20} color={colors.tint} />
+              <View style={styles.rentalInfoText}>
+                <Text style={[styles.rentalInfoLabel, { color: colors.textSecondary }]}>Security deposit</Text>
+                <Text style={[styles.rentalInfoValue, { color: colors.text }]}>
+                  ₹{product.rentalRate.deposit.toLocaleString('en-IN')}
+                </Text>
+              </View>
+            </View>
+          )}
+        </View>
+
+        {/* Description */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Description</Text>
+          <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
+            {product.description}
+          </Text>
+        </View>
+
+        {/* Product Age */}
+        {product.productAge && (product.productAge.years || product.productAge.months) && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Product Age</Text>
+            <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
+              {product.productAge.years ? `${product.productAge.years} year${product.productAge.years > 1 ? 's' : ''}` : ''}
+              {product.productAge.years && product.productAge.months ? ' and ' : ''}
+              {product.productAge.months ? `${product.productAge.months} month${product.productAge.months > 1 ? 's' : ''}` : ''}
+            </Text>
+          </View>
+        )}
+
+        {/* Seller Information */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Seller information</Text>
+          <View style={[styles.sellerCard, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}>
+            <View style={[styles.sellerAvatar, { backgroundColor: `${colors.tint}26` }]}>
+              <Text style={[styles.sellerAvatarText, { color: colors.tint }]}>
+                {product.isAnonymous 
+                  ? (product.anonymousName || 'Anonymous')[0] 
+                  : (product.seller?.fullName?.[0] || 'U')}
+              </Text>
+            </View>
+            <View style={styles.sellerMeta}>
+              <Text style={[styles.sellerName, { color: colors.text }]}>
+                {product.isAnonymous ? (product.anonymousName || 'Anonymous') : (product.seller?.fullName || 'Unknown User')}
+              </Text>
+              <Text style={[styles.sellerSub, { color: colors.textSecondary }]}>
+                Active {formatTimeAgo(product._createdAt)}
+              </Text>
+            </View>
+            {!product.isAnonymous && product.seller?._id && (
+              <TouchableOpacity 
+                style={[styles.viewProfile, { borderColor: colors.border }]}
+                onPress={() => router.push({ pathname: '/profile/[id]', params: { id: product.seller._id } } as any)}
+              >
+                <Text style={[styles.viewProfileText, { color: colors.textSecondary }]}>View profile</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
+        {/* Listing Details */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Listing details</Text>
+          <View style={[styles.detailGrid, { borderColor: colors.border }]}> 
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Type</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
+                {isRental ? 'Rental listing' : 'Buy outright'}
+              </Text>
+            </View>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Category</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
+                {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
+              </Text>
+            </View>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Condition</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>{conditionInfo.label}</Text>
+            </View>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Boosted</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
+                {product.isBoosted ? 'Yes' : 'No'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Tags */}
+        {product.tags && product.tags.length > 0 && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Tags</Text>
+            <View style={styles.tagsContainer}>
+              {product.tags.map((tag, index) => (
+                <View key={index} style={[styles.tagChip, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
+                  <Text style={[styles.tagChipText, { color: colors.textSecondary }]}>{tag}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Suggested Products */}
+        {suggestedProducts.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>More like this</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestedRow}>
+              {suggestedProducts.map(item => {
+                const itemImageUrl = (item.images && item.images.length > 0) ? getImageUrl(item.images[0], 400, 400) : null;
+                const itemPrice = item.listingType === 'sell' ? item.price : item.rentalRate?.amount;
+                
+                return (
+                  <TouchableOpacity
+                    key={item._id}
+                    style={[styles.suggestedCard, { backgroundColor: colors.card }]}
+                    onPress={() => router.push({ pathname: '/product/buy-lend/[slug]', params: { slug: item.slug.current } })}
+                  >
+                    <View style={[styles.suggestedImage, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}>
+                      {itemImageUrl ? (
+                        <Image source={{ uri: itemImageUrl }} style={styles.suggestedImageFill} resizeMode="cover" />
+                      ) : (
+                        <IconSymbol name="bag.fill" size={24} color={colors.border} />
+                      )}
+                    </View>
+                    <View style={styles.suggestedInfo}>
+                      <Text style={[styles.suggestedTitle, { color: colors.text }]} numberOfLines={2}>
+                        {item.title}
+                      </Text>
+                      <Text style={[styles.suggestedPrice, { color: colors.tint }]}>
+                        ₹{itemPrice?.toLocaleString('en-IN')}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* Footer */}
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: colors.card,
+            borderTopColor: colors.border,
+            paddingBottom: Math.max(insets.bottom, 18),
+          },
+        ]}
+      >
+        <TouchableOpacity 
+          style={[styles.footerAction, { borderColor: colors.border }]}
+          onPress={() => router.push('/wishlist')}
+        >
+          <IconSymbol name="heart.fill" size={20} color={colors.tint} />
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={[styles.footerPrimary, { backgroundColor: colors.tint }]}
+          onPress={() => router.push('/messages')}
+        >
+          <Text style={styles.footerPrimaryText}>Message seller</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    paddingHorizontal: 16,
+    paddingTop: 56, // Added padding at top
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  headerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wishlistIconButton: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  scrollContent: {
+    paddingTop: 70,
+  },
+  mediaContainer: {
+    marginHorizontal: 16,
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 20,
+    position: 'relative',
+  },
+  productImage: {
+    width: '100%',
+    height: 300,
+  },
+  mediaPlaceholder: {
+    height: 300,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  typeBadge: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  typeBadgeText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 12,
+  },
+  boostedBadge: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  boostedText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 12,
+  },
+  section: {
+    paddingHorizontal: 16,
+    marginBottom: 24,
+    gap: 12,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 32,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    gap: 10,
+    flexWrap: 'wrap',
+  },
+  metaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  metaText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  priceBlock: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  price: {
+    fontSize: 32,
+    fontWeight: '800',
+  },
+  period: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  tagRow: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  tag: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  tagText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  rentalInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  rentalInfoText: {
+    flex: 1,
+  },
+  rentalInfoLabel: {
+    fontSize: 12,
+    marginBottom: 4,
+  },
+  rentalInfoValue: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  sectionBody: {
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  sellerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 16,
+  },
+  sellerAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sellerAvatarText: {
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  sellerMeta: {
+    flex: 1,
+  },
+  sellerName: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  sellerSub: {
+    fontSize: 13,
+  },
+  viewProfile: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  viewProfileText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  detailGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    borderWidth: 1,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  detailItem: {
+    width: '50%',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderRightWidth: 1,
+  },
+  detailLabel: {
+    fontSize: 11,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    marginBottom: 6,
+    fontWeight: '600',
+  },
+  detailValue: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tagChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  tagChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  suggestedRow: {
+    gap: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  suggestedCard: {
+    width: 160,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  suggestedImage: {
+    width: '100%',
+    height: 180,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  suggestedImageFill: {
+    width: '100%',
+    height: '100%',
+  },
+  suggestedInfo: {
+    padding: 12,
+    gap: 6,
+  },
+  suggestedTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  suggestedPrice: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  footerAction: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerPrimary: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerPrimaryText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    gap: 16,
+  },
+  emptyIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  emptySubtitle: {
+    fontSize: 15,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  backButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginTop: 8,
+  },
+  backButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 16,
+  },
+});
