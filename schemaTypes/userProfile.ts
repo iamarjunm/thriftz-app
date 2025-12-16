@@ -1,0 +1,228 @@
+import { defineType, defineField } from "sanity";
+
+export default defineType({
+  name: "userProfile",
+  title: "User Profile",
+  type: "document",
+  fields: [
+    {
+      name: "uid",
+      title: "Firebase UID",
+      type: "string",
+      validation: (Rule) => Rule.required(),
+    },
+    {
+      name: "fullName",
+      title: "Full Name",
+      type: "string",
+      validation: (Rule) => Rule.required(),
+    },
+    {
+      name: "email",
+      title: "Email Address",
+      type: "string",
+      validation: (Rule) => Rule.email(),
+    },
+    {
+      name: "phone",
+      title: "Phone Number",
+      type: "string",
+      description: "Please enter a valid phone number with country code",
+      validation: (Rule) => Rule.regex(
+        /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]*$/,
+        {
+          name: "phone number",
+        }
+      ),
+    },
+    {
+      name: "profileImage",
+      title: "Profile Image",
+      type: "image",
+      options: {
+        hotspot: true,
+      },
+      fields: [
+        {
+          name: "alt",
+          title: "Alternative Text",
+          type: "string",
+          description: "Important for SEO and accessibility",
+        }
+      ]
+    },
+    {
+      name: "bio",
+      title: "Biography",
+      type: "text",
+      rows: 4,
+    },
+    {
+      name: "socialLinks",
+      title: "Social Links",
+      type: "array",
+      of: [{ type: "url" }],
+      description: "Links to your social media profiles",
+    },
+    {
+      name: "joinedDate",
+      title: "Joined Date",
+      type: "datetime",
+      initialValue: () => new Date().toISOString(),
+      readOnly: true,
+    },
+    {
+      name: "currentSubscription",
+      title: "Current Active Subscription",
+      type: "reference",
+      to: [{ type: "userSubscription" }],
+      description: "Reference to the user's current active subscription (optional for free users)"
+    },
+    {
+      name: "monthlyListingsUsed",
+      title: "Monthly Listings Used",
+      type: "number",
+      initialValue: 0,
+      description: "Number of listings used this month (starts at 0 for all users)",
+      validation: Rule => Rule.min(0)
+    },
+    {
+      name: "monthlyProductAdsUsed",
+      title: "Monthly Product Ads Used",
+      type: "number",
+      initialValue: 0,
+      description: "Number of product ads used this month (starts at 0 for all users)",
+      validation: Rule => Rule.min(0)
+    },
+    {
+      name: "lastListingReset",
+      title: "Last Listing Reset Date",
+      type: "datetime",
+      description: "Date when monthly listings were last reset (auto-set for new users)",
+      initialValue: () => new Date().toISOString()
+    },
+    {
+      name: "extraListingsPurchased",
+      title: "Extra Listings Purchased",
+      type: "number",
+      initialValue: 0,
+      description: "Number of extra listings purchased by the user (lifetime total)",
+      validation: Rule => Rule.min(0)
+    },
+    // Credits System
+    defineField({
+      name: 'totalCredits',
+      title: 'Total Credits',
+      type: 'number',
+      initialValue: 0,
+      description: 'Total credits available to the user',
+      validation: Rule => Rule.min(0).integer(),
+    }),
+    defineField({
+      name: 'lifetimeCreditsEarned',
+      title: 'Lifetime Credits Earned',
+      type: 'number',
+      initialValue: 0,
+      description: 'Total credits earned by the user (includes spent credits)',
+      validation: Rule => Rule.min(0).integer(),
+    }),
+    defineField({
+      name: 'creditsHistory',
+      title: 'Credits History',
+      type: 'array',
+      of: [{
+        type: 'object',
+        fields: [
+          {name: 'date', type: 'datetime', title: 'Date', initialValue: () => new Date().toISOString()},
+          {name: 'amount', type: 'number', title: 'Amount'},
+          {name: 'type', type: 'string', title: 'Type', 
+            options: {
+              list: [
+                {title: 'Sign Up Bonus', value: 'signup'},
+                {title: 'Referral Bonus', value: 'referral'},
+                {title: 'Purchase', value: 'purchase'},
+                {title: 'Redemption', value: 'redemption'},
+                {title: 'Admin Adjustment', value: 'admin'},
+                {title: 'Activity Reward', value: 'activity'},
+                {title: 'Other', value: 'other'}
+              ]
+            }
+          },
+          {name: 'description', type: 'string', title: 'Description'},
+          {name: 'referenceId', type: 'string', title: 'Reference ID'},
+        ]
+      }],
+      description: 'History of all credit transactions',
+    }),
+    
+    // Referral System
+    defineField({
+      name: 'referralCode',
+      title: 'Referral Code',
+      type: 'string',
+      description: 'Unique code used to refer other users',
+      readOnly: true,
+    }),
+    defineField({
+      name: 'referredBy',
+      title: 'Referred By',
+      type: 'reference',
+      to: [{type: 'userProfile'}],
+      description: 'The user who referred this user',
+    }),
+    defineField({
+      name: 'referralStats',
+      title: 'Referral Stats',
+      type: 'object',
+      fields: [
+        {name: 'totalReferrals', type: 'number', title: 'Total Referrals', initialValue: 0},
+        {name: 'activeReferrals', type: 'number', title: 'Active Referrals', initialValue: 0},
+        {name: 'creditsEarned', type: 'number', title: 'Credits Earned', initialValue: 0},
+      ],
+      description: 'Statistics about user\'s referrals',
+    }),
+    
+    // Rewards
+    defineField({
+      name: 'rewardHistory',
+      title: 'Reward Redemption History',
+      type: 'array',
+      of: [{
+        type: 'reference',
+        to: [{type: 'reward'}],
+        options: {
+          disableNew: true,
+        }
+      }],
+      description: 'History of rewards redeemed by the user',
+    }),
+    defineField({
+      name: 'savedRewards',
+      title: 'Saved Rewards',
+      type: 'array',
+      of: [{
+        type: 'reference',
+        to: [{type: 'reward'}],
+        options: {
+          disableNew: true,
+        }
+      }],
+      description: 'Rewards saved by the user for later',
+    })
+  ],
+  preview: {
+    select: {
+      title: 'fullName',
+      subtitle: 'email',
+      media: 'profileImage'
+    },
+    prepare(selection) {
+      const { title, subtitle, media } = selection;
+      return {
+        title: title || 'Unnamed User',
+        subtitle: subtitle || 'No Email',
+        media: media
+      };
+    }
+  }
+});
