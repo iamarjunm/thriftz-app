@@ -78,6 +78,12 @@ export default defineType({
       to: [{ type: "userSubscription" }],
       description: "Reference to the user's current active subscription (optional for free users)"
     },
+     {
+      name: "hasCreatedFirstListing",
+      title: "Has Created First Listing",
+      type: "boolean",
+      initialValue: false
+    },
     {
       name: "monthlyListingsUsed",
       title: "Monthly Listings Used",
@@ -142,6 +148,7 @@ export default defineType({
                 {title: 'Referral Bonus', value: 'referral'},
                 {title: 'Purchase', value: 'purchase'},
                 {title: 'Redemption', value: 'redemption'},
+                 {title: 'Listing Spend', value: 'listing'},
                 {title: 'Admin Adjustment', value: 'admin'},
                 {title: 'Activity Reward', value: 'activity'},
                 {title: 'Other', value: 'other'}

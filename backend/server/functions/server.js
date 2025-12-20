@@ -1,0 +1,191 @@
+const http = require('http');
+const path = require('path');
+const mongoose = require('mongoose');
+const app = require('./app');
+const { connectMongo } = require('./config/mongo');
+const { Message, Conversation } = require('./utils/chatUtils');
+const { Server } = require('socket.io');
+
+// Load environment variables from backend directory (Docker context)
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+
+const PORT = 5000;
+
+// Create HTTP server
+const server = http.createServer(app);
+
+// Set up Socket.IO
+const io = new Server(server, {
+  cors: {
+    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : [
+      process.env.DEV_FRONTEND_URL || "http://localhost:5173", 
+      process.env.DOCKER_FRONTEND_URL || "http://localhost:3001",
+      process.env.DOCKER_INTERNAL_URL || "http://frontend-staging:80",
+      process.env.PRODUCTION_URL || "https://mujthriftz.in"
+    ],
+    credentials: true,
+  },
+});
+
+// Socket.IO events
+io.on('connection', (socket) => {
+  console.log('A user connected:', socket.id);
+
+  // Join a conversation room
+  socket.on('join-conversation', ({ conversationId }) => {
+    socket.join(conversationId);
+  });
+
+  // Handle sending a message via Socket.IO with optimized performance
+  socket.on('send-message', async (messageData, ack) => {
+    if (!messageData || !messageData.conversationId) {
+      if (typeof ack === 'function') {
+        ack({ success: false, error: 'Invalid message data' });
+      }
+      return;
+    }
+
+    const { conversationId, senderId, receiverId, message, type, productId, requestId, id: tempId } = messageData;
+    const startTime = Date.now();
+    
+    // Create message data for database
+    const dbMessageData = {
+      conversationId,
+      senderId,
+      receiverId,
+      message: message ? message.trim() : '',
+      status: 'sent',
+      type: type || 'product',
+      timestamp: new Date(),
+    };
+
+    // Set the appropriate ID field
+    if (productId) dbMessageData.productId = productId;
+    if (requestId) dbMessageData.requestId = requestId;
+
+    try {
+      // Send immediate optimistic acknowledgment
+      if (typeof ack === 'function') {
+        ack({ 
+          success: true, 
+          tempId,
+          status: 'sending'
+        });
+      }
+
+      // Save message to database
+      const newMessage = await Message.create(dbMessageData);
+      
+      // Update conversation metadata (fire and forget)
+      Conversation.findByIdAndUpdate(
+        conversationId,
+        {
+          lastMessage: dbMessageData.message,
+          lastUpdated: new Date(),
+        },
+        { new: true, timestamps: false }
+      ).catch(console.error);
+
+      // Create the complete message object
+      const messageWithId = {
+        ...dbMessageData,
+        id: newMessage._id.toString(),
+        _id: newMessage._id.toString(),
+        timestamp: newMessage.timestamp.toISOString(),
+        status: 'sent',
+        tempId
+      };
+
+      // Broadcast to all clients including sender
+      io.to(conversationId).emit('receive-message', messageWithId);
+
+    } catch (err) {
+      console.error('Error sending message via Socket.IO:', err);
+      // Send error to sender only
+      socket.emit('message-error', { 
+        error: 'Failed to send message',
+        tempId,
+        status: 'error'
+      });
+    }
+  });
+
+  // Handle typing indicators
+  socket.on('typing', ({ conversationId, userId, isTyping }) => {
+    socket.to(conversationId).emit('user-typing', { userId, isTyping });
+  });
+
+  // Fast path: fetch messages via socket
+  socket.on('get-messages', async ({ conversationId, limit = 200 }, ack) => {
+    try {
+      if (!conversationId) {
+        return typeof ack === 'function' && ack({ success: false, error: 'conversationId required' });
+      }
+      const query = Message.find({ conversationId }).sort({ timestamp: 1 });
+      if (limit && Number.isFinite(limit)) query.limit(Math.max(1, Math.min(1000, limit)));
+      const docs = await query.lean();
+      const out = docs.map(m => ({
+        ...m,
+        id: m._id.toString(),
+        _id: m._id.toString(),
+        timestamp: m.timestamp instanceof Date ? m.timestamp.toISOString() : new Date(m.timestamp).toISOString(),
+      }));
+      if (typeof ack === 'function') ack({ success: true, messages: out });
+    } catch (e) {
+      if (typeof ack === 'function') ack({ success: false, error: e.message });
+    }
+  });
+
+  // Fast path: fetch conversations for a user
+  socket.on('get-conversations-for-user', async ({ userId, limit = 100 }, ack) => {
+    try {
+      if (!userId) return typeof ack === 'function' && ack({ success: false, error: 'userId required' });
+      const query = Conversation.find({ participants: userId }).sort({ lastUpdated: -1 });
+      if (limit && Number.isFinite(limit)) query.limit(Math.max(1, Math.min(500, limit)));
+      const docs = await query.lean();
+      const out = docs.map(c => ({
+        ...c,
+        conversationId: c._id.toString(),
+        _id: c._id.toString(),
+        lastUpdated: c.lastUpdated instanceof Date ? c.lastUpdated.toISOString() : new Date(c.lastUpdated).toISOString(),
+      }));
+      if (typeof ack === 'function') ack({ success: true, conversations: out });
+    } catch (e) {
+      if (typeof ack === 'function') ack({ success: false, error: e.message });
+    }
+  });
+
+  // Fast path: unread counts for user
+  socket.on('get-unread-count', async ({ userId }, ack) => {
+    try {
+      if (!userId) return typeof ack === 'function' && ack({ success: false, error: 'userId required' });
+      const unreadMessages = await Message.find({ receiverId: userId, status: { $ne: 'read' } }).lean();
+      const totalUnread = unreadMessages.length;
+      const conversations = {};
+      unreadMessages.forEach(msg => {
+        conversations[msg.conversationId] = (conversations[msg.conversationId] || 0) + 1;
+      });
+      if (typeof ack === 'function') ack({ success: true, totalUnread, conversations });
+    } catch (e) {
+      if (typeof ack === 'function') ack({ success: false, error: e.message });
+    }
+  });
+
+  socket.on('disconnect', () => {
+    console.log('User disconnected:', socket.id);
+  });
+});
+
+// Connect to MongoDB and start server
+connectMongo().then((mongoConnected) => {
+  if (mongoConnected) {
+    console.log('Server started with MongoDB support');
+  } else {
+    console.log('Server started without MongoDB (chat features will be limited)');
+  }
+  
+  server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log(`API available at http://localhost:${PORT}/api`);
+  });
+}); 

@@ -1,0 +1,18 @@
+const CREDIT_RULES = {
+  SIGNUP: 50,
+  FIRST_LISTING: 100,
+  LISTING_SUCCESS: 50,
+  REFERRAL: {
+    REFERRER: 150,
+    NEW_USER: 100
+  },
+ 
+  PURCHASE_PERCENT: 0.02,
+  REWARD_CASHBACK_PERCENT: 0.10,
+  LIKES: {
+    COUNT: 10,
+    COINS: 2
+  }
+};
+
+module.exports = { CREDIT_RULES };
