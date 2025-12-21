@@ -1,8 +1,8 @@
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
-import { ProductCard } from './ProductCard';
-import type { MiniStoreProduct } from '@/hooks/useMiniStoreProducts';
 import { useTheme } from '@/contexts/ThemeContext';
+import type { MiniStoreProduct } from '@/hooks/useMiniStoreProducts';
 import { useMemo } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ProductCard } from './ProductCard';
 
 interface ProductGridProps {
   products: MiniStoreProduct[];
@@ -14,13 +14,14 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
   const { width } = useWindowDimensions();
 
   const layout = useMemo(() => {
-    const horizontalPadding = 16;
-    const columnGap = 16;
-    const minimumCardWidth = 180;
+    const horizontalPadding = 12; // Reduced from 16 to 12 for more compact layout
+    const columnGap = 12; // Reduced gap between items
+    const minimumCardWidth = 80; // Reduced minimum width to fit 4 items
 
-  const availableWidth = Math.max(width - horizontalPadding * 2, minimumCardWidth);
-  const columns = Math.max(2, Math.floor((availableWidth + columnGap) / (minimumCardWidth + columnGap)));
-  const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
+    const availableWidth = width - horizontalPadding * 2;
+    // Always use 4 columns if possible, otherwise fall back to 3 or 2
+    const columns = Math.min(4, Math.max(2, Math.floor((availableWidth + columnGap) / (minimumCardWidth + columnGap))));
+    const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
 
     return {
       columns,
@@ -65,9 +66,10 @@ const styles = StyleSheet.create({
   productsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingTop: 12,
+    paddingTop: 8,
+    paddingBottom: 8,
   },
   productCardWrapper: {
-    marginBottom: 18,
+    marginBottom: 12, // Reduced from 18 to 12 for more compact vertical spacing
   },
 });

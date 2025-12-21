@@ -1,20 +1,18 @@
-import { StyleSheet, View, Animated, TouchableOpacity, ActivityIndicator, RefreshControl, Image, ScrollView, Dimensions, Pressable, StatusBar } from 'react-native';
-import { useState, useRef, useMemo } from 'react';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppHeader } from '@/components/shared/AppHeader';
+import { ThemedText } from '@/components/themed-text';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useProductListings, ProductListing } from '@/hooks/useProductListings';
+import { ProductListing, useProductListings } from '@/hooks/useProductListings';
 import { getImageUrl } from '@/lib/sanity';
-import { ThemedText } from '@/components/themed-text';
-import { AppHeader } from '@/components/shared/AppHeader';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = (SCREEN_WIDTH - 48) / 2;
+import { useRouter } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Image, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type TabType = 'all' | 'sell' | 'lend';
 type SortType = 'recent' | 'price-low' | 'price-high' | 'boosted';
+type ViewMode = 'grid' | 'list';
 
 const CATEGORIES = [
   { value: 'all', label: 'All', icon: 'list.bullet' },
@@ -40,10 +38,12 @@ export default function BuyLendScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const { width } = useWindowDimensions();
   const scrollY = useRef(new Animated.Value(0)).current;
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortType>('recent');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [refreshing, setRefreshing] = useState(false);
   
   const { products, loading, error, refetch } = useProductListings();
@@ -85,7 +85,23 @@ export default function BuyLendScreen() {
     router.push({ pathname: '/product/buy-lend/[slug]', params: { slug: product.slug.current } } as any);
   };
 
-  const renderProductCard = (product: ProductListing) => {
+  const gridLayout = useMemo(() => {
+    const horizontalPadding = 16;
+    const gap = 12;
+
+    const columns = width >= 1024 ? 5 : width >= 820 ? 4 : width >= 420 ? 3 : 2;
+    const available = Math.max(width - horizontalPadding * 2, 240);
+    const cardWidth = (available - gap * (columns - 1)) / columns;
+
+    return {
+      columns,
+      gap,
+      horizontalPadding,
+      cardWidth,
+    };
+  }, [width]);
+
+  const renderGridProductCard = (product: ProductListing) => {
     const imageUrl = (product.images && product.images.length > 0) ? getImageUrl(product.images[0], 400, 400) : null;
     const conditionInfo = CONDITION_MAP[product.condition];
     const displayPrice = product.listingType === 'sell' ? product.price : product.rentalRate?.amount;
@@ -93,7 +109,16 @@ export default function BuyLendScreen() {
     const inWishlist = isInWishlist(product._id);
 
     return (
-      <Pressable key={product._id} style={[styles.productCard, { backgroundColor: colors.card }]} onPress={() => handleProductPress(product)}>
+      <Pressable
+        style={[
+          styles.productCard,
+          {
+            width: gridLayout.cardWidth,
+            backgroundColor: colors.card,
+          },
+        ]}
+        onPress={() => handleProductPress(product)}
+      >
         <View style={styles.imageContainer}>
           {imageUrl ? (
             <Image source={{ uri: imageUrl }} style={styles.productImage} resizeMode="cover" />
@@ -148,6 +173,74 @@ export default function BuyLendScreen() {
     );
   };
 
+  const renderListProductRow = (product: ProductListing) => {
+    const imageUrl = (product.images && product.images.length > 0) ? getImageUrl(product.images[0], 300, 300) : null;
+    const conditionInfo = CONDITION_MAP[product.condition];
+    const displayPrice = product.listingType === 'sell' ? product.price : product.rentalRate?.amount;
+    const priceLabel = product.listingType === 'sell' ? '' : `/${product.rentalRate?.duration || 'day'}`;
+    const inWishlist = isInWishlist(product._id);
+
+    return (
+      <Pressable
+        style={[styles.listRow, { backgroundColor: colors.card, borderColor: colors.border }]}
+        onPress={() => handleProductPress(product)}
+      >
+        <View style={[styles.listImageWrap, { backgroundColor: colors.neutral }]}>
+          {imageUrl ? (
+            <Image source={{ uri: imageUrl }} style={styles.listImage} resizeMode="cover" />
+          ) : (
+            <View style={styles.listImagePlaceholder}>
+              <IconSymbol name="bag.fill" size={22} color={colors.border} />
+            </View>
+          )}
+          <View style={[styles.listTypeBadge, { backgroundColor: product.listingType === 'sell' ? colors.tint : '#3B82F6' }]}>
+            <ThemedText style={styles.typeBadgeText}>{product.listingType === 'sell' ? 'SELL' : 'RENT'}</ThemedText>
+          </View>
+        </View>
+
+        <View style={styles.listInfo}>
+          <ThemedText style={[styles.listTitle, { color: colors.text }]} numberOfLines={2}>
+            {product.title}
+          </ThemedText>
+
+          <View style={styles.listMetaRow}>
+            <View style={[styles.conditionBadge, { backgroundColor: `${conditionInfo.color}15` }]}>
+              <ThemedText style={[styles.conditionText, { color: conditionInfo.color }]}>{conditionInfo.label}</ThemedText>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.listWishlistButton, { backgroundColor: `${colors.text}0D` }]}
+              onPress={(e) => {
+                e.stopPropagation();
+                toggleWishlist(product._id);
+              }}
+            >
+              <IconSymbol name="heart.fill" size={14} color={inWishlist ? "#FF6B9D" : colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <ThemedText style={[styles.listPrice, { color: colors.tint }]}>
+            ₹{displayPrice?.toLocaleString('en-IN')}
+            {priceLabel && <ThemedText style={[styles.priceLabel, { color: colors.textSecondary }]}>{priceLabel}</ThemedText>}
+          </ThemedText>
+
+          <View style={styles.sellerRow}>
+            <View style={[styles.sellerAvatar, { backgroundColor: colors.neutral }]}>
+              <IconSymbol name="person.fill" size={12} color={colors.textSecondary} />
+            </View>
+            <ThemedText style={[styles.sellerName, { color: colors.textSecondary }]} numberOfLines={1}>
+              {product.isAnonymous ? (product.anonymousName || 'Anonymous') : (product.seller?.fullName || 'Unknown User')}
+            </ThemedText>
+          </View>
+        </View>
+      </Pressable>
+    );
+  };
+
+  const renderItem = ({ item }: { item: ProductListing }) => {
+    return viewMode === 'grid' ? renderGridProductCard(item) : renderListProductRow(item);
+  };
+
   if (loading && !refreshing) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -193,54 +286,117 @@ export default function BuyLendScreen() {
         showMessages={true}
       />
       
-      <Animated.ScrollView
+      <Animated.FlatList
+        key={viewMode === 'grid' ? `grid-${gridLayout.columns}` : 'list'}
+        data={filteredProducts}
+        keyExtractor={(item) => item._id}
+        renderItem={renderItem}
+        numColumns={viewMode === 'grid' ? gridLayout.columns : 1}
+        columnWrapperStyle={
+          viewMode === 'grid'
+            ? {
+                paddingHorizontal: gridLayout.horizontalPadding,
+                gap: gridLayout.gap,
+              }
+            : undefined
+        }
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
         scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tint} colors={[colors.tint]} />}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Header Spacing */}
-        <View style={styles.headerSpacing} />
-        
-        {/* Filters Section */}
-        <View style={[styles.filtersContainer, { backgroundColor: colors.card }]}>
-          {/* Tabs */}
-          <View style={[styles.tabs, { backgroundColor: colors.background }]}>
-            {(['all', 'sell', 'lend'] as TabType[]).map((tab) => (
-              <TouchableOpacity key={tab} style={[styles.tab, activeTab === tab && { backgroundColor: colors.tint }]} onPress={() => setActiveTab(tab)} activeOpacity={0.7}>
-                <ThemedText style={[styles.tabText, { color: activeTab === tab ? '#FFFFFF' : colors.textSecondary }]}>
-                  {tab === 'all' ? 'All' : tab === 'sell' ? 'Buy' : 'Rent'}
-                </ThemedText>
-              </TouchableOpacity>
-            ))}
-          </View>
-          
-          {/* Categories */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
-            {CATEGORIES.map((cat) => (
-              <TouchableOpacity key={cat.value} style={[styles.categoryChip, { backgroundColor: selectedCategory === cat.value ? colors.tint : colors.background, borderColor: selectedCategory === cat.value ? colors.tint : colors.border }]} onPress={() => setSelectedCategory(cat.value)} activeOpacity={0.7}>
-                <IconSymbol name={cat.icon as any} size={16} color={selectedCategory === cat.value ? '#FFFFFF' : colors.text} />
-                <ThemedText style={[styles.categoryChipText, { color: selectedCategory === cat.value ? '#FFFFFF' : colors.text }]}>{cat.label}</ThemedText>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          
-          {/* Sort Bar */}
-          <View style={[styles.sortBar, { borderTopColor: colors.border }]}>
-            <View style={styles.sortButtons}>
-              {[{ value: 'recent', label: 'Recent', icon: 'clock' }, { value: 'boosted', label: 'Boosted', icon: 'star.fill' }, { value: 'price-low', label: 'Price ↑', icon: 'chevron.right' }, { value: 'price-high', label: 'Price ↓', icon: 'chevron.left' }].map((sort) => (
-                <TouchableOpacity key={sort.value} style={[styles.sortButton, { backgroundColor: sortBy === sort.value ? `${colors.tint}20` : 'transparent' }]} onPress={() => setSortBy(sort.value as SortType)}>
-                  <IconSymbol name={sort.icon as any} size={14} color={sortBy === sort.value ? colors.tint : colors.textSecondary} />
-                  <ThemedText style={[styles.sortButtonText, { color: sortBy === sort.value ? colors.tint : colors.textSecondary }]}>{sort.label}</ThemedText>
-                </TouchableOpacity>
-              ))}
+        ListHeaderComponent={
+          <>
+            <View style={styles.headerSpacing} />
+
+            <View style={[styles.filtersContainer, { backgroundColor: colors.card }]}>
+              <View style={[styles.tabs, { backgroundColor: colors.background }]}>
+                {(['all', 'sell', 'lend'] as TabType[]).map((tab) => (
+                  <TouchableOpacity
+                    key={tab}
+                    style={[styles.tab, activeTab === tab && { backgroundColor: colors.tint }]}
+                    onPress={() => setActiveTab(tab)}
+                    activeOpacity={0.7}
+                  >
+                    <ThemedText style={[styles.tabText, { color: activeTab === tab ? '#FFFFFF' : colors.textSecondary }]}>
+                      {tab === 'all' ? 'All' : tab === 'sell' ? 'Buy' : 'Rent'}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
+                {CATEGORIES.map((cat) => (
+                  <TouchableOpacity
+                    key={cat.value}
+                    style={[
+                      styles.categoryChip,
+                      {
+                        backgroundColor: selectedCategory === cat.value ? colors.tint : colors.background,
+                        borderColor: selectedCategory === cat.value ? colors.tint : colors.border,
+                      },
+                    ]}
+                    onPress={() => setSelectedCategory(cat.value)}
+                    activeOpacity={0.7}
+                  >
+                    <IconSymbol name={cat.icon as any} size={16} color={selectedCategory === cat.value ? '#FFFFFF' : colors.text} />
+                    <ThemedText style={[styles.categoryChipText, { color: selectedCategory === cat.value ? '#FFFFFF' : colors.text }]}>
+                      {cat.label}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              <View style={[styles.sortBar, { borderTopColor: colors.border }]}>
+                <View style={styles.sortButtons}>
+                  {[
+                    { value: 'recent', label: 'Recent', icon: 'clock' },
+                    { value: 'boosted', label: 'Boosted', icon: 'star.fill' },
+                    { value: 'price-low', label: 'Price ↑', icon: 'chevron.right' },
+                    { value: 'price-high', label: 'Price ↓', icon: 'chevron.left' },
+                  ].map((sort) => (
+                    <TouchableOpacity
+                      key={sort.value}
+                      style={[styles.sortButton, { backgroundColor: sortBy === sort.value ? `${colors.tint}20` : 'transparent' }]}
+                      onPress={() => setSortBy(sort.value as SortType)}
+                    >
+                      <IconSymbol name={sort.icon as any} size={14} color={sortBy === sort.value ? colors.tint : colors.textSecondary} />
+                      <ThemedText style={[styles.sortButtonText, { color: sortBy === sort.value ? colors.tint : colors.textSecondary }]}>
+                        {sort.label}
+                      </ThemedText>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <View style={[styles.viewToggle, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <TouchableOpacity
+                    style={[styles.viewToggleBtn, viewMode === 'grid' && { backgroundColor: `${colors.tint}18` }]}
+                    onPress={() => setViewMode('grid')}
+                    activeOpacity={0.7}
+                  >
+                    <IconSymbol
+                      name="square.grid.2x2.fill"
+                      size={16}
+                      color={viewMode === 'grid' ? colors.tint : colors.textSecondary}
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.viewToggleBtn, viewMode === 'list' && { backgroundColor: `${colors.tint}18` }]}
+                    onPress={() => setViewMode('list')}
+                    activeOpacity={0.7}
+                  >
+                    <IconSymbol
+                      name="list.bullet"
+                      size={16}
+                      color={viewMode === 'list' ? colors.tint : colors.textSecondary}
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
-          </View>
-        </View>
-        
-        {/* Products Grid */}
-        {filteredProducts.length === 0 ? (
+          </>
+        }
+        ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
               <IconSymbol name="bag.fill" size={48} color={colors.border} />
@@ -248,76 +404,147 @@ export default function BuyLendScreen() {
             <ThemedText style={[styles.emptyTitle, { color: colors.text }]}>No products found</ThemedText>
             <ThemedText style={[styles.emptyText, { color: colors.textSecondary }]}>Try adjusting your filters or check back later</ThemedText>
           </View>
-        ) : (
-          <View style={styles.productsGrid}>{filteredProducts.map(renderProductCard)}</View>
-        )}
-        
-        <View style={styles.bottomSpacing} />
-      </Animated.ScrollView>
+        }
+        ItemSeparatorComponent={
+          viewMode === 'list'
+            ? () => <View style={{ height: 10 }} />
+            : undefined
+        }
+        ListFooterComponent={<View style={styles.bottomSpacing} />}
+      />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scrollContent: {
-    paddingBottom: 20,
-  },
-  headerSpacing: {
-    height: 160, // Height to account for AppHeader
-  },
-  filtersContainer: {
-    paddingTop: 20,
-    paddingBottom: 12,
-  },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { marginTop: 12, fontSize: 16 },
-  errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  errorIcon: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 16 },
-  errorTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
-  errorText: { fontSize: 14, textAlign: 'center', marginBottom: 24 },
-  retryButton: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
-  retryButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-  header: { paddingTop: 8, paddingBottom: 16 },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 20 },
-  headerTitle: { fontSize: 28, fontWeight: '800' },
-  headerSubtitle: { fontSize: 14, marginTop: 2 },
-  iconButton: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 8, marginBottom: 16, borderRadius: 12, padding: 4, gap: 4 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
-  tabText: { fontSize: 14, fontWeight: '600' },
-  categoriesScroll: { paddingHorizontal: 16, gap: 8, marginBottom: 12 },
-  categoryChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, gap: 6, borderWidth: 1 },
-  categoryChipText: { fontSize: 13, fontWeight: '600' },
-  sortBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
-  resultCount: { fontSize: 13, fontWeight: '600' },
-  sortButtons: { flexDirection: 'row', gap: 6 },
-  sortButton: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, gap: 4 },
-  sortButtonText: { fontSize: 12, fontWeight: '600' },
-  productsGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingTop: 16, gap: 12 },
-  productCard: { width: CARD_WIDTH, borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  imageContainer: { width: '100%', height: CARD_WIDTH * 1.2, position: 'relative' },
-  productImage: { width: '100%', height: '100%' },
-  imagePlaceholder: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  boostedBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0, 0, 0, 0.6)', borderRadius: 8, padding: 6 },
-  typeBadge: { position: 'absolute', top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  typeBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  wishlistButton: { position: 'absolute', bottom: 8, right: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0, 0, 0, 0.5)', justifyContent: 'center', alignItems: 'center' },
-  productInfo: { padding: 12, minHeight: 140, flexDirection: 'column', justifyContent: 'space-between' },
-  productInfoTop: { flex: 1 },
-  productTitle: { fontSize: 14, fontWeight: '600', marginBottom: 6, lineHeight: 18, height: 36 },
-  productMeta: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  conditionBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  conditionText: { fontSize: 11, fontWeight: '600' },
-  priceRow: { marginBottom: 8 },
-  price: { fontSize: 18, fontWeight: '800' },
-  priceLabel: { fontSize: 12, fontWeight: '500' },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 'auto' },
-  sellerAvatar: { width: 20, height: 20, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  sellerName: { fontSize: 12, flex: 1 },
-  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 32 },
-  emptyIcon: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
-  emptyTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
-  emptyText: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  bottomSpacing: { height: 100 },
-});
+ const styles = StyleSheet.create({
+   container: { flex: 1 },
+   scrollContent: {
+     paddingBottom: 20,
+   },
+   headerSpacing: {
+     height: 160,
+   },
+   filtersContainer: {
+     paddingTop: 20,
+     paddingBottom: 12,
+   },
+   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+   loadingText: { marginTop: 12, fontSize: 16 },
+   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+   errorIcon: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 16 },
+   errorTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
+   errorText: { fontSize: 14, textAlign: 'center', marginBottom: 24 },
+   retryButton: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
+   retryButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+   tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 8, marginBottom: 16, borderRadius: 12, padding: 4, gap: 4 },
+   tab: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
+   tabText: { fontSize: 14, fontWeight: '600' },
+   categoriesScroll: { paddingHorizontal: 16, gap: 8, marginBottom: 12 },
+   categoryChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, gap: 6, borderWidth: 1 },
+   categoryChipText: { fontSize: 13, fontWeight: '600' },
+   sortBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
+   sortButtons: { flexDirection: 'row', gap: 6, flex: 1, paddingRight: 10 },
+   sortButton: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, gap: 4 },
+   sortButtonText: { fontSize: 12, fontWeight: '600' },
+   viewToggle: {
+     flexDirection: 'row',
+     borderRadius: 12,
+     borderWidth: 1,
+     overflow: 'hidden',
+   },
+   viewToggleBtn: {
+     width: 36,
+     height: 32,
+     alignItems: 'center',
+     justifyContent: 'center',
+   },
+   productCard: { borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+   imageContainer: { width: '100%', aspectRatio: 1, position: 'relative' },
+   productImage: { width: '100%', height: '100%' },
+   imagePlaceholder: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+   boostedBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0, 0, 0, 0.6)', borderRadius: 8, padding: 6 },
+   typeBadge: { position: 'absolute', top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+   typeBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+   wishlistButton: { position: 'absolute', bottom: 8, right: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0, 0, 0, 0.5)', justifyContent: 'center', alignItems: 'center' },
+   productInfo: { padding: 10, minHeight: 124, flexDirection: 'column', justifyContent: 'space-between' },
+   productInfoTop: { flex: 1 },
+   productTitle: { fontSize: 13, fontWeight: '700', marginBottom: 6, lineHeight: 18, height: 36 },
+   productMeta: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+   conditionBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+   conditionText: { fontSize: 11, fontWeight: '600' },
+   priceRow: { marginBottom: 8 },
+   price: { fontSize: 16, fontWeight: '800' },
+   priceLabel: { fontSize: 12, fontWeight: '500' },
+   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 'auto' },
+   sellerAvatar: { width: 20, height: 20, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+   sellerName: { fontSize: 12, flex: 1 },
+   listRow: {
+     flexDirection: 'row',
+     gap: 12,
+     marginHorizontal: 16,
+     padding: 12,
+     borderRadius: 16,
+     borderWidth: 1,
+   },
+   listImageWrap: {
+     width: 96,
+     height: 96,
+     borderRadius: 14,
+     overflow: 'hidden',
+     position: 'relative',
+   },
+   listImage: {
+     width: '100%',
+     height: '100%',
+   },
+   listImagePlaceholder: {
+     flex: 1,
+     alignItems: 'center',
+     justifyContent: 'center',
+   },
+   listTypeBadge: {
+     position: 'absolute',
+     left: 8,
+     top: 8,
+     paddingHorizontal: 8,
+     paddingVertical: 4,
+     borderRadius: 8,
+   },
+   listInfo: {
+     flex: 1,
+     minHeight: 96,
+     justifyContent: 'space-between',
+   },
+   listTitle: {
+     fontSize: 14,
+     fontWeight: '800',
+     letterSpacing: -0.2,
+     lineHeight: 18,
+   },
+   listMetaRow: {
+     flexDirection: 'row',
+     alignItems: 'center',
+     justifyContent: 'space-between',
+     marginTop: 8,
+   },
+   listWishlistButton: {
+     width: 32,
+     height: 32,
+     borderRadius: 16,
+     alignItems: 'center',
+     justifyContent: 'center',
+   },
+   listPrice: {
+     marginTop: 6,
+     fontSize: 16,
+     fontWeight: '900',
+     letterSpacing: -0.2,
+   },
+   emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 32 },
+   emptyIcon: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
+   emptyTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
+   emptyText: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
+   bottomSpacing: { height: 100 },
+ });
+
+

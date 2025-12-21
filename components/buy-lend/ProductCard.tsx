@@ -1,7 +1,7 @@
-import { View, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
+import { Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -37,7 +37,7 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
     <TouchableOpacity 
       style={[
         styles.productCard,
-        { backgroundColor: colors.card, shadowColor: colors.tint },
+        { backgroundColor: colors.card },
         cardWidth ? { width: cardWidth } : undefined,
       ]}
       activeOpacity={0.9}
@@ -45,25 +45,25 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
     >
       {/* Product Image */}
       <View style={styles.productImageContainer}>
-        <View style={[styles.productImagePlaceholder, { backgroundColor: colors.neutral }]}>
-          <IconSymbol name="tag.fill" size={40} color={colors.border} />
+        <View style={[styles.productImagePlaceholder, { backgroundColor: '#1A1A1A' }]}> 
+          <IconSymbol name="tag.fill" size={32} color="#333333" />
         </View>
         
         {/* Type Badge */}
         <View style={[
           styles.typeBadge,
           product.type === 'sell' 
-            ? { backgroundColor: colors.tint } 
-            : { backgroundColor: '#3B82F6' }
+            ? { backgroundColor: '#7C3AED' } 
+            : { backgroundColor: '#9333EA' }
         ]}>
           <ThemedText style={styles.typeBadgeText}>
             {product.type === 'sell' ? 'SELL' : 'RENT'}
           </ThemedText>
         </View>
 
-        {/* Wishlist Button */}
-        <TouchableOpacity style={styles.wishlistButton} activeOpacity={0.7}>
-          <IconSymbol name="heart.fill" size={16} color="#FFFFFF" />
+        {/* Add to Cart Button */}
+        <TouchableOpacity style={styles.addToCartButton} activeOpacity={0.7}>
+          <IconSymbol name="add" size={16} color="#FFFFFF" />
         </TouchableOpacity>
 
         {/* Negotiable Tag */}
@@ -76,36 +76,17 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
 
       {/* Product Info */}
       <View style={styles.productInfo}>
-        <ThemedText style={[styles.productTitle, { color: colors.text }]} numberOfLines={2}>
+        <ThemedText style={[styles.productTitle, { color: colors.text }]} numberOfLines={1}>
           {product.title}
         </ThemedText>
         
-        <View style={styles.productMeta}>
-          <View style={[styles.conditionBadge, { backgroundColor: `${colors.tint}20` }]}>
-            <ThemedText style={[styles.conditionText, { color: colors.tint }]}>{product.condition}</ThemedText>
-          </View>
-          <ThemedText style={[styles.categoryText, { color: colors.textSecondary }]}>{product.category}</ThemedText>
-        </View>
-
         <View style={styles.priceRow}>
-          <View>
-            <ThemedText style={[styles.productPrice, { color: colors.tint }]}>
-              ₹{product.price.toLocaleString('en-IN')}
-              {product.rentPeriod && (
-                <ThemedText style={[styles.rentPeriod, { color: colors.textSecondary }]}>/{product.rentPeriod}</ThemedText>
-              )}
-            </ThemedText>
-          </View>
-        </View>
-
-        <View style={[styles.sellerInfo, { borderTopColor: colors.border }]}>
-          <View style={[styles.sellerAvatar, { backgroundColor: colors.neutral }]}>
-            <IconSymbol name="person.fill" size={14} color={colors.textSecondary} />
-          </View>
-          <ThemedText style={[styles.sellerName, { color: colors.text }]} numberOfLines={1}>
-            {product.seller}
+          <ThemedText style={[styles.productPrice, { color: '#7C3AED' }]}> 
+            ₹{product.price.toLocaleString('en-IN')}
+            {product.rentPeriod && (
+              <ThemedText style={[styles.rentPeriod, { color: colors.textSecondary }]}>/{product.rentPeriod}</ThemedText>
+            )}
           </ThemedText>
-          <ThemedText style={[styles.postedTime, { color: colors.textSecondary }]}>{product.postedTime}</ThemedText>
         </View>
       </View>
     </TouchableOpacity>
@@ -114,14 +95,16 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
 
 const styles = StyleSheet.create({
   productCard: {
-    width: (width - 48) / 2,
-    borderRadius: 16,
+    width: (width - 64) / 4, // Adjust for 4-column grid
+    borderRadius: 12,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 4,
     marginBottom: 16,
+    backgroundColor: '#121212', // Dark card background
   },
   productImageContainer: {
     width: '100%',
@@ -148,22 +131,27 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },
-  wishlistButton: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  negotiableTag: {
+  addToCartButton: {
     position: 'absolute',
     bottom: 8,
     right: 8,
-    backgroundColor: '#F59E0B',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#7C3AED', // Royal purple
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  negotiableTag: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#7C3AED', // Royal purple
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 4,
@@ -174,66 +162,26 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   productInfo: {
-    padding: 10,
+    padding: 12,
   },
   productTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    marginBottom: 4,
-    lineHeight: 16,
-  },
-  productMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
     marginBottom: 6,
-  },
-  conditionBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  conditionText: {
-    fontSize: 9,
-    fontWeight: '600',
-  },
-  categoryText: {
-    fontSize: 10,
+    color: '#FFFFFF',
+    lineHeight: 18,
   },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
   },
   productPrice: {
-    fontSize: 15,
-    fontWeight: 'bold',
+    fontSize: 16,
+    fontWeight: '700',
   },
   rentPeriod: {
-    fontSize: 11,
-    fontWeight: 'normal',
-  },
-  sellerInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingTop: 6,
-    borderTopWidth: 1,
-  },
-  sellerAvatar: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sellerName: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '500',
-    flex: 1,
-  },
-  postedTime: {
-    fontSize: 9,
   },
 });

@@ -2,8 +2,7 @@
 
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { SymbolWeight } from 'expo-symbols';
-import { ComponentProps } from 'react';
-import { OpaqueColorValue, Platform, type StyleProp, type TextStyle } from 'react-native';
+import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
 
 /**
  * Add your SF Symbols to Material Icons mappings here.
@@ -36,6 +35,7 @@ const MAPPING = {
   'square.and.pencil': 'edit',
   'bag.fill': 'shopping-bag',
   'list.bullet': 'list',
+  'square.grid.2x2.fill': 'grid-view',
   'heart.fill': 'favorite',
   'bell.fill': 'notifications',
   'creditcard.fill': 'credit-card',

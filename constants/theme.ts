@@ -5,96 +5,101 @@
 
 import { Platform } from 'react-native';
 
-// Thriftz Refined Color Palette
-// Primary - Deeper glow gradient
-const primary = '#7B61FF'; // Deeper Purple with glow
-const primaryAccent = '#9C8BFF'; // Lighter glow accent
+// Premium Black & Royal Purple Color Palette
+// Primary - Deep black and royal purple
+const primary = '#7C3AED'; // Refined Royal Purple for primary elements
+const primaryDark = '#6D28D9'; // Darker purple for hover states
+const primaryLight = '#8B5CF6'; // Lighter purple for accents
+const black = '#0A0A0A'; // Deep, rich Black for backgrounds
+const blackSecondary = '#121212'; // Slightly lighter black for cards
 
-// Secondary/Accent colors
-const accentWarm = '#FFD86E'; // Golden warmth
-const accentCoral = '#FF7F50'; // Coral accent
+// Secondary/Accent colors - Complementary purples
+const accentPurple = '#9333EA'; // Royal Purple for highlights
+const accentPink = '#EC4899'; // Pink for call-to-actions
 
-// Neutrals / surfaces
+// Neutrals / surfaces - Clean and minimal
 const white = '#FFFFFF';
-const cardLilac = '#F8F9FB'; // Subtle neutral background
-const neutralLight = '#ECECEC'; // Light neutral
+const offWhite = '#FAFAFA'; // Slightly off-white for light backgrounds
+const lightGray = '#CCCCCC'; // Light gray for subtle backgrounds
+const mediumGray = '#A0A0A0'; // Medium gray for secondary text
 
-// Text
-const textPrimary = '#2E1065'; // Deep Indigo
-const textSecondary = '#6B7280'; // Slate Gray
+// Text - High contrast for readability
+const textPrimary = '#FFFFFF'; // Clean White for primary text
+const textSecondary = '#A0A0A0'; // Light Gray for secondary text
 
-// Status
-const success = '#10B981'; // Mint Green
-const alert = '#F472B6'; // Sunset Pink
-const highlight = '#FBBF24'; // Golden Amber
-const danger = '#EF4444'; // Destructive actions
-const borderLight = '#E5E7EB';
-const borderDark = '#2A2733';
+// Status - Vibrant and modern
+const success = '#10B981'; // Green for success
+const alert = '#EF4444'; // Red for errors
+const highlight = '#3B82F6'; // Blue for highlights
+const danger = '#DC2626'; // Darker red for destructive actions
+const borderLight = 'rgba(255, 255, 255, 0.1)'; // Subtle border
+const borderDark = 'rgba(255, 255, 255, 0.1)'; // Subtle border
 
 export const Colors = {
   light: {
-    text: textPrimary,
-    textSecondary,
-    background: white,
-    card: cardLilac,
-    neutral: neutralLight,
-    tint: primary,
-    accent: primaryAccent,
-    accentWarm,
-    accentCoral,
-    icon: primary,
+    text: black, // Black text for light mode
+    textSecondary: '#6B7280', // Medium gray for secondary text in light mode
+    background: offWhite,
+    card: white, // Pure white for cards
+    neutral: lightGray,
+    tint: primary, // Purple for primary actions
+    accent: primaryDark, // Darker purple for accents
+    accentWarm: accentPurple,
+    accentCoral: accentPink, // Pink for call-to-actions
+    icon: '#6B7280',
     success,
     alert,
     highlight,
     danger,
     border: borderLight,
-    tabIconDefault: textSecondary,
+    tabIconDefault: '#6B7280',
     tabIconSelected: primary,
+    primary, // Make primary color available as a variable
+    primaryLight, // Lighter purple
+    primaryDark, // Darker purple
   },
   dark: {
-    // Dark complements that keep brand identity
-    text: '#F5F3FF', // Lighter lavender for better readability
-    textSecondary: '#C4B5FD', // Brighter secondary text
-    background: '#0F0E15', // Slightly lighter deep background
-    card: '#1A1625', // Rich purple-tinted card
-    neutral: '#252030', // Subtle purple-gray neutral
-    tint: '#A78BFA', // Vibrant purple tint
-    accent: '#C4B5FD', // Bright accent
-    accentWarm: '#FBBF24', // Golden warmth
-    accentCoral: '#FB923C', // Coral accent
-    icon: '#C4B5FD',
-    success: '#34D399', // Mint green
-    alert: '#F472B6', // Pink alert
-    highlight: '#FBBF24', // Golden highlight
-    danger: '#F87171', // Soft red
-    border: '#2A2535', // Subtle border
-    tabIconDefault: '#6B7280',
-    tabIconSelected: '#A78BFA',
+    text: '#FFFFFF', // White text for dark mode
+    textSecondary: '#A0A0A0', // Light gray for secondary text
+    background: black, // Deep black background
+    card: blackSecondary, // Slightly lighter black for cards
+    neutral: '#333333', // Subtle gray for neutral elements
+    tint: primary, // Royal purple for primary actions
+    accent: accentPurple, // Royal purple for accents
+    accentWarm: '#A78BFA', // Lighter purple
+    accentCoral: accentPink, // Pink for call-to-actions
+    icon: '#A0A0A0',
+    success: '#10B981',
+    alert: '#EF4444',
+    highlight: '#60A5FA',
+    danger: '#DC2626',
+    border: borderDark,
+    tabIconDefault: '#A0A0A0',
+    tabIconSelected: primary,
+    primary, // Royal purple
+    primaryLight: '#8B5CF6', // Lighter purple
+    primaryDark: '#6D28D9', // Darker purple
   },
 };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
+    sans: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    serif: 'Georgia, "Times New Roman", serif',
+    rounded: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    mono: 'ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
   },
   web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    sans: '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    serif: '"SF Pro Display", Georgia, "Times New Roman", serif',
+    rounded: '"SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    mono: 'SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
   },
 });
 

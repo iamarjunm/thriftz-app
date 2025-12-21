@@ -1,21 +1,22 @@
-import React, { useState, useMemo } from 'react';
+import type { Product } from '@/components/buy-lend';
+import { ProductCard } from '@/components/buy-lend';
+import { FilterModal, FilterOptions } from '@/components/buy-lend/FilterModal';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { MARKETPLACE_PRODUCTS } from '@/constants/marketplace-data';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
+  Dimensions,
+  FlatList,
   SafeAreaView,
+  StatusBar,
+  StyleSheet,
+  Text,
   TextInput,
   TouchableOpacity,
-  FlatList,
-  StatusBar,
+  View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { ProductCard } from '@/components/buy-lend';
-import type { Product } from '@/components/buy-lend';
-import { MARKETPLACE_PRODUCTS } from '@/constants/marketplace-data';
-import { FilterModal, FilterOptions } from '@/components/buy-lend/FilterModal';
 
 export default function BuyLendSearchScreen() {
   const router = useRouter();
@@ -32,6 +33,9 @@ export default function BuyLendSearchScreen() {
     negotiable: 'all',
     location: [],
   });
+
+  // Get screen dimensions for responsive design
+  const { width: screenWidth } = Dimensions.get('window');
 
   // Apply all filters and search
   const filteredProducts = useMemo(() => {
@@ -138,7 +142,11 @@ export default function BuyLendSearchScreen() {
 
   const renderProduct = ({ item }: { item: Product }) => (
     <View style={styles.productWrapper}>
-      <ProductCard product={item} onPress={() => handleProductPress(item)} />
+      <ProductCard 
+        product={item} 
+        onPress={() => handleProductPress(item)} 
+        cardWidth={(screenWidth - 48) / 4} // 4-column grid
+      />
     </View>
   );
 
@@ -219,12 +227,12 @@ export default function BuyLendSearchScreen() {
         renderItem={renderProduct}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}
-        numColumns={2}
+        numColumns={4}
         columnWrapperStyle={styles.row}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <IconSymbol name="magnifyingglass" size={64} color={isDark ? colors.neutral : '#ccc'} />
+            <IconSymbol name="magnifyingglass" size={64} color={colors.textSecondary} />
             <Text style={[styles.emptyTitle, { color: colors.text }]}>No products found</Text>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               Try adjusting your search or filters
@@ -252,9 +260,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
     gap: 12,
     borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
   backButton: {
     width: 40,
@@ -267,18 +276,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+    backgroundColor: '#1A1A1A', // Slightly lighter black for search bar
+    borderWidth: 1,
+    borderColor: 'rgba(124, 58, 237, 0.3)', // Subtle purple border
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '500',
+    color: '#FFFFFF',
   },
   clearText: {
     fontSize: 20,
     fontWeight: '300',
+    color: '#A0A0A0',
   },
   filterButton: {
     width: 40,
@@ -287,6 +301,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 12,
     position: 'relative',
+    backgroundColor: '#1A1A1A', // Slightly lighter black for filter button
   },
   filterBadge: {
     position: 'absolute',
@@ -298,9 +313,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
+    backgroundColor: '#7C3AED', // Royal purple for badge
   },
   filterBadgeText: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -309,50 +325,56 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
   activeFiltersText: {
     fontSize: 13,
     fontWeight: '500',
+    color: '#A0A0A0',
   },
   clearFiltersText: {
     fontSize: 13,
     fontWeight: '600',
+    color: '#7C3AED', // Royal purple for clear filters
   },
   resultsHeader: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
   },
   resultsCount: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
+    color: '#FFFFFF',
   },
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 24,
   },
   row: {
-    gap: 12,
+    gap: 16,
   },
   productWrapper: {
     flex: 1,
-    marginBottom: 12,
+    marginBottom: 16,
   },
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 80,
+    paddingVertical: 120,
     paddingHorizontal: 40,
   },
   emptyTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
-    marginTop: 20,
-    marginBottom: 8,
+    marginTop: 24,
+    marginBottom: 12,
+    color: '#FFFFFF',
   },
   emptyText: {
-    fontSize: 15,
+    fontSize: 16,
     textAlign: 'center',
+    color: '#A0A0A0',
   },
 });

@@ -1,20 +1,17 @@
+import { HapticTab } from '@/components/haptic-tab';
+import { TabBarIcon } from '@/components/navigation/TabBarIcon';
+import { type IconSymbolName } from '@/components/ui/icon-symbol';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Tabs } from 'expo-router';
 import { Platform, useWindowDimensions } from 'react-native';
-import { type IconSymbolName } from '@/components/ui/icon-symbol';
-import { HapticTab } from '@/components/haptic-tab';
-import { useTheme } from '@/contexts/ThemeContext';
-import { TabBarIcon } from '@/components/navigation/TabBarIcon';
 
 export default function TabLayout() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const isLargeScreen = width >= 768;
+  const tabBarRadius = isLargeScreen ? 28 : 24;
 
-  const renderTabIcon = (
-    label: string,
-    iconName: IconSymbolName,
-    options?: { isCart?: boolean }
-  ) => {
+  const renderTabIcon = (label: string, iconName: IconSymbolName) => {
     return ({ color, focused }: { color: string; focused: boolean }) => {
       return (
         <TabBarIcon
@@ -22,7 +19,6 @@ export default function TabLayout() {
           focused={focused}
           color={color}
           isLargeScreen={isLargeScreen}
-          isCart={options?.isCart}
         />
       );
     };
@@ -50,56 +46,43 @@ export default function TabLayout() {
         },
         tabBarStyle: {
           position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
+          bottom: 14,
+          left: 14,
+          right: 14,
+          overflow: 'hidden',
           height: Platform.select({
-            web: isLargeScreen ? (width >= 1024 ? 100 : 90) : 75,
-            ios: isLargeScreen ? 92 : 82,
-            default: isLargeScreen ? 96 : 70
+            web: isLargeScreen ? (width >= 1024 ? 92 : 86) : 78,
+            ios: isLargeScreen ? 88 : 74,
+            default: isLargeScreen ? 90 : 76
           }),
-          backgroundColor: colors.card,
+          backgroundColor: '#FFFFFF',
           borderTopWidth: 0,
           paddingBottom: Platform.select({
-            web: isLargeScreen ? (width >= 1024 ? 20 : 16) : 12,
-            ios: isLargeScreen ? 16 : 20,
-            default: isLargeScreen ? 18 : 10
+            web: isLargeScreen ? (width >= 1024 ? 14 : 12) : 10,
+            ios: isLargeScreen ? 12 : 12,
+            default: isLargeScreen ? 12 : 12
           }),
           paddingTop: Platform.select({
-            web: isLargeScreen ? (width >= 1024 ? 18 : 14) : 8,
-            default: isLargeScreen ? 16 : 8
+            web: isLargeScreen ? (width >= 1024 ? 12 : 10) : 10,
+            default: isLargeScreen ? 10 : 10
           }),
-          paddingHorizontal: isLargeScreen ? (width >= 1024 ? 32 : 24) : 4,
+          paddingHorizontal: isLargeScreen ? (width >= 1024 ? 22 : 18) : 12,
           shadowColor: '#000000',
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.15,
-          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 10 },
+          shadowOpacity: 0.12,
+          shadowRadius: 24,
           elevation: 20,
-          borderTopLeftRadius: isLargeScreen ? 32 : 20,
-          borderTopRightRadius: isLargeScreen ? 32 : 20,
+          borderRadius: tabBarRadius,
+          borderWidth: 1,
+          borderColor: 'rgba(17, 24, 39, 0.08)',
         },
-        tabBarItemStyle: isLargeScreen
-          ? {
-              paddingVertical: 14,
-              paddingHorizontal: width >= 1024 ? 16 : 8,
-              borderRadius: 20,
-              marginHorizontal: width >= 1024 ? 8 : 6,
-              minHeight: Platform.select({
-                web: width >= 1024 ? 84 : 72,
-                default: width >= 1024 ? 80 : 68
-              }),
-              maxWidth: width >= 1024 ? 200 : 160,
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: width >= 1024 ? 8 : 6,
-              marginBottom: width >= 1024 ? 8 : 0,
-            }
-          : {
-              paddingVertical: Platform.OS === 'web' ? 6 : 2,
-              borderRadius: 12,
-              marginHorizontal: 1,
-              height: Platform.OS === 'web' ? 58 : 50,
-            },
+        tabBarItemStyle: {
+          flex: 1,
+          borderRadius: 18,
+          justifyContent: 'center',
+          alignItems: 'center',
+          paddingVertical: Platform.OS === 'web' ? 10 : 8,
+        },
       }}
     >
       <Tabs.Screen
@@ -117,13 +100,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="cart"
-        options={{
-          title: 'Cart',
-          tabBarIcon: renderTabIcon('Cart', 'cart.fill', { isCart: true }),
-        }}
-      />
-      <Tabs.Screen
         name="buy-lend"
         options={{
           title: 'Market',
@@ -131,10 +107,16 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="cart"
+        options={{
+          title: 'Cart',
+          tabBarIcon: renderTabIcon('Cart', 'cart.fill'),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
-          tabBarIcon: renderTabIcon('Profile', 'person.fill'),
+          href: null,
         }}
       />
       <Tabs.Screen
