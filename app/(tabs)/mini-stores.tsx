@@ -1,18 +1,18 @@
-import { StyleSheet, View, Animated, ActivityIndicator, Text, RefreshControl } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { useRouter } from 'expo-router';
 import { CategoryFilter } from '@/components/mini-stores/CategoryFilter';
 import { FeaturedStores } from '@/components/mini-stores/FeaturedStores';
-import { Navbar } from '@/components/home/Navbar';
-import { ProductSortBar } from '@/components/mini-stores/ProductSortBar';
 import { ProductGrid } from '@/components/mini-stores/ProductGrid';
-import { useFilteredProducts } from '@/components/mini-stores/useFilteredProducts';
-import { useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
-import { useMiniStoreCategories } from '@/hooks/useMiniStoreCategories';
+import { ProductSortBar } from '@/components/mini-stores/ProductSortBar';
 import { SortByType } from '@/components/mini-stores/types';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useFilteredProducts } from '@/components/mini-stores/useFilteredProducts';
+import { HomeHeader } from '@/components/shared/HomeHeader';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useMiniStoreCategories } from '@/hooks/useMiniStoreCategories';
+import { useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, RefreshControl, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function MiniStoresScreen() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export default function MiniStoresScreen() {
   const handleSelectCategory = useCallback((category: string) => {
     setSelectedCategory(category);
   }, []);
-  
+
   const handleSortChange = useCallback((sortType: SortByType) => {
     setSortBy(sortType);
   }, []);
@@ -70,12 +70,9 @@ export default function MiniStoresScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-      {/* Navbar with search */}
-      <Navbar 
-        scrollY={scrollY} 
-        title="Mini Stores" 
-        subtitle="Brand new products"
-        showMessages={false}
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <HomeHeader 
+        searchPlaceholder="Search mini stores..."
         onSearchPress={handleSearchPress}
       />
 

@@ -1,4 +1,4 @@
-import { AppHeader } from '@/components/shared/AppHeader';
+import { HomeHeader } from '@/components/shared/HomeHeader';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -6,7 +6,7 @@ import { useWishlist } from '@/contexts/WishlistContext';
 import { ProductListing, useProductListings } from '@/hooks/useProductListings';
 import { getImageUrl } from '@/lib/sanity';
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Image, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -47,6 +47,10 @@ export default function BuyLendScreen() {
   const [refreshing, setRefreshing] = useState(false);
   
   const { products, loading, error, refetch } = useProductListings();
+
+  const handleSearchPress = useCallback(() => {
+    router.push('/buy-lend-search');
+  }, [router]);
 
   const filteredProducts = useMemo(() => {
     let filtered = [...products];
@@ -272,18 +276,11 @@ export default function BuyLendScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      
-      {/* AppHeader */}
-      <AppHeader
-        scrollY={scrollY}
-        title="Market"
-        subtitle="Buy & Lend Pre-loved"
-        showSearch={true}
-        showWishlist={true}
-        showNotifications={true}
-        showMessages={true}
+      <HomeHeader 
+        searchPlaceholder="Search for products..."
+        onSearchPress={handleSearchPress}
       />
       
       <Animated.FlatList
@@ -412,7 +409,7 @@ export default function BuyLendScreen() {
         }
         ListFooterComponent={<View style={styles.bottomSpacing} />}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
