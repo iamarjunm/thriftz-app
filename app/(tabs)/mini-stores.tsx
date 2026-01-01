@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerSpacing: {
-    height: 160, // Height of the full header
+    height: 0, // Remove unnecessary spacing
   },
   categorySection: {
     borderBottomWidth: 1,

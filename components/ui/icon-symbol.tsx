@@ -48,6 +48,7 @@ const MAPPING = {
   'arrow.right.square.fill': 'logout',
   'sun.max.fill': 'wb-sunny',
   'moon.fill': 'nightlight-round',
+  'trash.fill': 'delete',
   'bolt.fill': 'flash-on',
 } as const;
 

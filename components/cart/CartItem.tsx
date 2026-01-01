@@ -1,5 +1,6 @@
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export interface CartItemType {
   id: string;
@@ -35,8 +36,12 @@ export function CartItem({ item, onIncrement, onDecrement, onRemove }: CartItemP
       <View style={styles.content}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{item.title}</Text>
-          <TouchableOpacity onPress={() => onRemove(item.id)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-            <Text style={[styles.removeText, { color: colors.textSecondary }]}>Remove</Text>
+          <TouchableOpacity 
+            onPress={() => onRemove(item.id)} 
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            style={styles.deleteButton}
+          >
+            <IconSymbol name="trash.fill" size={18} color="#EF4444" />
           </TouchableOpacity>
         </View>
 
@@ -109,10 +114,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flex: 1,
   },
-  removeText: {
-    fontSize: 13,
-    fontWeight: '600',
-    textDecorationLine: 'underline',
+  deleteButton: {
+    padding: 4,
+    borderRadius: 4,
   },
   metaRow: {
     flexDirection: 'row',
