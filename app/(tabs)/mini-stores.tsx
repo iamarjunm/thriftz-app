@@ -1,3 +1,4 @@
+import { PromoCarousel } from '@/components/home/PromoCarousel';
 import { CategoryFilter } from '@/components/mini-stores/CategoryFilter';
 import { FeaturedStores } from '@/components/mini-stores/FeaturedStores';
 import { ProductGrid } from '@/components/mini-stores/ProductGrid';
@@ -93,6 +94,9 @@ export default function MiniStoresScreen() {
       >
         {/* Top Spacing for Combined Header */}
         <View style={styles.headerSpacing} />
+
+        {/* Promo banner like home page */}
+        <PromoCarousel />
 
         {/* Category Filter - Now sticky */}
         <View

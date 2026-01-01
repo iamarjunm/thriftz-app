@@ -30,7 +30,7 @@ interface ProductCardProps {
   cardWidth?: number;
 }
 
-export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
+export function ProductCard({ product, onPress }: ProductCardProps) {
   const { colors } = useTheme();
   
   return (
@@ -38,7 +38,6 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
       style={[
         styles.productCard,
         { backgroundColor: colors.card },
-        cardWidth ? { width: cardWidth } : undefined,
       ]}
       activeOpacity={0.9}
       onPress={onPress}
@@ -95,7 +94,7 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
 
 const styles = StyleSheet.create({
   productCard: {
-    width: (width - 64) / 4, // Adjust for 4-column grid
+    width: (width - 48) / 3, // Adjust for 3-column grid
     borderRadius: 12,
     overflow: 'hidden',
     shadowColor: '#000000',

@@ -1,17 +1,16 @@
+// app/_layout.tsx
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View, ActivityIndicator } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ActivityIndicator, Text, View } from 'react-native';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors } from '@/constants/theme';
+import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
-import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -60,6 +59,15 @@ function RootLayoutNav() {
     }
   }, [user, loading, segments, isReady, showOnboarding]);
 
+  // Apply global default text color so plain `Text` components follow theme
+  useEffect(() => {
+    const TextAny = Text as any;
+    TextAny.defaultProps = TextAny.defaultProps || {};
+    const existingStyle = TextAny.defaultProps.style;
+    // Prepend theme color so component-level styles can override when needed
+    TextAny.defaultProps.style = [{ color: colors.text }, ...(Array.isArray(existingStyle) ? existingStyle : existingStyle ? [existingStyle] : [])];
+  }, [colors.text]);
+
   // Show loading indicator while checking auth and onboarding status
   if (loading || !isReady) {
     return (
@@ -74,32 +82,20 @@ function RootLayoutNav() {
     return <OnboardingFlow />;
   }
 
-  // Enforce brand colors in navigation theme
-  const navTheme = theme === 'dark'
-    ? {
-        ...DarkTheme,
-        colors: {
-          ...DarkTheme.colors,
-          background: colors.background,
-          card: colors.card,
-          text: colors.text,
-          border: colors.border,
-          primary: colors.tint,
-          notification: colors.highlight,
-        },
-      }
-    : {
-        ...DefaultTheme,
-        colors: {
-          ...DefaultTheme.colors,
-          background: colors.background, // pure white
-          card: colors.background,
-          text: colors.text,
-          border: colors.border,
-          primary: colors.tint,
-          notification: colors.highlight,
-        },
-      };
+  // Enforce brand colors in navigation theme (safe access to base themes)
+  const baseNavTheme = theme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...baseNavTheme,
+    colors: {
+      ...(baseNavTheme?.colors ?? {}),
+      background: colors.background,
+      card: colors.card,
+      text: colors.text,
+      border: colors.border,
+      primary: colors.tint,
+      notification: colors.highlight,
+    },
+  };
 
   return (
     <ThemeProvider value={navTheme}>

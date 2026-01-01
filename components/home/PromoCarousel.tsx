@@ -177,7 +177,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     lineHeight: 26,
     fontFamily: 'Inter-Bold',
-    color: '#111827',
   },
   subtitle: {
     marginTop: 2,
@@ -186,7 +185,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     lineHeight: 26,
     fontFamily: 'Inter-Bold',
-    color: '#111827',
   },
   indicators: {
     flexDirection: 'row',

@@ -1,17 +1,19 @@
-import { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useRouter } from 'expo-router';
-import { useTheme } from '@/contexts/ThemeContext';
 import { CartItem, type CartItemType } from '@/components/cart/CartItem';
 import { CartSummary } from '@/components/cart/CartSummary';
 import { EmptyCart } from '@/components/cart/EmptyCart';
+import { HomeHeader } from '@/components/shared/HomeHeader';
+import { ThemedText } from '@/components/themed-text';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { CART_ITEMS } from '@/constants/cart-data';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function CartScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [cartItems, setCartItems] = useState<CartItemType[]>(CART_ITEMS);
 
@@ -55,22 +57,7 @@ export default function CartScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View
-        style={[styles.header, {
-          backgroundColor: colors.card,
-          borderBottomColor: colors.border,
-        }]}>
-        <View>
-          <Text style={[styles.title, { color: colors.text }]}>Shopping Cart</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Your selected items</Text>
-        </View>
-        <TouchableOpacity 
-          style={[styles.iconButton, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
-          onPress={() => router.push('/wishlist')}
-        >
-          <IconSymbol name="heart.fill" size={24} color={colors.tint} />
-        </TouchableOpacity>
-      </View>
+      <HomeHeader onSearchPress={() => router.push('/search')} />
 
       {hasItems ? (
         <View style={styles.flexContent}>
@@ -111,14 +98,14 @@ export default function CartScreen() {
             }]}
           >
             <View>
-              <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>Total</Text>
-              <Text style={[styles.totalValue, { color: colors.text }]}>₹{total.toLocaleString('en-IN')}</Text>
+              <ThemedText style={[styles.totalLabel, { color: colors.textSecondary }]}>{'Total'}</ThemedText>
+              <ThemedText style={[styles.totalValue, { color: colors.text }]}>{'₹' + total.toLocaleString('en-IN')}</ThemedText>
             </View>
             <TouchableOpacity
               style={[styles.checkoutButton, { backgroundColor: colors.tint }]}
               onPress={() => router.push('/checkout')}
             >
-              <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
+              <ThemedText style={styles.checkoutButtonText}>Proceed to Checkout</ThemedText>
               <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
@@ -135,29 +122,6 @@ export default function CartScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
-  subtitle: {
-    fontSize: 14,
-    marginTop: 2,
-  },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   flexContent: {
     flex: 1,

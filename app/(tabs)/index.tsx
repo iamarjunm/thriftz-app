@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -11,6 +12,7 @@ import { useRouter } from 'expo-router';
 
 // Home Components
 import { PromoCarousel } from '@/components/home/PromoCarousel';
+import { HomeHeader } from '@/components/shared/HomeHeader';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -81,73 +83,20 @@ export default function HomeScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.topHeader}>
-          <Pressable style={styles.profileChip} onPress={() => router.push('/profile')}>
-            {user?.photoURL ? (
-              <Image source={{ uri: user.photoURL }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatarFallback}>
-                <IconSymbol name="person.fill" size={18} color="#111827" />
-              </View>
-            )}
-            <View style={styles.profileText}>
-              <ThemedText style={styles.greetingTitle} numberOfLines={1}>
-                Hi, {user?.displayName || 'there'}
-              </ThemedText>
-              <ThemedText style={styles.greetingSubtitle} numberOfLines={1}>
-                Let's go shopping
-              </ThemedText>
-            </View>
-          </Pressable>
-
-          <View style={styles.headerActions}>
-            <TouchableOpacity activeOpacity={0.7} style={styles.headerIconBtn} onPress={() => router.push('/search')}>
-              <IconSymbol name="magnifyingglass" size={20} color="#111827" />
-            </TouchableOpacity>
-            <TouchableOpacity activeOpacity={0.7} style={styles.headerIconBtn} onPress={() => router.push('/notifications')}>
-              <IconSymbol name="bell.fill" size={20} color="#111827" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={styles.searchBarWrap}>
-          <View style={styles.searchBar}>
-            <IconSymbol name="magnifyingglass" size={18} color="#9CA3AF" />
-            <TextInput
-              value={searchText}
-              onChangeText={setSearchText}
-              placeholder="Search keywords.."
-              placeholderTextColor="#9CA3AF"
-              style={styles.searchInput}
-              returnKeyType="search"
-              onSubmitEditing={() => router.push({ pathname: '/search', params: searchText ? { q: searchText } : {} })}
-            />
-            <TouchableOpacity activeOpacity={0.7} style={styles.filterBtn} onPress={() => router.push('/search')}>
-              <IconSymbol name="line.3.horizontal.decrease" size={18} color="#6B7280" />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles.chatBtn}
-            onPress={() => router.push('/messages')}
-          >
-            <IconSymbol name="message.fill" size={20} color="#111827" />
-          </TouchableOpacity>
-        </View>
+        <HomeHeader onSearchPress={() => router.push({ pathname: '/search', params: searchText ? { q: searchText } : {} })} />
 
         {/* Promo carousel */}
         <PromoCarousel />
 
         <View style={styles.sectionRow}>
-          <ThemedText style={styles.sectionTitle}>Categories</ThemedText>
+          <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Categories</ThemedText>
           <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/search')}>
-            <IconSymbol name="chevron.right" size={18} color="#9CA3AF" />
+            <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -159,8 +108,8 @@ export default function HomeScreen() {
           {categories.map((c) => (
             <Pressable key={c.label} style={styles.categoryItem} onPress={() => router.push('/search')}>
               <View style={[styles.categoryIcon, { backgroundColor: c.bg }]}
-              >
-                <IconSymbol name={c.icon as any} size={22} color={colors.tint} />
+                  >
+                    <IconSymbol name={c.icon as any} size={22} color={colors.tint} />
               </View>
               <ThemedText style={styles.categoryLabel}>{c.label}</ThemedText>
             </Pressable>
@@ -168,9 +117,9 @@ export default function HomeScreen() {
         </ScrollView>
 
         <View style={styles.sectionRow}>
-          <ThemedText style={styles.sectionTitle}>Featured products</ThemedText>
+          <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Featured products</ThemedText>
           <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/mini-stores')}>
-            <IconSymbol name="chevron.right" size={18} color="#9CA3AF" />
+            <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -186,8 +135,8 @@ export default function HomeScreen() {
                   ) : (
                     <View style={styles.featuredImagePlaceholder} />
                   )}
-                  <View style={styles.featuredHeart}>
-                    <IconSymbol name="heart.fill" size={16} color="#111827" />
+                    <View style={styles.featuredHeart}>
+                      <IconSymbol name="heart.fill" size={16} color={colors.text} />
                   </View>
                 </View>
                 <ThemedText style={[styles.featuredPrice, { color: colors.tint }]}>₹{price}</ThemedText>
@@ -200,7 +149,7 @@ export default function HomeScreen() {
             return (
               <Pressable
                 key={index === 0 ? 'featured-spotlight' : product._id}
-                style={[styles.featuredCard, { width: featuredLayout.cardWidth }]}
+                  style={[styles.featuredCard, { width: featuredLayout.cardWidth, backgroundColor: colors.card, borderColor: colors.border }]}
                 onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: product._id } })}
               >
                 {index === 0 ? (
@@ -216,9 +165,9 @@ export default function HomeScreen() {
         {trendingProducts.length > 0 && (
           <>
             <View style={styles.sectionRow}>
-              <ThemedText style={styles.sectionTitle}>Trending products</ThemedText>
+              <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Trending products</ThemedText>
               <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/mini-stores')}>
-                <IconSymbol name="chevron.right" size={18} color="#9CA3AF" />
+                <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -231,18 +180,18 @@ export default function HomeScreen() {
                 const imageUrl = product.images && product.images.length > 0 ? getImageUrl(product.images[0], 600, 600) : null;
                 const price = product.discountedPrice || product.price;
                 return (
-                  <Pressable
-                    key={product._id}
-                    style={styles.trendingCard}
-                    onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: product._id } })}
-                  >
-                    <View style={styles.trendingImageWrap}>
-                      {imageUrl ? (
-                        <Image source={{ uri: imageUrl }} style={styles.trendingImage} resizeMode="cover" />
-                      ) : (
-                        <View style={styles.trendingImagePlaceholder} />
-                      )}
-                    </View>
+                    <Pressable
+                      key={product._id}
+                      style={[styles.trendingCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                      onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: product._id } })}
+                    >
+                      <View style={[styles.trendingImageWrap, { backgroundColor: colors.neutral }]}>
+                        {imageUrl ? (
+                          <Image source={{ uri: imageUrl }} style={styles.trendingImage} resizeMode="cover" />
+                        ) : (
+                          <View style={[styles.trendingImagePlaceholder, { backgroundColor: colors.neutral }]} />
+                        )}
+                      </View>
                     <ThemedText style={[styles.trendingPrice, { color: colors.tint }]}>₹{price}</ThemedText>
                     <ThemedText style={styles.trendingName} numberOfLines={1}>
                       {product.title}
@@ -256,7 +205,7 @@ export default function HomeScreen() {
 
         <View style={{ height: 12 }} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -413,14 +362,12 @@ const styles = StyleSheet.create({
   greetingTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#111827',
     letterSpacing: -0.2,
   },
   greetingSubtitle: {
     marginTop: 2,
     fontSize: 12,
     fontWeight: '600',
-    color: '#9CA3AF',
   },
   headerActions: {
     flexDirection: 'row',
@@ -460,7 +407,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: '#111827',
   },
   filterBtn: {
     width: 34,
@@ -490,7 +436,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#111827',
     letterSpacing: -0.2,
   },
   categoriesRow: {
@@ -514,7 +459,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 11,
     fontWeight: '600',
-    color: '#6B7280',
   },
   featuredGrid: {
     flexDirection: 'row',
@@ -565,7 +509,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontSize: 13,
     fontWeight: '700',
-    color: '#111827',
   },
   trendingRow: {
     paddingHorizontal: 16,
@@ -607,7 +550,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontSize: 13,
     fontWeight: '700',
-    color: '#111827',
   },
   subtle: {
     // color applied dynamically

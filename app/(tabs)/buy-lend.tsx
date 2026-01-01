@@ -90,18 +90,20 @@ export default function BuyLendScreen() {
   };
 
   const gridLayout = useMemo(() => {
-    const horizontalPadding = 16;
-    const gap = 12;
+    const horizontalPadding = 12;
+    const columnGap = 12;
+    const minimumCardWidth = 80;
 
-    const columns = width >= 1024 ? 5 : width >= 820 ? 4 : width >= 420 ? 3 : 2;
-    const available = Math.max(width - horizontalPadding * 2, 240);
-    const cardWidth = (available - gap * (columns - 1)) / columns;
+    const availableWidth = width - horizontalPadding * 2;
+    // Always use 4 columns if possible, otherwise fall back to 3 or 2
+    const columns = Math.min(4, Math.max(2, Math.floor((availableWidth + columnGap) / (minimumCardWidth + columnGap))));
+    const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
 
     return {
       columns,
-      gap,
-      horizontalPadding,
       cardWidth,
+      horizontalPadding,
+      columnGap,
     };
   }, [width]);
 
@@ -278,11 +280,6 @@ export default function BuyLendScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <HomeHeader 
-        searchPlaceholder="Search for products..."
-        onSearchPress={handleSearchPress}
-      />
-      
       <Animated.FlatList
         key={viewMode === 'grid' ? `grid-${gridLayout.columns}` : 'list'}
         data={filteredProducts}
@@ -293,7 +290,8 @@ export default function BuyLendScreen() {
           viewMode === 'grid'
             ? {
                 paddingHorizontal: gridLayout.horizontalPadding,
-                gap: gridLayout.gap,
+                gap: gridLayout.columnGap,
+                justifyContent: 'space-between',
               }
             : undefined
         }
@@ -304,10 +302,10 @@ export default function BuyLendScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tint} colors={[colors.tint]} />}
         ListHeaderComponent={
           <>
-            <View style={styles.headerSpacing} />
-
-            <View style={[styles.filtersContainer, { backgroundColor: colors.card }]}>
-              <View style={[styles.tabs, { backgroundColor: colors.background }]}>
+            <HomeHeader onSearchPress={handleSearchPress} />
+            <View style={[styles.filtersContainer, { backgroundColor: colors.background }]}>
+              <ThemedText style={[styles.title, { color: colors.text }]}>Marketplace</ThemedText>
+              <View style={[styles.tabs, { backgroundColor: colors.card }]}>
                 {(['all', 'sell', 'lend'] as TabType[]).map((tab) => (
                   <TouchableOpacity
                     key={tab}
@@ -418,9 +416,6 @@ export default function BuyLendScreen() {
    scrollContent: {
      paddingBottom: 20,
    },
-   headerSpacing: {
-     height: 160,
-   },
    filtersContainer: {
      paddingTop: 20,
      paddingBottom: 12,
@@ -433,7 +428,8 @@ export default function BuyLendScreen() {
    errorText: { fontSize: 14, textAlign: 'center', marginBottom: 24 },
    retryButton: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
    retryButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-   tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 8, marginBottom: 16, borderRadius: 12, padding: 4, gap: 4 },
+   title: { fontSize: 28, fontWeight: 'bold', paddingHorizontal: 16, marginBottom: 16 },
+   tabs: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 16, borderRadius: 12, padding: 4, gap: 4 },
    tab: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
    tabText: { fontSize: 14, fontWeight: '600' },
    categoriesScroll: { paddingHorizontal: 16, gap: 8, marginBottom: 12 },
@@ -455,7 +451,16 @@ export default function BuyLendScreen() {
      alignItems: 'center',
      justifyContent: 'center',
    },
-   productCard: { borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+   productCard: { 
+    borderRadius: 12, 
+    overflow: 'hidden', 
+    shadowColor: '#000', 
+    shadowOpacity: 0.08, 
+    shadowRadius: 10, 
+    shadowOffset: { width: 0, height: 4 }, 
+    elevation: 3,
+    // Remove aspectRatio to allow natural height
+  },
    imageContainer: { width: '100%', aspectRatio: 1, position: 'relative' },
    productImage: { width: '100%', height: '100%' },
    imagePlaceholder: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
@@ -463,14 +468,14 @@ export default function BuyLendScreen() {
    typeBadge: { position: 'absolute', top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
    typeBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
    wishlistButton: { position: 'absolute', bottom: 8, right: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0, 0, 0, 0.5)', justifyContent: 'center', alignItems: 'center' },
-   productInfo: { padding: 10, minHeight: 124, flexDirection: 'column', justifyContent: 'space-between' },
+   productInfo: { padding: 8, minHeight: 100, flexDirection: 'column', justifyContent: 'space-between' },
    productInfoTop: { flex: 1 },
-   productTitle: { fontSize: 13, fontWeight: '700', marginBottom: 6, lineHeight: 18, height: 36 },
-   productMeta: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+   productTitle: { fontSize: 12, fontWeight: '700', marginBottom: 4, lineHeight: 16, height: 32 },
+   productMeta: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
    conditionBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
    conditionText: { fontSize: 11, fontWeight: '600' },
-   priceRow: { marginBottom: 8 },
-   price: { fontSize: 16, fontWeight: '800' },
+   priceRow: { marginBottom: 4 },
+   price: { fontSize: 14, fontWeight: '800' },
    priceLabel: { fontSize: 12, fontWeight: '500' },
    sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 'auto' },
    sellerAvatar: { width: 20, height: 20, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
