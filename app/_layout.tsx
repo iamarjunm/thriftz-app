@@ -9,6 +9,7 @@ import 'react-native-reanimated';
 
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { CartProvider } from '@/contexts/CartContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
 
@@ -113,9 +114,11 @@ export default function RootLayout() {
   return (
     <CustomThemeProvider>
       <AuthProvider>
-        <WishlistProvider>
-          <RootLayoutNav />
-        </WishlistProvider>
+        <CartProvider>
+          <WishlistProvider>
+            <RootLayoutNav />
+          </WishlistProvider>
+        </CartProvider>
       </AuthProvider>
     </CustomThemeProvider>
   );

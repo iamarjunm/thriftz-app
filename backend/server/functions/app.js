@@ -46,6 +46,11 @@ const morgan = require('morgan');
 const { cache, noCache } = require('./middleware/simpleCacheMiddleware');
 const logger = require('./lib/logger');
 
+const admin = require('firebase-admin');
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
 // Import utility and configuration files
 const { sanityClient } = require("./config/sanity");
 const { getConversationId } = require("./utils/chatUtils");
@@ -77,6 +82,7 @@ const razorpayRoute = require("./routes/razorpay");
 const emailRoute = require("./routes/email");
 const sanityRoute = require("./routes/sanity");
 const subscriptionExpirationRoute = require("./routes/subscriptionExpiration");
+const cartRoute = require("./routes/cart");
 
 const app = express();
 
@@ -255,6 +261,9 @@ app.use("/api/email", emailRoute);
 
 // Sanity operations route
 app.use("/api/sanity", sanityRoute);
+
+// Cart routes
+app.use("/api/cart", cartRoute);
 
 // Discount codes routes
 const discountsRoute = require("./routes/discounts");

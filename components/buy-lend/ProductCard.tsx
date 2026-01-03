@@ -1,7 +1,7 @@
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -61,8 +61,14 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
         </View>
 
         {/* Add to Cart Button */}
-        <TouchableOpacity style={styles.addToCartButton} activeOpacity={0.7}>
-          <IconSymbol name="add" size={16} color="#FFFFFF" />
+        <TouchableOpacity
+          style={styles.addToCartButton}
+          activeOpacity={0.7}
+          onPress={() => {
+            Alert.alert('Cart not available', 'Cart currently supports mini-store products only.');
+          }}
+        >
+          <IconSymbol name="cart.fill" size={16} color="#FFFFFF" />
         </TouchableOpacity>
 
         {/* Negotiable Tag */}

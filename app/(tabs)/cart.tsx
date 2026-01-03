@@ -4,10 +4,11 @@ import { EmptyCart } from '@/components/cart/EmptyCart';
 import { HomeHeader } from '@/components/shared/HomeHeader';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { CART_ITEMS } from '@/constants/cart-data';
+import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +16,30 @@ export default function CartScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [cartItems, setCartItems] = useState<CartItemType[]>(CART_ITEMS);
+  const { cart, refresh, updateQuantity, removeItem } = useCart();
+
+  useFocusEffect(
+    useMemo(
+      () => () => {
+        refresh().catch(() => {});
+      },
+      [refresh]
+    )
+  );
+
+  const cartItems: CartItemType[] = useMemo(() => {
+    return (cart.items || []).map((it) => ({
+      id: it.itemId,
+      title: it.title,
+      price: Number(it.price || 0),
+      quantity: Number(it.quantity || 1),
+      condition: it.selectedSize ? `Size: ${it.selectedSize}` : 'New',
+      storeName: it.storeName || 'Mini Store',
+      type: it.type || 'miniStore',
+      image: it.image,
+      selectedSize: it.selectedSize,
+    }));
+  }, [cart.items]);
 
   const hasItems = cartItems.length > 0;
 
@@ -34,25 +58,20 @@ export default function CartScreen() {
   const scrollBottomPadding = footerBottomInset + 24;
 
   const handleIncrement = (id: string) => {
-    setCartItems(items =>
-      items.map(item =>
-        item.id === id ? { ...item, quantity: item.quantity + 1 } : item
-      )
-    );
+    const item = cartItems.find((x) => x.id === id);
+    if (!item) return;
+    updateQuantity(id, item.quantity + 1).catch(() => {});
   };
 
   const handleDecrement = (id: string) => {
-    setCartItems(items =>
-      items.map(item =>
-        item.id === id && item.quantity > 1
-          ? { ...item, quantity: item.quantity - 1 }
-          : item
-      )
-    );
+    const item = cartItems.find((x) => x.id === id);
+    if (!item) return;
+    if (item.quantity <= 1) return;
+    updateQuantity(id, item.quantity - 1).catch(() => {});
   };
 
   const handleRemove = (id: string) => {
-    setCartItems(items => items.filter(item => item.id !== id));
+    removeItem(id).catch(() => {});
   };
 
   return (

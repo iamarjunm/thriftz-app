@@ -1,20 +1,24 @@
-import { useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { CART_ITEMS } from '@/constants/cart-data';
 import { CartSummary } from '@/components/cart/CartSummary';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useCart } from '@/contexts/CartContext';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { cart } = useCart();
+
+  const items = cart.items || [];
+  const hasItems = items.length > 0;
 
   const subtotal = useMemo(
-    () => CART_ITEMS.reduce((sum, item) => sum + item.price * item.quantity, 0),
-    []
+    () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0),
+    [items]
   );
   const serviceFee = Math.round(subtotal * 0.05);
   const delivery = 49;
@@ -83,18 +87,18 @@ export default function CheckoutScreen() {
         <View style={styles.sectionGroup}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Items</Text>
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {CART_ITEMS.map(item => (
-              <View key={item.id} style={[styles.itemRow, { borderBottomColor: colors.border }]}> 
+            {items.map(item => (
+              <View key={item.itemId} style={[styles.itemRow, { borderBottomColor: colors.border }]}> 
                 <View style={styles.row}>
                   <View style={[styles.itemBadge, { backgroundColor: colors.tint }]}>
                     <Text style={styles.itemBadgeText}>{item.quantity}</Text>
                   </View>
                   <View style={styles.itemInfo}>
                     <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
-                    <Text style={[styles.itemSubtitle, { color: colors.textSecondary }]}>₹{item.price.toLocaleString('en-IN')} {item.type === 'lend' && item.rentPeriod ? `· ${item.rentPeriod}` : ''}</Text>
+                    <Text style={[styles.itemSubtitle, { color: colors.textSecondary }]}>₹{Number(item.price || 0).toLocaleString('en-IN')}</Text>
                   </View>
                 </View>
-                <Text style={[styles.itemTotal, { color: colors.text }]}>₹{(item.price * item.quantity).toLocaleString('en-IN')}</Text>
+                <Text style={[styles.itemTotal, { color: colors.text }]}>₹{(Number(item.price || 0) * Number(item.quantity || 1)).toLocaleString('en-IN')}</Text>
               </View>
             ))}
           </View>
@@ -121,7 +125,11 @@ export default function CheckoutScreen() {
         </View>
         <TouchableOpacity
           style={[styles.placeOrderButton, { backgroundColor: colors.tint }]}
-          onPress={() => router.push('/order-confirmation')}
+          onPress={() => {
+            if (!hasItems) return;
+            router.push('/order-confirmation');
+          }}
+          disabled={!hasItems}
         >
           <Text style={styles.placeOrderText}>Place Order</Text>
           <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />

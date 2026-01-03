@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
 import { sanityClient } from '@/lib/sanity';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 export interface MiniStoreProduct {
   _id: string;
@@ -84,24 +85,28 @@ export function useMiniStoreProducts() {
     // Initial fetch
     fetchProducts();
 
-    // Set up real-time listener
-    const subscription = sanityClient
-      .listen(QUERY)
-      .subscribe({
-        next: (update) => {
-          console.log('Mini store products updated:', update);
-          // Refetch when data changes
-          fetchProducts();
-        },
-        error: (err) => {
-          console.error('Subscription error:', err);
-          setError(err);
-        },
-      });
+    // Set up real-time listener (web only)
+    // Sanity listen relies on browser EventSource/WebSocket behavior and can fail on React Native.
+    const shouldUseRealtime = Platform.OS === 'web';
+    const subscription = shouldUseRealtime
+      ? sanityClient
+          .listen(QUERY)
+          .subscribe({
+            next: (update) => {
+              console.log('Mini store products updated:', update);
+              // Refetch when data changes
+              fetchProducts();
+            },
+            error: (err) => {
+              console.error('Subscription error:', err);
+              // Don't block product fetching if realtime fails
+            },
+          })
+      : null;
 
     // Cleanup subscription on unmount
     return () => {
-      subscription.unsubscribe();
+      subscription?.unsubscribe();
     };
   }, []);
 
@@ -177,19 +182,22 @@ export function useMiniStoreProduct(productId: string) {
     // Initial fetch
     fetchProduct();
 
-    // Set up real-time listener
-    const subscription = sanityClient
-      .listen(query, { productId })
-      .subscribe({
-        next: (update) => {
-          console.log('Product updated:', update);
-          fetchProduct();
-        },
-        error: (err) => {
-          console.error('Subscription error:', err);
-          setError(err);
-        },
-      });
+    // Set up real-time listener (web only)
+    const shouldUseRealtime = Platform.OS === 'web';
+    const subscription = shouldUseRealtime
+      ? sanityClient
+          .listen(query, { productId })
+          .subscribe({
+            next: (update) => {
+              console.log('Product updated:', update);
+              fetchProduct();
+            },
+            error: (err) => {
+              console.error('Subscription error:', err);
+              // Don't block product fetching if realtime fails
+            },
+          })
+      : null;
 
     async function fetchProduct() {
       try {
@@ -206,7 +214,7 @@ export function useMiniStoreProduct(productId: string) {
     }
 
     return () => {
-      subscription.unsubscribe();
+      subscription?.unsubscribe();
     };
   }, [productId]);
 

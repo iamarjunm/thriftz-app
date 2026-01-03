@@ -1,4 +1,4 @@
-import { defineType, defineField } from "sanity";
+import { defineField, defineType } from "sanity";
 
 export default defineType({
   name: "userProfile",
@@ -215,6 +215,30 @@ export default defineType({
         }
       }],
       description: 'Rewards saved by the user for later',
+    }),
+
+    defineField({
+      name: 'cartItems',
+      title: 'Cart Items',
+      type: 'array',
+      of: [
+        {
+          type: 'object',
+          name: 'cartItem',
+          fields: [
+            { name: 'productId', title: 'Product ID', type: 'string' },
+            { name: 'title', title: 'Title', type: 'string' },
+            { name: 'price', title: 'Price', type: 'number' },
+            { name: 'quantity', title: 'Quantity', type: 'number' },
+            { name: 'storeName', title: 'Store Name', type: 'string' },
+            { name: 'image', title: 'Image URL', type: 'url' },
+            { name: 'selectedSize', title: 'Selected Size', type: 'string' },
+            { name: 'type', title: 'Type', type: 'string' },
+            { name: 'addedAt', title: 'Added At', type: 'datetime' },
+          ],
+        },
+      ],
+      initialValue: [],
     })
   ],
   preview: {

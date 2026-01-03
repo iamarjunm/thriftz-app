@@ -1,23 +1,24 @@
-import { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Image } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '@/contexts/ThemeContext';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useMiniStoreProduct, useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
-import { useMiniStoreProductReviews } from '@/hooks/useMiniStoreProductReviews';
+import { AddProductReviewModal } from '@/components/mini-stores/AddProductReviewModal';
 import { ProductCard } from '@/components/mini-stores/ProductCard';
 import { ProductReviewCard } from '@/components/mini-stores/ProductReviewCard';
-import { AddProductReviewModal } from '@/components/mini-stores/AddProductReviewModal';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useCart } from '@/contexts/CartContext';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useMiniStoreProductReviews } from '@/hooks/useMiniStoreProductReviews';
+import { useMiniStoreProduct, useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
 import { getImageUrl } from '@/lib/sanity';
-
+import { LinearGradient } from 'expo-linear-gradient';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function MiniProductScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const { addItem } = useCart();
   
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
@@ -374,8 +375,20 @@ export default function MiniProductScreen() {
           <Text style={[styles.bottomPrice, { color: colors.text }]}>₹{product.price.toLocaleString('en-IN')}</Text>
         </View>
         <View style={styles.bottomActions}>
-          <TouchableOpacity style={[styles.secondaryButton, { borderColor: colors.tint }]}
-            onPress={() => router.push('/(tabs)/cart')}>
+          <TouchableOpacity
+            style={[styles.secondaryButton, { borderColor: colors.tint }]}
+            onPress={async () => {
+              if (product.hasSizes && !selectedSize) {
+                Alert.alert('Select a size', 'Please select a size before adding this product to your cart.');
+                return;
+              }
+              try {
+                await addItem({ productId: product._id, quantity: 1, selectedSize });
+                router.push('/(tabs)/cart');
+              } catch (e) {
+                Alert.alert('Could not add to cart', e instanceof Error ? e.message : 'Please try again.');
+              }
+            }}>
             <Text style={[styles.secondaryButtonText, { color: colors.tint }]}>Add to cart</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.primaryButton, { backgroundColor: colors.tint }]}>

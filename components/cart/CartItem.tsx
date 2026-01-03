@@ -9,9 +9,10 @@ export interface CartItemType {
   quantity: number;
   condition: string;
   storeName: string;
-  type: 'sell' | 'lend';
+  type: 'sell' | 'lend' | 'miniStore' | string;
   rentPeriod?: string;
-  image: string;
+  image: string | null;
+  selectedSize?: string | null;
 }
 
 interface CartItemProps {
@@ -27,10 +28,14 @@ export function CartItem({ item, onIncrement, onDecrement, onRemove }: CartItemP
   return (
     <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]}> 
       <View style={styles.imageWrapper}>
-        <Image 
-          source={{ uri: item.image }}
-          style={styles.image}
-        />
+        {item.image ? (
+          <Image 
+            source={{ uri: item.image }}
+            style={styles.image}
+          />
+        ) : (
+          <View style={styles.image} />
+        )}
       </View>
 
       <View style={styles.content}>
