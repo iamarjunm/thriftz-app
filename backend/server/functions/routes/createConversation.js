@@ -9,6 +9,11 @@ const { Conversation } = require('../utils/chatUtils');
 module.exports = () => async (req, res) => {
   const { participants, productId, requestId, type = 'product' } = req.body;
 
+  const authedUid = String(req.user?.uid || '');
+  if (!authedUid) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
   // Basic validation for participants and one of productId/requestId
   if (!participants || participants.length < 2 || (!productId && !requestId)) {
     console.warn("Invalid request for /create-conversation", { body: req.body });
@@ -16,6 +21,10 @@ module.exports = () => async (req, res) => {
       error: "Missing required fields or invalid participants array",
       details: "Need at least two participants and either productId or requestId",
     });
+  }
+
+  if (!participants.map(String).includes(authedUid)) {
+    return res.status(403).json({ error: 'Forbidden' });
   }
 
   try {

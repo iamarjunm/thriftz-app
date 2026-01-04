@@ -239,6 +239,21 @@ export default defineType({
         },
       ],
       initialValue: [],
+    }),
+
+    defineField({
+      name: 'defaultShipping',
+      title: 'Default Shipping Address',
+      type: 'object',
+      fields: [
+        { name: 'customerName', title: 'Customer Name', type: 'string' },
+        { name: 'customerPhone', title: 'Customer Phone', type: 'string' },
+        { name: 'shippingAddress', title: 'Shipping Address', type: 'text' },
+        { name: 'shippingCity', title: 'City', type: 'string' },
+        { name: 'shippingState', title: 'State', type: 'string' },
+        { name: 'shippingPincode', title: 'Pincode', type: 'string' },
+        { name: 'deliveryInstructions', title: 'Delivery Instructions', type: 'text' },
+      ],
     })
   ],
   preview: {

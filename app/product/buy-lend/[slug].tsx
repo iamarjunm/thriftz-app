@@ -1,11 +1,13 @@
-import { useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Image, ActivityIndicator } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useTheme } from '@/contexts/ThemeContext';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useProductBySlug, useProductListings } from '@/hooks/useProductListings';
+import { auth } from '@/lib/firebase';
 import { getImageUrl } from '@/lib/sanity';
+import Constants from 'expo-constants';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const CONDITION_MAP = {
   'new': { label: 'Brand New', color: '#10B981' },
@@ -20,6 +22,8 @@ export default function BuyLendProductScreen() {
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+
+  const [startingChat, setStartingChat] = useState(false);
 
   const { product, loading, error } = useProductBySlug(slug || '');
   const { products: allProducts } = useProductListings();
@@ -114,6 +118,75 @@ export default function BuyLendProductScreen() {
     if (diffInDays < 7) return `${diffInDays} days ago`;
     if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
     return `${Math.floor(diffInDays / 30)} months ago`;
+  };
+
+  const apiBaseUrl = () => {
+    const url = Constants.expoConfig?.extra?.apiUrl;
+    if (!url || typeof url !== 'string') return null;
+    return url.replace(/\/$/, '');
+  };
+
+  const startChatWithSeller = async () => {
+    if (!product) return;
+
+    if (product.isAnonymous) {
+      Alert.alert('Unavailable', 'You cannot message anonymous listings.');
+      return;
+    }
+
+    const sellerUid = product.seller?.uid ? String(product.seller.uid) : '';
+    if (!sellerUid) {
+      Alert.alert('Unavailable', 'Seller account is missing.');
+      return;
+    }
+
+    const user = auth.currentUser;
+    if (!user?.uid) {
+      Alert.alert('Sign in required', 'Please sign in to message the seller.');
+      router.push('/(auth)/login');
+      return;
+    }
+
+    if (String(user.uid) === sellerUid) {
+      Alert.alert('Notice', 'This is your own listing.');
+      return;
+    }
+
+    const base = apiBaseUrl();
+    if (!base) {
+      Alert.alert('Configuration error', 'API URL is missing.');
+      return;
+    }
+
+    setStartingChat(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`${base}/create-conversation`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          participants: [String(user.uid), sellerUid],
+          productId: product._id,
+          type: 'product',
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.conversationId) {
+        throw new Error(json?.error || 'Failed to start chat');
+      }
+
+      router.push({
+        pathname: '/chat/[conversationId]',
+        params: { conversationId: String(json.conversationId) },
+      } as any);
+    } catch (e: any) {
+      Alert.alert('Chat', e?.message || 'Could not start chat');
+    } finally {
+      setStartingChat(false);
+    }
   };
 
   return (
@@ -372,9 +445,12 @@ export default function BuyLendProductScreen() {
         </TouchableOpacity>
         <TouchableOpacity 
           style={[styles.footerPrimary, { backgroundColor: colors.tint }]}
-          onPress={() => router.push('/messages')}
+          onPress={startChatWithSeller}
+          disabled={startingChat}
         >
-          <Text style={styles.footerPrimaryText}>Message seller</Text>
+          <Text style={styles.footerPrimaryText}>
+            {startingChat ? 'Starting chat…' : 'Message seller'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

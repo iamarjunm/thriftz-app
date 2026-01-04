@@ -1,17 +1,39 @@
-import { StyleSheet, ScrollView, View, TouchableOpacity, Alert, Switch } from 'react-native';
-import { router } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Colors } from '@/constants/theme';
+import { getUserProfile } from '@/lib/sanity';
 import { resetOnboarding } from '@/utils/onboardingUtils';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 export default function ProfileScreen() {
   const { user, signOut } = useAuth();
   const { theme, themeMode, colors, setThemeMode } = useTheme();
+  const [sanityName, setSanityName] = useState<string | null>(null);
+  const [sanityPhone, setSanityPhone] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    if (!user?.uid) {
+      setSanityName(null);
+      return;
+    }
+    getUserProfile(String(user.uid))
+      .then((p: any) => {
+        if (!mounted) return;
+        setSanityName(p?.fullName ? String(p.fullName) : null);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setSanityName(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.uid]);
 
   const handleSignOut = async () => {
     Alert.alert(
@@ -55,7 +77,7 @@ export default function ProfileScreen() {
             <IconSymbol size={64} name="person.circle.fill" color={colors.tint} />
           </View>
           <ThemedText type="title" style={[styles.name, { color: colors.text }]}>
-            {user?.displayName || 'Guest User'}
+            {sanityName || user?.displayName || 'Guest User'}
           </ThemedText>
           <ThemedText style={[styles.email, { color: colors.textSecondary }]}>
             {user?.email || 'Sign in to access your profile'}
@@ -85,16 +107,19 @@ export default function ProfileScreen() {
           icon="person.fill"
           title="Edit Profile"
           subtitle="Update your personal information"
+          onPress={() => router.push('/edit-profile')}
         />
         <MenuItem 
           icon="bag.fill"
           title="My Orders"
           subtitle="View your purchase history"
+          onPress={() => router.push('/my-orders')}
         />
         <MenuItem 
           icon="list.bullet"
           title="My Listings"
           subtitle="Manage your active listings"
+          onPress={() => router.push('/my-listings')}
         />
         <MenuItem 
           icon="heart.fill"

@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
 import { sanityClient } from '@/lib/sanity';
+import { useEffect, useState } from 'react';
 
 export type ProductListing = {
   _id: string;
@@ -28,6 +28,7 @@ export type ProductListing = {
   anonymousName?: string;
   seller: {
     _id: string;
+    uid?: string;
     fullName: string;
     profileImage?: any;
     email?: string;
@@ -61,6 +62,7 @@ const QUERY = `*[_type == "productListing" && isAvailable == true] | order(_crea
   anonymousName,
   seller->{
     _id,
+    uid,
     fullName,
     profileImage,
     email,
@@ -132,6 +134,7 @@ export function useProductBySlug(slug: string) {
           anonymousName,
           seller->{
             _id,
+            uid,
             fullName,
             profileImage,
             email,

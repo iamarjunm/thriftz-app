@@ -51,6 +51,17 @@ if (!admin.apps.length) {
   admin.initializeApp();
 }
 
+const firebaseAuth = require('./middleware/firebaseauth');
+
+function requireSameUserParam(req, res, next) {
+  const requested = String(req.params.userId || '');
+  const authed = String(req.user?.uid || '');
+  if (!requested || !authed || requested !== authed) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  next();
+}
+
 // Import utility and configuration files
 const { sanityClient } = require("./config/sanity");
 const { getConversationId } = require("./utils/chatUtils");
@@ -181,14 +192,16 @@ app.get("/api/test-mongo", async (req, res) => {
 // API routes - mount under /api with caching
 
 // Conversation routes with caching
-app.post("/api/create-conversation", noCache, createConversationRoute());
+app.post("/api/create-conversation", noCache, firebaseAuth, createConversationRoute());
 
 app.get("/api/users/:userId/conversations", 
   cache({
     ttl: 60, // 1 minute
     key: (req) => `user:${req.params.userId}:conversations`,
     skip: (req) => req.query._noCache === 'true'
-  }), 
+  }),
+  firebaseAuth,
+  requireSameUserParam,
   conversationsRoute(sanityClient)
 );
 
@@ -196,18 +209,21 @@ app.get("/api/users/:userId/unread-count",
   cache({
     ttl: 30, // 30 seconds
     key: (req) => `user:${req.params.userId}:unread-count`
-  }), 
+  }),
+  firebaseAuth,
+  requireSameUserParam,
   unreadCountRoute()
 );
 
-app.post("/api/conversations/:conversationId/mark-read", noCache, markReadRoute());
+app.post("/api/conversations/:conversationId/mark-read", noCache, firebaseAuth, markReadRoute());
 
 //fteching mssges and single conversation 
 app.get("/api/conversations/:conversationId", 
   cache({
     ttl: 300, // 5 minutes
     key: (req) => `conversation:${req.params.conversationId}`
-  }), 
+  }),
+  firebaseAuth,
   getConversationRoute()
 );
 
@@ -216,13 +232,14 @@ app.get("/api/conversations/:conversationId/messages",
     ttl: 300, // 5 minutes
     key: (req) => `conversation:${req.params.conversationId}:messages`,
     skip: (req) => req.query._noCache === 'true' || req.query.page > 1
-  }), 
+  }),
+  firebaseAuth,
   messagesRoute()
 );
 
 // Chat message routes
 const sendMessagesRoute = require("./routes/sendMessages");
-app.post("/api/send-message", sendMessagesRoute());
+app.post("/api/send-message", firebaseAuth, sendMessagesRoute());
 
 // User routes
 const usersRoute = require("./routes/users");
@@ -239,7 +256,7 @@ app.use("/api/subscriptions", subscriptionExpirationRoute);
 
 // Delete conversation route
 const deleteConversationRoute = require("./routes/deleteConversation");
-app.delete("/api/conversations/:conversationId", deleteConversationRoute());
+app.delete("/api/conversations/:conversationId", firebaseAuth, deleteConversationRoute());
 
 // Registration routes
 const registrationRoute = require("./routes/registration");

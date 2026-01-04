@@ -7,17 +7,23 @@ const { Message } = require('../utils/chatUtils');
 
 module.exports = () => async (req, res) => {
   const { userId } = req.params;
+  const authedUid = String(req.user?.uid || '');
+  if (!authedUid || String(userId) !== authedUid) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
   try {
     // Find all unread messages for the user
     const unreadMessages = await Message.find({ receiverId: userId, status: { $ne: 'read' } });
+
     const totalUnread = unreadMessages.length;
     // Count per conversation
     const conversations = {};
     unreadMessages.forEach(msg => {
-      if (!conversations[msg.conversationId]) {
-        conversations[msg.conversationId] = 0;
+      const key = String(msg.conversationId);
+      if (!conversations[key]) {
+        conversations[key] = 0;
       }
-      conversations[msg.conversationId]++;
+      conversations[key]++;
     });
     res.json({ totalUnread, conversations });
   } catch (err) {

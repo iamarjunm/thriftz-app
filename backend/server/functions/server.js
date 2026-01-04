@@ -1,10 +1,10 @@
 const http = require('http');
 const path = require('path');
-const mongoose = require('mongoose');
 const app = require('./app');
 const { connectMongo } = require('./config/mongo');
 const { Message, Conversation } = require('./utils/chatUtils');
 const { Server } = require('socket.io');
+const admin = require('firebase-admin');
 
 // Load environment variables from backend directory (Docker context)
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
@@ -27,13 +27,53 @@ const io = new Server(server, {
   },
 });
 
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
+io.use(async (socket, next) => {
+  try {
+    const rawAuthHeader =
+      typeof socket.handshake.headers?.authorization === 'string' ? socket.handshake.headers.authorization : '';
+    const token =
+      socket.handshake.auth?.token || (rawAuthHeader ? rawAuthHeader.replace(/^Bearer\s+/i, '') : null);
+
+    if (!token) return next(new Error('Authentication required'));
+
+    const decoded = await admin.auth().verifyIdToken(String(token));
+    socket.user = { uid: String(decoded.uid), email: decoded.email || null };
+    return next();
+  } catch (e) {
+    return next(new Error('Invalid or expired token'));
+  }
+});
+
 // Socket.IO events
 io.on('connection', (socket) => {
   console.log('A user connected:', socket.id);
 
+  const uid = String(socket.user?.uid || '');
+  if (uid) {
+    socket.join(`user:${uid}`);
+  }
+
   // Join a conversation room
-  socket.on('join-conversation', ({ conversationId }) => {
-    socket.join(conversationId);
+  socket.on('join-conversation', async ({ conversationId }, ack) => {
+    try {
+      if (!uid) return typeof ack === 'function' && ack({ success: false, error: 'Authentication required' });
+      if (!conversationId) return typeof ack === 'function' && ack({ success: false, error: 'conversationId required' });
+
+      const conv = await Conversation.findById(String(conversationId)).lean();
+      if (!conv) return typeof ack === 'function' && ack({ success: false, error: 'Conversation not found' });
+      if (!Array.isArray(conv.participants) || !conv.participants.includes(uid)) {
+        return typeof ack === 'function' && ack({ success: false, error: 'Forbidden' });
+      }
+
+      socket.join(String(conversationId));
+      return typeof ack === 'function' && ack({ success: true });
+    } catch (e) {
+      return typeof ack === 'function' && ack({ success: false, error: e.message || 'Failed to join' });
+    }
   });
 
   // Handle sending a message via Socket.IO with optimized performance
@@ -46,8 +86,12 @@ io.on('connection', (socket) => {
     }
 
     const { conversationId, senderId, receiverId, message, type, productId, requestId, id: tempId } = messageData;
-    const startTime = Date.now();
-    
+
+    if (!uid || String(senderId) !== uid) {
+      if (typeof ack === 'function') ack({ success: false, error: 'Forbidden', tempId });
+      return;
+    }
+
     // Create message data for database
     const dbMessageData = {
       conversationId,
@@ -64,6 +108,16 @@ io.on('connection', (socket) => {
     if (requestId) dbMessageData.requestId = requestId;
 
     try {
+      const conv = await Conversation.findById(String(conversationId)).lean();
+      if (!conv) {
+        if (typeof ack === 'function') ack({ success: false, error: 'Conversation not found', tempId });
+        return;
+      }
+      if (!Array.isArray(conv.participants) || !conv.participants.includes(uid)) {
+        if (typeof ack === 'function') ack({ success: false, error: 'Forbidden', tempId });
+        return;
+      }
+
       // Send immediate optimistic acknowledgment
       if (typeof ack === 'function') {
         ack({ 
@@ -78,7 +132,7 @@ io.on('connection', (socket) => {
       
       // Update conversation metadata (fire and forget)
       Conversation.findByIdAndUpdate(
-        conversationId,
+        String(conversationId),
         {
           lastMessage: dbMessageData.message,
           lastUpdated: new Date(),
@@ -98,6 +152,18 @@ io.on('connection', (socket) => {
 
       // Broadcast to all clients including sender
       io.to(conversationId).emit('receive-message', messageWithId);
+
+      // Notify both users' conversation lists
+      io.to(`user:${senderId}`).emit('conversation-updated', {
+        conversationId: String(conversationId),
+        lastMessage: dbMessageData.message,
+        lastUpdated: messageWithId.timestamp,
+      });
+      io.to(`user:${receiverId}`).emit('conversation-updated', {
+        conversationId: String(conversationId),
+        lastMessage: dbMessageData.message,
+        lastUpdated: messageWithId.timestamp,
+      });
 
     } catch (err) {
       console.error('Error sending message via Socket.IO:', err);
@@ -121,9 +187,18 @@ io.on('connection', (socket) => {
       if (!conversationId) {
         return typeof ack === 'function' && ack({ success: false, error: 'conversationId required' });
       }
+
+      if (!uid) return typeof ack === 'function' && ack({ success: false, error: 'Authentication required' });
+      const conv = await Conversation.findById(String(conversationId)).lean();
+      if (!conv) return typeof ack === 'function' && ack({ success: false, error: 'Conversation not found' });
+      if (!Array.isArray(conv.participants) || !conv.participants.includes(uid)) {
+        return typeof ack === 'function' && ack({ success: false, error: 'Forbidden' });
+      }
+
       const query = Message.find({ conversationId }).sort({ timestamp: 1 });
       if (limit && Number.isFinite(limit)) query.limit(Math.max(1, Math.min(1000, limit)));
       const docs = await query.lean();
+
       const out = docs.map(m => ({
         ...m,
         id: m._id.toString(),
@@ -140,9 +215,13 @@ io.on('connection', (socket) => {
   socket.on('get-conversations-for-user', async ({ userId, limit = 100 }, ack) => {
     try {
       if (!userId) return typeof ack === 'function' && ack({ success: false, error: 'userId required' });
+      if (!uid || String(userId) !== uid) {
+        return typeof ack === 'function' && ack({ success: false, error: 'Forbidden' });
+      }
       const query = Conversation.find({ participants: userId }).sort({ lastUpdated: -1 });
       if (limit && Number.isFinite(limit)) query.limit(Math.max(1, Math.min(500, limit)));
       const docs = await query.lean();
+
       const out = docs.map(c => ({
         ...c,
         conversationId: c._id.toString(),
@@ -159,7 +238,11 @@ io.on('connection', (socket) => {
   socket.on('get-unread-count', async ({ userId }, ack) => {
     try {
       if (!userId) return typeof ack === 'function' && ack({ success: false, error: 'userId required' });
+      if (!uid || String(userId) !== uid) {
+        return typeof ack === 'function' && ack({ success: false, error: 'Forbidden' });
+      }
       const unreadMessages = await Message.find({ receiverId: userId, status: { $ne: 'read' } }).lean();
+
       const totalUnread = unreadMessages.length;
       const conversations = {};
       unreadMessages.forEach(msg => {

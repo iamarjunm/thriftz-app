@@ -5,6 +5,7 @@ const { CREDIT_RULES } = require('../config/creditrules');
 const { sanityClient } = require('../config/sanity');
 const firebaseAuth = require('../middleware/firebaseauth');
 const { applyCredits } = require('../services/creditservice');
+const razorpayCheckoutPage = require('./razorpayCheckoutPage');
 
 // Initialize Razorpay
 console.log('Razorpay Key ID:', process.env.RAZORPAY_KEY_ID);
@@ -14,6 +15,9 @@ const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
+
+// Hosted checkout page (no native SDK required)
+router.use(razorpayCheckoutPage);
 
 // Create Razorpay order
 router.post('/create-order', async (req, res) => {

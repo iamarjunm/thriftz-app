@@ -2,19 +2,101 @@ import { CartSummary } from '@/components/cart/CartSummary';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { auth } from '@/lib/firebase';
+import { sanityClient } from '@/lib/sanity';
+import { useFocusEffect } from '@react-navigation/native';
+import Constants from 'expo-constants';
+import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+type ShippingAddress = {
+  customerName: string;
+  customerPhone: string;
+  shippingAddress: string;
+  shippingCity: string;
+  shippingState: string;
+  shippingPincode: string;
+  deliveryInstructions?: string;
+};
+
+async function getUid() {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not authenticated');
+  return String(user.uid);
+}
+
+async function ensureUserProfileDocId(uid: string) {
+  const existing = await sanityClient.fetch<{ _id: string } | null>(
+    `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
+    { uid }
+  );
+  if (existing?._id) return existing._id;
+
+  const created = await sanityClient.create({
+    _type: 'userProfile',
+    uid,
+    fullName: auth.currentUser?.displayName || 'User',
+    email: auth.currentUser?.email || '',
+    phone: '',
+    joinedDate: new Date().toISOString(),
+    monthlyListingsUsed: 0,
+    monthlyProductAdsUsed: 0,
+    lastListingReset: new Date().toISOString(),
+    extraListingsPurchased: 0,
+    cartItems: [],
+  });
+  return created._id;
+}
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { cart } = useCart();
+  const { cart, clear } = useCart();
+  const [address, setAddress] = useState<ShippingAddress | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'razorpay'>('cod');
 
   const items = cart.items || [];
   const hasItems = items.length > 0;
+
+  const loadAddress = useCallback(async () => {
+    try {
+      const uid = await getUid();
+      const docId = await ensureUserProfileDocId(uid);
+      const profile = await sanityClient.getDocument<any>(docId);
+      const a = profile?.defaultShipping;
+      if (!a) {
+        setAddress(null);
+        return;
+      }
+      setAddress({
+        customerName: String(a.customerName || ''),
+        customerPhone: String(a.customerPhone || ''),
+        shippingAddress: String(a.shippingAddress || ''),
+        shippingCity: String(a.shippingCity || ''),
+        shippingState: String(a.shippingState || ''),
+        shippingPincode: String(a.shippingPincode || ''),
+        deliveryInstructions: String(a.deliveryInstructions || ''),
+      });
+    } catch {
+      setAddress(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAddress();
+  }, [loadAddress]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadAddress();
+    }, [loadAddress])
+  );
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0),
@@ -25,6 +107,168 @@ export default function CheckoutScreen() {
   const total = subtotal + serviceFee + delivery;
   const footerPaddingBottom = Math.max(insets.bottom, 12);
   const contentBottomPadding = footerPaddingBottom + 64;
+
+  const createRazorpayOrder = useCallback(async (amountRupees: number) => {
+    const baseUrl = (Constants.expoConfig?.extra?.apiUrl as string | undefined) || '';
+    const apiUrl = typeof baseUrl === 'string' ? baseUrl.replace(/\/$/, '') : '';
+    if (!apiUrl) throw new Error('API base URL is not configured');
+
+    const res = await fetch(`${apiUrl}/razorpay/create-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: amountRupees,
+        currency: 'INR',
+        receipt: `receipt_${Date.now()}`,
+      }),
+    });
+
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.id) {
+      throw new Error(json?.error || json?.details || `Failed to create Razorpay order (${res.status})`);
+    }
+
+    return {
+      id: String(json.id),
+      amount: Number(json.amount || 0),
+      currency: String(json.currency || 'INR'),
+    };
+  }, []);
+
+  const startRazorpay = useCallback(async () => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not authenticated');
+    if (!address) throw new Error('Please add a delivery address');
+    if (!hasItems) throw new Error('Your cart is empty');
+
+    const order = await createRazorpayOrder(total);
+    const redirectUri = Linking.createURL('/payment-callback');
+
+    const baseUrl = (Constants.expoConfig?.extra?.apiUrl as string | undefined) || '';
+    const apiUrl = typeof baseUrl === 'string' ? baseUrl.replace(/\/$/, '') : '';
+    if (!apiUrl) throw new Error('API base URL is not configured');
+
+    const checkoutUrl =
+      `${apiUrl}/razorpay/checkout` +
+      `?order_id=${encodeURIComponent(order.id)}` +
+      `&amount=${encodeURIComponent(String(order.amount))}` +
+      `&name=${encodeURIComponent(String(user.displayName || address.customerName || 'Customer'))}` +
+      `&email=${encodeURIComponent(String(user.email || ''))}` +
+      `&phone=${encodeURIComponent(String(address.customerPhone || ''))}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}`;
+
+    const result = await WebBrowser.openAuthSessionAsync(checkoutUrl, redirectUri);
+    if (result.type !== 'success' || !result.url) {
+      throw new Error('Payment cancelled');
+    }
+
+    const url = new URL(result.url);
+    const qp = url.searchParams;
+    router.replace({
+      pathname: '/payment-callback',
+      params: {
+        razorpay_payment_id: qp.get('razorpay_payment_id') || undefined,
+        razorpay_order_id: qp.get('razorpay_order_id') || undefined,
+        razorpay_signature: qp.get('razorpay_signature') || undefined,
+        cancelled: qp.get('cancelled') || undefined,
+        error: qp.get('error') || undefined,
+      },
+    });
+  }, [address, createRazorpayOrder, hasItems, router, total]);
+
+  const placeCodOrder = useCallback(async () => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not authenticated');
+    if (!address) throw new Error('Please add a delivery address');
+    if (!hasItems) throw new Error('Your cart is empty');
+
+    const uid = await getUid();
+    const buyerDocId = await ensureUserProfileDocId(uid);
+
+    // Fetch product store refs for grouping
+    const productIds = Array.from(new Set(items.map((i) => String(i.productId))));
+    const productQuery = `*[_type == "miniStoreProduct" && _id in $ids]{
+      _id,
+      store->{ _id }
+    }`;
+    const productRows = await sanityClient.fetch<any[]>(productQuery, { ids: productIds });
+    const productToStoreId = new Map<string, string>();
+    for (const row of productRows || []) {
+      if (row?._id && row?.store?._id) productToStoreId.set(String(row._id), String(row.store._id));
+    }
+
+    const groups = new Map<string, typeof items>();
+    for (const it of items) {
+      const storeId = productToStoreId.get(String(it.productId)) || 'unknown';
+      const list = groups.get(storeId) || [];
+      list.push(it);
+      groups.set(storeId, list);
+    }
+
+    if (groups.has('unknown')) {
+      throw new Error('Some products are missing store info. Please try again.');
+    }
+
+    const customerName = address.customerName || user.displayName || 'Customer';
+    const customerEmail = user.email || '';
+    if (!customerEmail) throw new Error('Missing customer email');
+
+    const createdIds: string[] = [];
+    for (const [storeId, storeItems] of groups.entries()) {
+      const orderTotal = storeItems.reduce(
+        (sum, it) => sum + Number(it.price || 0) * Number(it.quantity || 1),
+        0
+      );
+      const orderId = `MS-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+
+      const doc = await sanityClient.create({
+        _type: 'miniStoreOrder',
+        store: { _type: 'reference', _ref: storeId },
+        buyer: { _type: 'reference', _ref: buyerDocId },
+        products: storeItems.map((it) => ({
+          _type: 'object',
+          product: { _type: 'reference', _ref: String(it.productId) },
+          quantity: Number(it.quantity || 1),
+          size: it.selectedSize || '',
+        })),
+        total: orderTotal,
+        status: 'pending',
+        paymentType: 'cod',
+        orderId,
+        customerName,
+        customerEmail,
+        customerPhone: address.customerPhone,
+        shippingAddress: address.shippingAddress,
+        shippingCity: address.shippingCity,
+        shippingState: address.shippingState,
+        shippingPincode: address.shippingPincode,
+        deliveryInstructions: address.deliveryInstructions || '',
+        createdAt: new Date().toISOString(),
+      });
+      createdIds.push(doc._id);
+    }
+
+    await clear();
+    return createdIds;
+  }, [address, clear, hasItems, items]);
+
+  const placeOrder = useCallback(async () => {
+    if (placing) return;
+    setPlacing(true);
+    try {
+      if (paymentMethod === 'cod') {
+        await placeCodOrder();
+        router.push('/order-confirmation');
+        return;
+      }
+
+      await startRazorpay();
+    } catch (e: any) {
+      Alert.alert('Could not place order', e?.message || 'Please try again.');
+    } finally {
+      setPlacing(false);
+    }
+  }, [paymentMethod, placeCodOrder, placing, router, startRazorpay]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -51,14 +295,22 @@ export default function CheckoutScreen() {
               <View style={styles.row}>
                 <IconSymbol name="location.fill" size={22} color={colors.tint} />
                 <View>
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>Arjun Kumar</Text>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>
+                    {address?.customerName ? address.customerName : 'No address saved'}
+                  </Text>
                   <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
-                    Block C, Room 408, Campus North, Jaipur - 302026
+                    {address
+                      ? `${address.shippingAddress}, ${address.shippingCity} - ${address.shippingPincode}`
+                      : 'Add your delivery address to continue'}
                   </Text>
                 </View>
               </View>
-              <TouchableOpacity>
-                <Text style={[styles.linkText, { color: colors.tint }]}>Change</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  router.push('/add-address');
+                }}
+              >
+                <Text style={[styles.linkText, { color: colors.tint }]}>{address ? 'Change' : 'Add'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -67,20 +319,33 @@ export default function CheckoutScreen() {
         <View style={styles.sectionGroup}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Payment Method</Text>
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.rowBetween}>
+            <TouchableOpacity
+              style={[styles.methodRow, { borderColor: colors.border, backgroundColor: paymentMethod === 'cod' ? `${colors.tint}15` : 'transparent' }]}
+              onPress={() => setPaymentMethod('cod')}
+            >
+              <View style={styles.row}>
+                <IconSymbol name="arrow.left.arrow.right" size={22} color={colors.tint} />
+                <View>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>Cash on Delivery</Text>
+                  <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>Pay when you receive your order</Text>
+                </View>
+              </View>
+              <IconSymbol name={paymentMethod === 'cod' ? 'checkmark.circle' : 'chevron.right'} size={18} color={colors.tint} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.methodRow, { borderColor: colors.border, backgroundColor: paymentMethod === 'razorpay' ? `${colors.tint}15` : 'transparent' }]}
+              onPress={() => setPaymentMethod('razorpay')}
+            >
               <View style={styles.row}>
                 <IconSymbol name="creditcard.fill" size={22} color={colors.tint} />
                 <View>
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>UPI - arjun@upi</Text>
-                  <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
-                    Instant payment via UPI
-                  </Text>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>Razorpay</Text>
+                  <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>UPI / Card / Netbanking</Text>
                 </View>
               </View>
-              <TouchableOpacity>
-                <Text style={[styles.linkText, { color: colors.tint }]}>Change</Text>
-              </TouchableOpacity>
-            </View>
+              <IconSymbol name={paymentMethod === 'razorpay' ? 'checkmark.circle' : 'chevron.right'} size={18} color={colors.tint} />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -127,11 +392,11 @@ export default function CheckoutScreen() {
           style={[styles.placeOrderButton, { backgroundColor: colors.tint }]}
           onPress={() => {
             if (!hasItems) return;
-            router.push('/order-confirmation');
+            placeOrder();
           }}
-          disabled={!hasItems}
+          disabled={!hasItems || placing}
         >
-          <Text style={styles.placeOrderText}>Place Order</Text>
+          <Text style={styles.placeOrderText}>{placing ? 'Processing...' : 'Place Order'}</Text>
           <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
@@ -243,6 +508,15 @@ const styles = StyleSheet.create({
   itemTotal: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  methodRow: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   footer: {
     flexDirection: 'row',

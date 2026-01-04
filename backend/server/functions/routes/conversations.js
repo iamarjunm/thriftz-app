@@ -10,6 +10,11 @@ const { sanityClient } = require('../config/sanity');
 module.exports = (sanityClient) => async (req, res) => {
   const { userId } = req.params;
 
+  const authedUid = String(req.user?.uid || '');
+  if (!authedUid || String(userId) !== authedUid) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
   try {
     console.log(`Searching for conversations for user: ${userId}`);
     
