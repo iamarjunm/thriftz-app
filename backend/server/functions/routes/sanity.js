@@ -1,5 +1,6 @@
 const express = require('express');
 const { createClient } = require('@sanity/client');
+const firebaseAuth = require('../middleware/firebaseauth');
 
 // Create a dedicated client for file uploads with all necessary permissions
 const uploadClient = createClient({
@@ -46,6 +47,9 @@ router.get('/test', async (req, res) => {
     });
   }
 });
+
+// Require authentication for all routes below
+router.use(firebaseAuth);
 
 // Create a new document
 router.post('/create', async (req, res) => {
@@ -110,6 +114,86 @@ router.post('/create', async (req, res) => {
   } catch (error) {
     console.error('Error creating document:', error);
     res.status(500).json({ error: 'Failed to create document', details: error.message });
+  }
+});
+
+// Create a new product listing for the authenticated user
+router.post('/create-product-listing', async (req, res) => {
+  try {
+    const uid = req.user?.uid;
+    if (!uid) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+
+    const data = req.body || {};
+    const title = String(data.title || '').trim();
+    const description = String(data.description || '').trim();
+    const category = String(data.category || '').trim();
+    const condition = String(data.condition || '').trim();
+    const listingType = String(data.listingType || '').trim();
+    const images = Array.isArray(data.images) ? data.images : [];
+
+    if (!title) return res.status(400).json({ success: false, error: 'Title is required' });
+    if (!description) return res.status(400).json({ success: false, error: 'Description is required' });
+    if (!category) return res.status(400).json({ success: false, error: 'Category is required' });
+    if (!condition) return res.status(400).json({ success: false, error: 'Condition is required' });
+    if (listingType !== 'sell' && listingType !== 'lend') {
+      return res.status(400).json({ success: false, error: 'Listing type must be sell or lend' });
+    }
+    if (!Array.isArray(images) || images.length < 1) {
+      return res.status(400).json({ success: false, error: 'At least 1 image is required' });
+    }
+
+    const seller = await sanityClient.fetch(
+      `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
+      { uid: String(uid) }
+    );
+    if (!seller?._id) {
+      return res.status(404).json({ success: false, error: 'User profile not found' });
+    }
+
+    const slug = String(title)
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 96);
+
+    const doc = {
+      _type: 'productListing',
+      title,
+      slug: { _type: 'slug', current: slug },
+      description,
+      category,
+      condition,
+      listingType,
+      price: listingType === 'sell' ? Number(data.price || 0) : undefined,
+      rentalRate:
+        listingType === 'lend'
+          ? {
+              amount: Number(data?.rentalRate?.amount || 0),
+              duration: String(data?.rentalRate?.duration || 'day'),
+              deposit: data?.rentalRate?.deposit != null ? Number(data.rentalRate.deposit) : undefined,
+            }
+          : undefined,
+      productAge: data.productAge && typeof data.productAge === 'object' ? data.productAge : undefined,
+      images,
+      isAnonymous: Boolean(data.isAnonymous),
+      anonymousName: data.anonymousName ? String(data.anonymousName).trim() : undefined,
+      seller: { _type: 'reference', _ref: String(seller._id) },
+      tags: Array.isArray(data.tags) ? data.tags.map((t) => String(t)).filter(Boolean) : undefined,
+      isAvailable: true,
+      isBoosted: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const result = await sanityClient.create(doc);
+    res.json({ success: true, listing: result });
+  } catch (error) {
+    console.error('Error creating product listing:', error);
+    res.status(500).json({ success: false, error: 'Failed to create product listing', details: error.message });
   }
 });
 
@@ -235,227 +319,33 @@ router.patch('/patch-multiple', async (req, res) => {
     res.status(500).json({ error: 'Failed to patch documents', details: error.message });
   }
 });
-const BATCH_SIZE = 50;
 
-// Helper function to process items in batches
-async function processInBatches(items, processFn, batchSize = 10) {
-  const results = [];
-  for (let i = 0; i < items.length; i += batchSize) {
-    const batch = items.slice(i, i + batchSize);
-    const batchPromises = batch.map(item => processFn(item));
-    results.push(...(await Promise.all(batchPromises)));
-  }
-  return results;
-}
-
-// In-memory lock to prevent concurrent executions
-let isProcessing = false;
-const LOCK_TIMEOUT = 5 * 60 * 1000; // 5 minutes
-
-// Rate limiting configuration
-const rateLimit = require('express-rate-limit');
-
-const limiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 1, // limit each IP to 1 request per windowMs
-  message: 'Too many requests, please try again later',
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-/**
- * Helper function to expire listings of a specific type
- * @param {string} type - The Sanity document type
- * @param {string} statusField - The field that indicates active status (e.g., 'isAvailable', 'isActive')
- * @param {string} dateField - The field that contains the expiration date
- * @param {string} requestId - The request ID for logging
- * @returns {Promise<Array>} - Array of expired items
- */
-async function expireListings(type, statusField, dateField, requestId) {
-  try {
-    const now = new Date().toISOString();
-    const query = `*[_type == $type && ${statusField} == true && ${dateField} < $now]{
-      _id,
-      _type
-    }[0...100]`; // Limit to 100 items per batch
-
-    const items = await sanityClient.fetch(query, { type, now });
-    if (items.length === 0) return [];
-
-    console.log(`[${requestId}] 📋 Found ${items.length} expired ${type} listings`);
-
-    // Process in batches
-    await processInBatches(items, (item) =>
-      sanityClient
-        .patch(item._id)
-        .set({ [statusField]: false })
-        .commit()
-    );
-
-    return items;
-  } catch (error) {
-    console.error(`[${requestId}] ❌ Error expiring ${type} listings:`, error.message);
-    throw error; // Re-throw to be caught by the main handler
-  }
-}
-
-/**
- * Special handling for ad boosts
- * @param {string} requestId - The request ID for logging
- * @returns {Promise<Array>} - Array of expired boosts
- */
-async function expireAdBoosts(requestId) {
-  try {
-    const now = new Date().toISOString();
-    const query = `*[_type == "productAdBoost" && status == "active" && endDate < $now]{
-      _id,
-      "productId": product._ref,
-      _type
-    }[0...50]`; // Limit to 50 boosts per run
-
-    const items = await sanityClient.fetch(query, { now });
-    if (items.length === 0) return [];
-
-    console.log(`[${requestId}] 📋 Found ${items.length} expired ad boosts`);
-
-    // Process in smaller batches due to transaction complexity
-    await processInBatches(items, async (item) => {
-      const transaction = sanityClient.transaction();
-
-      // Mark boost as expired
-      transaction.patch(item._id, { set: { status: 'expired' } });
-
-      // Unboost the product if needed
-      if (item.productId) {
-        transaction.patch(item.productId, { set: { isBoosted: false } });
-      }
-
-      return transaction.commit();
-    }, 5); // Smaller batch size for transactions
-
-    return items;
-  } catch (error) {
-    console.error(`[${requestId}] ❌ Error expiring ad boosts:`, error.message);
-    throw error; // Re-throw to be caught by the main handler
-  }
-}
-
-// Expire listings (product listings, requests, roommate finders, and boosts)
-router.post('/expire-listings', limiter, async (req, res) => {
-  const startTime = Date.now();
-  const requestId = `expire-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-
-  // Check if another process is already running
-  if (isProcessing) {
-    console.log(`[${requestId}] ⚠️ Another expiration process is already running, skipping...`);
-    return res.status(429).json({
-      success: false,
-      message: 'Expiration process is already running',
-      requestId
-    });
-  }
-
-  // Set processing lock
-  isProcessing = true;
-  const lockTimeout = setTimeout(() => {
-    isProcessing = false; // Auto-release lock after timeout
-    console.log(`[${requestId}] ⏱️ Auto-released processing lock after timeout`);
-  }, LOCK_TIMEOUT);
-
-  console.log(`[${requestId}] 🚀 Starting expiration process at ${new Date().toISOString()}`);
-
-  try {
-    // Process each listing type in parallel but with optimized queries
-    const [expiredProducts, expiredRequests, expiredRoommates, expiredBoosts] = await Promise.all([
-      expireListings('productListing', 'isAvailable', 'expirationDate', requestId),
-      expireListings('requestProduct', 'isActive', 'expirationDate', requestId),
-      expireListings('roommateFinder', 'isActive', 'expirationDate', requestId),
-      expireAdBoosts(requestId)
-    ]);
-
-    const duration = Date.now() - startTime;
-    const stats = {
-      requestId,
-      durationMs: duration,
-      processed: {
-        productListings: expiredProducts.length,
-        requestListings: expiredRequests.length,
-        roommateListings: expiredRoommates.length,
-        adBoosts: expiredBoosts.length
-      },
-      timestamp: new Date().toISOString()
-    };
-
-    console.log(`[${requestId}] ✅ Completed expiration process in ${duration}ms`);
-    res.json({ success: true, ...stats });
-  } catch (error) {
-    console.error(`[${requestId}] ❌ Error in expiration process:`, error);
-    
-    // Check if it's a connection error
-    if (error.code === 'ENOTFOUND' || error.message.includes('getaddrinfo')) {
-      console.error(`[${requestId}] ❌ Network error - could not connect to Sanity`);
-      res.status(503).json({
-        success: false,
-        error: 'Could not connect to the database',
-        code: 'SERVICE_UNAVAILABLE',
-        requestId
-      });
-    } else {
-      res.status(500).json({ 
-        success: false, 
-        error: error.message || 'Failed to expire listings',
-        requestId
-      });
-    }
-  } finally {
-    // Always release the lock
-    clearTimeout(lockTimeout);
-    isProcessing = false;
-    console.log(`[${requestId}] 🔓 Released processing lock`);
-  }
-});
-
-// Upload image asset to Sanity
 const multer = require('multer');
 const memoryStorage = multer.memoryStorage();
 
-// Configure multer for memory storage with file size limits
 const upload = multer({
   storage: memoryStorage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
-    files: 1 // Single file upload
+    fileSize: 10 * 1024 * 1024,
+    files: 1,
   },
   fileFilter: (req, file, cb) => {
-    // Accept images only
     if (!file.mimetype.match(/^image\/(jpeg|jpg|png|gif|webp)$/)) {
       return cb(new Error('Only image files are allowed (jpeg, jpg, png, gif, webp)'), false);
     }
     cb(null, true);
-  }
+  },
 });
 
-// Error handling middleware for multer
 const handleMulterError = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
-    // A Multer error occurred when uploading
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ 
-        error: 'File too large', 
-        details: 'Maximum file size is 10MB' 
-      });
+      return res.status(400).json({ success: false, error: 'File too large', details: 'Maximum file size is 10MB' });
     }
-    return res.status(400).json({ 
-      error: 'File upload error', 
-      details: err.message 
-    });
+    return res.status(400).json({ success: false, error: 'File upload error', details: err.message });
   } else if (err) {
-    // An unknown error occurred
     console.error('❌ File upload error:', err);
-    return res.status(500).json({ 
-      error: 'File upload failed', 
-      details: err.message 
-    });
+    return res.status(500).json({ success: false, error: 'File upload failed', details: err.message });
   }
   next();
 };
@@ -463,123 +353,46 @@ const handleMulterError = (err, req, res, next) => {
 router.post('/upload-image', upload.single('image'), handleMulterError, async (req, res) => {
   let file;
   try {
-    console.log('🖼️ Image upload request received');
-    
     if (!req.file) {
-      console.log('❌ No image file provided in request');
-      return res.status(400).json({ 
-        success: false,
-        error: 'No image file provided',
-        receivedFiles: req.files,
-        body: req.body
-      });
+      return res.status(400).json({ success: false, error: 'No image file provided' });
     }
-    
+
     file = req.file;
-    console.log(`📁 File details: ${file.originalname}, ${file.mimetype}, ${file.size} bytes`);
-    
-    // Validate file buffer
     if (!file.buffer || !Buffer.isBuffer(file.buffer)) {
-      console.error('❌ Invalid file buffer received');
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid file data',
-        bufferType: typeof file.buffer,
-        bufferLength: file.buffer?.length
-      });
+      return res.status(400).json({ success: false, error: 'Invalid file data' });
     }
 
-    console.log('🔍 Sanity client config:', {
-      projectId: process.env.SANITY_PROJECT_ID ? `${process.env.SANITY_PROJECT_ID.substring(0, 8)}...` : 'NOT SET',
-      dataset: process.env.SANITY_DATASET || 'production',
-      token: process.env.SANITY_TOKEN ? 'SET' : 'MISSING'
+    const uploadPromise = uploadClient.assets.upload('image', file.buffer, {
+      filename: file.originalname,
+      contentType: file.mimetype,
+      metadata: { source: 'thriftz-upload', uploadedBy: 'api-upload-endpoint' },
     });
 
-    console.log('⬆️ Starting file upload to Sanity...');
-    const uploadStart = Date.now();
-    
-    // Log the file details for debugging
-    console.log('File details:', {
-      name: file.originalname,
-      type: file.mimetype,
-      size: file.size,
-      bufferLength: file.buffer.length
-    });
-
-    // Upload to Sanity using the upload client
-    console.log('Uploading file to Sanity...');
-    const uploadPromise = uploadClient.assets
-      .upload('image', file.buffer, {
-        filename: file.originalname,
-        contentType: file.mimetype,
-        // Add any additional metadata
-        metadata: {
-          source: 'thriftz-upload',
-          uploadedBy: 'api-upload-endpoint'
-        }
-      })
-      .catch(error => {
-        console.error('Sanity upload error:', {
-          message: error.message,
-          statusCode: error.statusCode,
-          response: error.responseBody ? (typeof error.responseBody === 'string' ? error.responseBody : JSON.stringify(error.responseBody)) : null,
-          stack: error.stack
-        });
-        throw new Error(`Failed to upload image to Sanity: ${error.message}`);
-      });
-
-    // Add timeout handling
-    const timeoutPromise = new Promise((_, reject) => 
+    const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error('Upload timed out after 30 seconds')), 30000)
     );
 
     const asset = await Promise.race([uploadPromise, timeoutPromise]);
-    
-    const uploadTime = Date.now() - uploadStart;
-    console.log(`✅ Image uploaded successfully in ${uploadTime}ms:`, {
-      assetId: asset._id,
-      size: file.size,
-      type: file.mimetype
-    });
-    
-    res.json({ 
-      success: true, 
+
+    res.json({
+      success: true,
       asset: {
         _id: asset._id,
         url: asset.url,
-        metadata: asset.metadata
-      } 
+        metadata: asset.metadata,
+      },
     });
   } catch (error) {
-    console.error('❌ Error uploading image to Sanity:', {
-      error: error.message,
-      stack: error.stack,
-      file: file ? {
-        name: file.originalname,
-        type: file.mimetype,
-        size: file.size,
-        hasBuffer: !!file.buffer,
-        bufferLength: file.buffer?.length
-      } : 'No file data',
-      headers: req.headers,
-      body: req.body
-    });
-    
-    // Handle specific Sanity API errors
     if (error.statusCode) {
       return res.status(error.statusCode).json({
         success: false,
         error: 'Sanity API error',
         details: error.message,
-        statusCode: error.statusCode
+        statusCode: error.statusCode,
       });
     }
-    
-    res.status(500).json({ 
-      success: false,
-      error: 'Failed to upload image', 
-      details: error.message 
-    });
+
+    res.status(500).json({ success: false, error: 'Failed to upload image', details: error.message });
   }
 });
 

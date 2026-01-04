@@ -5,6 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { ProductListing, useProductListings } from '@/hooks/useProductListings';
 import { getImageUrl } from '@/lib/sanity';
+import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Image, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
@@ -47,6 +48,12 @@ export default function BuyLendScreen() {
   const [refreshing, setRefreshing] = useState(false);
   
   const { products, loading, error, refetch } = useProductListings();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch().catch(() => {});
+    }, [refetch])
+  );
 
   const handleSearchPress = useCallback(() => {
     router.push('/buy-lend-search');
@@ -304,7 +311,17 @@ export default function BuyLendScreen() {
           <>
             <HomeHeader onSearchPress={handleSearchPress} />
             <View style={[styles.filtersContainer, { backgroundColor: colors.background }]}>
-              <ThemedText style={[styles.title, { color: colors.text }]}>Marketplace</ThemedText>
+              <View style={styles.marketHeaderRow}>
+                <ThemedText style={[styles.title, { color: colors.text }]}>Marketplace</ThemedText>
+                <TouchableOpacity
+                  style={[styles.createListingBtn, { backgroundColor: `${colors.tint}12`, borderColor: `${colors.tint}40` }]}
+                  onPress={() => router.push({ pathname: '/create-listing' } as any)}
+                  activeOpacity={0.8}
+                >
+                  <IconSymbol name="tag.fill" size={16} color={colors.tint} />
+                  <ThemedText style={[styles.createListingText, { color: colors.tint }]}>Create your listing</ThemedText>
+                </TouchableOpacity>
+              </View>
               <View style={[styles.tabs, { backgroundColor: colors.card }]}>
                 {(['all', 'sell', 'lend'] as TabType[]).map((tab) => (
                   <TouchableOpacity
@@ -419,6 +436,27 @@ export default function BuyLendScreen() {
    filtersContainer: {
      paddingTop: 20,
      paddingBottom: 12,
+   },
+   marketHeaderRow: {
+     flexDirection: 'row',
+     alignItems: 'center',
+     justifyContent: 'space-between',
+     paddingHorizontal: 16,
+     marginBottom: 16,
+     gap: 12,
+   },
+   createListingBtn: {
+     flexDirection: 'row',
+     alignItems: 'center',
+     gap: 8,
+     paddingHorizontal: 12,
+     paddingVertical: 9,
+     borderRadius: 999,
+     borderWidth: 1,
+   },
+   createListingText: {
+     fontSize: 12,
+     fontWeight: '800',
    },
    loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
    loadingText: { marginTop: 12, fontSize: 16 },

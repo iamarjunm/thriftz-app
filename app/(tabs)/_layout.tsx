@@ -2,15 +2,19 @@
 import { HapticTab } from '@/components/haptic-tab';
 import { TabBarIcon } from '@/components/navigation/TabBarIcon';
 import { type IconSymbolName } from '@/components/ui/icon-symbol';
+import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Tabs } from 'expo-router';
 import { Platform, useWindowDimensions } from 'react-native';
 
 export default function TabLayout() {
   const { colors } = useTheme();
+  const { cart } = useCart();
   const { width } = useWindowDimensions();
   const isLargeScreen = width >= 768;
   const tabBarRadius = isLargeScreen ? 28 : 24;
+
+  const cartCount = (cart.items || []).reduce((sum, it) => sum + Number(it.quantity || 1), 0);
 
   const renderTabIcon = (label: string, iconName: IconSymbolName) => {
     return ({ color, focused }: { color: string; focused: boolean }) => {
@@ -20,6 +24,7 @@ export default function TabLayout() {
           focused={focused}
           color={color}
           isLargeScreen={isLargeScreen}
+          badgeCount={iconName === 'cart.fill' ? cartCount : undefined}
         />
       );
     };
