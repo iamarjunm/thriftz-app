@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { sanityClient } from '@/lib/sanity';
 import { useFocusEffect } from '@react-navigation/native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -25,12 +26,14 @@ export default function MyListingsScreen() {
   const { user } = useAuth();
 
   const [items, setItems] = useState<Listing[]>([]);
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchListings = useCallback(async () => {
     if (!user?.uid) {
       setItems([]);
+      setProfileImageUrl(null);
       return;
     }
 
@@ -46,8 +49,15 @@ export default function MyListingsScreen() {
       "imageUrl": images[0].asset->url
     }`;
 
-    const data = await sanityClient.fetch<Listing[]>(query, { uid });
-    setItems(Array.isArray(data) ? data : []);
+    const profileQuery = `*[_type == "userProfile" && uid == $uid][0]{ "profileImageUrl": profileImage.asset->url }`;
+
+    const [listings, profile] = await Promise.all([
+      sanityClient.fetch<Listing[]>(query, { uid }),
+      sanityClient.fetch<{ profileImageUrl?: string }>(profileQuery, { uid }),
+    ]);
+
+    setItems(Array.isArray(listings) ? listings : []);
+    setProfileImageUrl(profile?.profileImageUrl || null);
   }, [user?.uid]);
 
   useEffect(() => {
@@ -120,14 +130,23 @@ export default function MyListingsScreen() {
               const price = isSell ? it.price : it.rentalRate?.amount;
               const suffix = isSell ? '' : `/${it.rentalRate?.duration || ''}`;
               return (
-                <View key={it._id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+                <View key={it._id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <View style={styles.rowBetween}>
                     <View style={{ flex: 1, marginRight: 12 }}>
-                      <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{it.title}</Text>
+                      <View style={styles.rowWithAvatar}>
+                        {profileImageUrl ? (
+                          <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
+                        ) : (
+                          <View style={[styles.avatarPlaceholder, { backgroundColor: colors.neutral }]}>
+                            <IconSymbol name="person.fill" size={14} color={colors.border} />
+                          </View>
+                        )}
+                        <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{it.title}</Text>
+                      </View>
                       <Text style={[styles.meta, { color: colors.textSecondary }]}>
                         {isSell ? 'For Sale' : 'For Rent'} • ₹{Number(price || 0).toLocaleString('en-IN')}{suffix}
                       </Text>
-                      <Text style={[styles.meta, { color: it.isAvailable ? colors.success : colors.danger }]}> 
+                      <Text style={[styles.meta, { color: it.isAvailable ? colors.success : colors.danger }]}>
                         {it.isAvailable ? 'Available' : 'Unavailable'}
                       </Text>
                     </View>
@@ -175,6 +194,15 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 13, textAlign: 'center' },
   card: { borderWidth: 1, borderRadius: 16, padding: 14 },
   rowBetween: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  rowWithAvatar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  avatar: { width: 24, height: 24, borderRadius: 12 },
+  avatarPlaceholder: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: { fontSize: 14, fontWeight: '800' },
   meta: { fontSize: 12, marginTop: 4 },
   pill: {

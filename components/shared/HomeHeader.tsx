@@ -3,7 +3,9 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
+import { getUserProfile } from '@/lib/sanity';
 import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 type HomeHeaderProps = {
@@ -16,13 +18,34 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
   const { user } = useAuth();
   const { colors } = useTheme();
   const { totalUnread } = useUnreadMessages();
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    if (!user?.uid) {
+      setProfileImageUrl(null);
+      return;
+    }
+    getUserProfile(String(user.uid))
+      .then((p: any) => {
+        if (!mounted) return;
+        setProfileImageUrl(p?.profileImageUrl ? String(p.profileImageUrl) : null);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setProfileImageUrl(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.uid]);
 
   return (
     <View style={styles.container}>
       <View style={styles.topHeader}>
         <Pressable style={styles.profileChip} onPress={() => router.push('/profile')}>
-          {user?.photoURL ? (
-            <Image source={{ uri: user.photoURL }} style={styles.avatar} />
+          {profileImageUrl ? (
+            <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatarFallback, { backgroundColor: colors.background }]}>
               <IconSymbol name="person.fill" size={18} color={colors.text} />

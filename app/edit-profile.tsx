@@ -2,17 +2,53 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getUserProfile, updateUserProfile } from '@/lib/sanity';
+import Constants from 'expo-constants';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { updateProfile } from 'firebase/auth';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type ProfileData = {
   fullName: string;
   phone: string;
   bio: string;
+  profileImage?: string;
 };
+
+function apiBaseUrl() {
+  const url = Constants.expoConfig?.extra?.apiUrl;
+  if (!url || typeof url !== 'string') return 'https://mujthriftz.in/api';
+  return url.replace(/\/$/, '');
+}
+
+async function authHeader() {
+  const { auth } = await import('@/lib/firebase');
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not authenticated');
+  const token = await user.getIdToken();
+  return { Authorization: `Bearer ${token}` };
+}
+
+async function uploadProfileImage(uri: string) {
+  const base = apiBaseUrl();
+  const headers = await authHeader();
+  const form = new FormData();
+  form.append('image', {
+    uri,
+    name: `profile_${Date.now()}.jpg`,
+    type: 'image/jpeg',
+  } as any);
+  const res = await fetch(`${base}/sanity/upload-image`, {
+    method: 'POST',
+    headers: { ...headers } as any,
+    body: form,
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) throw new Error(json?.details || json?.error || 'Failed to upload image');
+  return json.asset;
+}
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -23,6 +59,7 @@ export default function EditProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [data, setData] = useState<ProfileData>({ fullName: '', phone: '', bio: '' });
+  const [profileImageUri, setProfileImageUri] = useState<string | null>(null);
 
   const footerPaddingBottom = Math.max(insets.bottom, 12);
 
@@ -44,12 +81,14 @@ export default function EditProfileScreen() {
         phone: String(profile?.phone || ''),
         bio: String(profile?.bio || ''),
       });
+      setProfileImageUri(profile?.profileImageUrl || null);
     } catch {
       setData({
         fullName: String(user.displayName || ''),
         phone: '',
         bio: '',
       });
+      setProfileImageUri(null);
     } finally {
       setLoading(false);
     }
@@ -58,6 +97,29 @@ export default function EditProfileScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const pickProfileImage = useCallback(async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permission required', 'Please allow photo access to update your profile picture.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.7,
+        allowsMultipleSelection: false,
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      setProfileImageUri(result.assets[0].uri);
+    } catch (e: any) {
+      Alert.alert('Image picker failed', e?.message || 'Please try again');
+    }
+  }, []);
+
+  const removeProfileImage = useCallback(() => {
+    setProfileImageUri(null);
+  }, []);
 
   const save = useCallback(async () => {
     if (!user?.uid) {
@@ -71,10 +133,21 @@ export default function EditProfileScreen() {
 
     setSaving(true);
     try {
+      let profileImageAsset: any = undefined;
+      if (profileImageUri && !profileImageUri.startsWith('http')) {
+        profileImageAsset = await uploadProfileImage(profileImageUri);
+      }
+
       await updateUserProfile(String(user.uid), {
         fullName: data.fullName.trim(),
         phone: data.phone.trim(),
         bio: data.bio.trim(),
+        ...(profileImageAsset && {
+          profileImage: {
+            _type: 'image',
+            asset: { _type: 'reference', _ref: profileImageAsset._id },
+          },
+        }),
       });
 
       // Best-effort: keep Firebase displayName in sync
@@ -90,7 +163,7 @@ export default function EditProfileScreen() {
     } finally {
       setSaving(false);
     }
-  }, [canSave, data.bio, data.fullName, data.phone, router, user]);
+  }, [canSave, data.bio, data.fullName, data.phone, profileImageUri, router, user]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -106,6 +179,33 @@ export default function EditProfileScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.profileImageSection}>
+          <Text style={[styles.sectionLabel, { color: colors.text }]}>Profile Photo</Text>
+          <View style={styles.profileImageRow}>
+            {profileImageUri ? (
+              <View style={[styles.profileImage, { overflow: 'hidden' }]}>
+                <Image source={{ uri: profileImageUri }} style={{ width: 80, height: 80 }} resizeMode="cover" />
+              </View>
+            ) : (
+              <View style={[styles.profileImagePlaceholder, { backgroundColor: colors.neutral }]}>
+                <IconSymbol name="person.fill" size={32} color={colors.border} />
+              </View>
+            )}
+            <View style={styles.profileImageActions}>
+              <TouchableOpacity style={[styles.profileImageButton, { backgroundColor: colors.tint }]} onPress={pickProfileImage}>
+                <IconSymbol name="square.and.pencil" size={16} color="#FFFFFF" />
+                <Text style={styles.profileImageText}>Change</Text>
+              </TouchableOpacity>
+              {profileImageUri && (
+                <TouchableOpacity style={[styles.profileImageButton, { backgroundColor: colors.danger }]} onPress={removeProfileImage}>
+                  <IconSymbol name="trash.fill" size={16} color="#FFFFFF" />
+                  <Text style={styles.profileImageText}>Remove</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+
         <Field
           label="Full Name"
           value={data.fullName}
@@ -213,7 +313,33 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 20, fontWeight: '700' },
   headerPlaceholder: { width: 40 },
-  content: { padding: 16, gap: 14 },
+  content: { padding: 16, gap: 12 },
+  profileImageSection: { gap: 12 },
+  sectionLabel: { fontSize: 16, fontWeight: '700' },
+  profileImageRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  profileImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+  },
+  profileImagePlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileImageActions: { flex: 1, gap: 8 },
+  profileImageButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  profileImageText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   field: { gap: 8 },
   label: { fontSize: 13, fontWeight: '700' },
   input: {
@@ -223,7 +349,17 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 14,
   },
-  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
-  saveButton: { paddingVertical: 14, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  footer: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+  },
+  saveButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
   saveText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });

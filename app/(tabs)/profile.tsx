@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getUserProfile } from '@/lib/sanity';
 import { resetOnboarding } from '@/utils/onboardingUtils';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -14,21 +15,25 @@ export default function ProfileScreen() {
   const { theme, themeMode, colors, setThemeMode } = useTheme();
   const [sanityName, setSanityName] = useState<string | null>(null);
   const [sanityPhone, setSanityPhone] = useState<string | null>(null);
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     if (!user?.uid) {
       setSanityName(null);
+      setProfileImageUrl(null);
       return;
     }
     getUserProfile(String(user.uid))
       .then((p: any) => {
         if (!mounted) return;
         setSanityName(p?.fullName ? String(p.fullName) : null);
+        setProfileImageUrl(p?.profileImageUrl ? String(p.profileImageUrl) : null);
       })
       .catch(() => {
         if (!mounted) return;
         setSanityName(null);
+        setProfileImageUrl(null);
       });
     return () => {
       mounted = false;
@@ -73,9 +78,13 @@ export default function ProfileScreen() {
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.background }]}>
         <View style={styles.profileHeader}>
-          <View style={[styles.avatarLarge, { backgroundColor: `${colors.tint}20` }]}>
-            <IconSymbol size={64} name="person.circle.fill" color={colors.tint} />
-          </View>
+          {profileImageUrl ? (
+            <Image source={{ uri: profileImageUrl }} style={styles.avatarLarge} />
+          ) : (
+            <View style={[styles.avatarLarge, { backgroundColor: `${colors.tint}20` }]}>
+              <IconSymbol size={64} name="person.circle.fill" color={colors.tint} />
+            </View>
+          )}
           <ThemedText type="title" style={[styles.name, { color: colors.text }]}>
             {sanityName || user?.displayName || 'Guest User'}
           </ThemedText>

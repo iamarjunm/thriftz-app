@@ -1,6 +1,7 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { auth } from '@/lib/firebase';
+import { createUserProfile, sanityClient } from '@/lib/sanity';
 import Constants from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -29,8 +30,13 @@ type UploadedAsset = {
 
 function apiBaseUrl() {
   const url = Constants.expoConfig?.extra?.apiUrl;
-  if (!url || typeof url !== 'string') return null;
-  return url.replace(/\/$/, '');
+  if (!url || typeof url !== 'string') {
+    console.warn('🔸 API URL not found in expoConfig.extra.apiUrl, falling back to https://mujthriftz.in/api');
+    return 'https://mujthriftz.in/api';
+  }
+  const clean = url.replace(/\/$/, '');
+  console.log('🔸 Resolved API base URL:', clean);
+  return clean;
 }
 
 async function authHeader() {
@@ -84,7 +90,7 @@ export default function CreateListingScreen() {
   const [loading, setLoading] = useState(false);
 
   const canSubmit = useMemo(() => {
-    const hasBasics = title.trim().length > 0 && description.trim().length >= 30 && images.length > 0;
+    const hasBasics = title.trim().length > 0 && description.trim().length > 0 && images.length > 0;
     if (!hasBasics) return false;
 
     if (listingType === 'sell') {
@@ -168,11 +174,17 @@ export default function CreateListingScreen() {
 
     setLoading(true);
     try {
-      const base = apiBaseUrl();
-      if (!base) throw new Error('API URL not configured');
+      const user = auth.currentUser;
+      if (!user) throw new Error('Not authenticated');
 
-      const headers = await authHeader();
+      // Ensure user profile exists
+      await createUserProfile({
+        uid: user.uid,
+        fullName: user.displayName || 'User',
+        email: user.email || '',
+      });
 
+      // Upload images
       const uploaded: UploadedAsset[] = [];
       for (const uri of images) {
         const asset = await uploadOne(uri);
@@ -185,39 +197,56 @@ export default function CreateListingScreen() {
         asset: { _type: 'reference', _ref: a._id },
       }));
 
-      const payload: any = {
+      // Get seller profile reference
+      const seller = await sanityClient.fetch(
+        `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
+        { uid: user.uid }
+      );
+      if (!seller?._id) throw new Error('Seller profile not found');
+
+      const slug = String(title)
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .slice(0, 96);
+
+      const doc = {
+        _type: 'productListing',
         title: title.trim(),
+        slug: { _type: 'slug', current: slug },
         description: description.trim(),
         category,
         condition,
         listingType,
         images: sanityImages,
+        ...(listingType === 'sell' ? { price: Number(price || 0) } : {}),
+        ...(listingType === 'lend'
+          ? {
+              rentalRate: {
+                amount: Number(rentalAmount || 0),
+                duration: rentalDuration,
+                deposit: deposit.trim().length ? Number(deposit || 0) : undefined,
+              },
+            }
+          : {}),
+        seller: { _type: 'reference', _ref: seller._id },
+        isAvailable: true,
+        isBoosted: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
 
-      if (listingType === 'sell') {
-        payload.price = Number(price || 0);
-      } else {
-        payload.rentalRate = {
-          amount: Number(rentalAmount || 0),
-          duration: rentalDuration,
-          deposit: deposit.trim().length ? Number(deposit || 0) : undefined,
-        };
-      }
+      console.log('🔹 Sanity document to create:', JSON.stringify(doc, null, 2));
 
-      const res = await fetch(`${base}/sanity/create-product-listing`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...headers },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.success) {
-        throw new Error(json?.details || json?.error || 'Failed to create listing');
-      }
+      const result = await sanityClient.create(doc);
+      console.log('🔹 Sanity create result:', result);
 
       Alert.alert('Success', 'Your listing is live on the marketplace.');
       router.back();
     } catch (e: any) {
+      console.error('🔹 Create listing error:', e);
       Alert.alert('Create listing failed', e?.message || 'Please try again');
     } finally {
       setLoading(false);
@@ -301,7 +330,7 @@ export default function CreateListingScreen() {
             <TextInput
               value={description}
               onChangeText={setDescription}
-              placeholder="Describe condition, usage, and any defects (min 30 chars)"
+              placeholder="Describe condition, usage, and any defects"
               placeholderTextColor={colors.textSecondary}
               multiline
               style={[styles.textarea, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
