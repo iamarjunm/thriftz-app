@@ -73,11 +73,11 @@ export default function HomeScreen() {
 
   const categories = useMemo(
     () => [
-      { icon: 'book.fill', label: 'Textbooks', bg: '#EFE9FF' },
-      { icon: 'tshirt.fill', label: 'Clothing', bg: '#EAF2FF' },
-      { icon: 'laptopcomputer', label: 'Gadgets', bg: '#EAFBF5' },
-      { icon: 'bicycle', label: 'Vehicles', bg: '#FFF4E6' },
-      { icon: 'sparkles', label: 'Misc', bg: '#F2F2F7' },
+      { icon: 'book.fill', label: 'Textbooks', value: 'textbooks', bg: '#EFE9FF' },
+      { icon: 'tshirt.fill', label: 'Clothing', value: 'clothing', bg: '#EAF2FF' },
+      { icon: 'laptopcomputer', label: 'Gadgets', value: 'electronics', bg: '#EAFBF5' },
+      { icon: 'bicycle', label: 'Vehicles', value: 'vehicles', bg: '#FFF4E6' },
+      { icon: 'sparkles', label: 'Misc', value: 'other', bg: '#F2F2F7' },
     ],
     []
   );
@@ -130,7 +130,11 @@ export default function HomeScreen() {
           contentContainerStyle={styles.categoriesRow}
         >
           {categories.map((c) => (
-            <Pressable key={c.label} style={styles.categoryItem} onPress={() => router.push('/search')}>
+            <Pressable
+              key={c.label}
+              style={styles.categoryItem}
+              onPress={() => router.push({ pathname: '/buy-lend', params: { category: c.value } } as any)}
+            >
               <View style={[styles.categoryIcon, { backgroundColor: c.bg }]}
                   >
                     <IconSymbol name={c.icon as any} size={22} color={colors.tint} />

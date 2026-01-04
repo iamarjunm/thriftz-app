@@ -125,6 +125,7 @@ export default function ProfileScreen() {
           icon="heart.fill"
           title="Favorites"
           subtitle="Items you've saved"
+          onPress={() => router.push('/wishlist')}
         />
       </View>
 
@@ -247,6 +248,7 @@ export default function ProfileScreen() {
           icon="info.circle.fill"
           title="About Thriftz"
           subtitle="Learn more about our platform"
+          onPress={() => router.push('/about-thriftz' as any)}
         />
       </View>
 

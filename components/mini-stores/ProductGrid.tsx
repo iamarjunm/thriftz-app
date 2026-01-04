@@ -16,11 +16,9 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
   const layout = useMemo(() => {
     const horizontalPadding = 12; // Reduced from 16 to 12 for more compact layout
     const columnGap = 12; // Reduced gap between items
-    const minimumCardWidth = 80; // Reduced minimum width to fit 4 items
+    const columns = 3;
 
     const availableWidth = width - horizontalPadding * 2;
-    // Always use 4 columns if possible, otherwise fall back to 3 or 2
-    const columns = Math.min(4, Math.max(2, Math.floor((availableWidth + columnGap) / (minimumCardWidth + columnGap))));
     const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
 
     return {

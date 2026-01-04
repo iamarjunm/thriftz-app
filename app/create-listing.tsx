@@ -18,7 +18,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type ListingType = 'sell' | 'lend';
 
@@ -64,6 +64,10 @@ const CONDITION_OPTIONS = [
 export default function CreateListingScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const footerHeight = 64;
+  const footerBottomPad = Math.max(insets.bottom, 12);
 
   const [listingType, setListingType] = useState<ListingType>('sell');
   const [title, setTitle] = useState('');
@@ -221,7 +225,7 @@ export default function CreateListingScreen() {
   }, [canSubmit, category, condition, deposit, description, images, listingType, price, rentalAmount, rentalDuration, router, title, uploadOne]);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.card }]}>
         <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.background }]} onPress={() => router.back()}>
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
@@ -231,7 +235,13 @@ export default function CreateListingScreen() {
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.body}>
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={[styles.content, { paddingBottom: footerHeight + footerBottomPad + 16 }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
           <View style={[styles.segment, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
             {(['sell', 'lend'] as const).map((t) => {
@@ -402,23 +412,36 @@ export default function CreateListingScreen() {
             </View>
           )}
 
-          <View style={{ height: 18 }} />
-
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: canSubmit && !loading ? colors.tint : colors.border }]}
-            onPress={submit}
-            disabled={!canSubmit || loading}
-            activeOpacity={0.85}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.submitText}>Publish listing</Text>
-            )}
-          </TouchableOpacity>
-
           <View style={{ height: 40 }} />
-        </ScrollView>
+          </ScrollView>
+
+          <View
+            style={[
+              styles.submitBar,
+              {
+                backgroundColor: colors.card,
+                borderTopColor: colors.border,
+                height: footerHeight + footerBottomPad,
+                paddingBottom: footerBottomPad,
+              },
+            ]}
+          >
+            <TouchableOpacity
+              style={[
+                styles.submitBtn,
+                {
+                  backgroundColor: canSubmit && !loading ? colors.tint : `${colors.text}22`,
+                  borderColor: canSubmit && !loading ? `${colors.tint}55` : `${colors.text}30`,
+                },
+              ]}
+              onPress={submit}
+              disabled={!canSubmit || loading}
+              activeOpacity={0.85}
+            >
+              {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.submitText}>Publish listing</Text>}
+            </TouchableOpacity>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -427,6 +450,7 @@ export default function CreateListingScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
+  body: { flex: 1, position: 'relative' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -535,6 +559,22 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+  },
+  submitBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    zIndex: 1000,
+    elevation: 20,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: -6 },
   },
   submitText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', letterSpacing: 0.4 },
 });

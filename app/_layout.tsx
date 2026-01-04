@@ -11,6 +11,7 @@ import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { CartProvider } from '@/contexts/CartContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
+import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
 
 export const unstable_settings = {
@@ -116,7 +117,9 @@ export default function RootLayout() {
       <AuthProvider>
         <CartProvider>
           <WishlistProvider>
-            <RootLayoutNav />
+            <UnreadMessagesProvider>
+              <RootLayoutNav />
+            </UnreadMessagesProvider>
           </WishlistProvider>
         </CartProvider>
       </AuthProvider>

@@ -2,6 +2,7 @@ import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
 
@@ -14,6 +15,7 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
   const router = useRouter();
   const { user } = useAuth();
   const { colors } = useTheme();
+  const { totalUnread } = useUnreadMessages();
 
   return (
     <View style={styles.container}>
@@ -72,6 +74,14 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
           onPress={() => router.push('/messages')}
         >
           <IconSymbol name="message.fill" size={20} color={colors.text} />
+          {totalUnread > 0 && (
+            <View style={[styles.chatBadge, { backgroundColor: colors.danger, borderColor: colors.background }]}
+              >
+              <ThemedText style={styles.chatBadgeText}>
+                {totalUnread > 99 ? '99+' : String(totalUnread)}
+              </ThemedText>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -161,5 +171,24 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  chatBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+  },
+  chatBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '900',
+    lineHeight: 12,
   },
 });

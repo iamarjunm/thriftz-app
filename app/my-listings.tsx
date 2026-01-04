@@ -2,6 +2,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { sanityClient } from '@/lib/sanity';
+import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -53,6 +54,12 @@ export default function MyListingsScreen() {
     setLoading(true);
     fetchListings().finally(() => setLoading(false));
   }, [fetchListings]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchListings().catch(() => {});
+    }, [fetchListings])
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

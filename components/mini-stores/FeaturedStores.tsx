@@ -1,9 +1,10 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
-import { StoreCard } from './StoreCard';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMiniStores } from '@/hooks/useMiniStores';
 import { getImageUrl } from '@/lib/sanity';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StoreCard } from './StoreCard';
 
 // Category mapping
 const CATEGORY_MAP: Record<string, string> = {
@@ -23,11 +24,37 @@ export function FeaturedStores() {
   const { colors } = useTheme();
   const { stores, loading } = useMiniStores();
 
+  const scrollRef = useRef<ScrollView | null>(null);
+  const [contentWidth, setContentWidth] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const offsetRef = useRef(0);
+
   // Show only premium stores, sorted by product count or rating
-  const featuredStores = stores
-    .filter(store => store.subscriptionPlan === 'premium')
-    .sort((a, b) => (b.productCount || 0) - (a.productCount || 0))
-    .slice(0, 6);
+  const featuredStores = useMemo(
+    () =>
+      stores
+        .filter((store) => store.subscriptionPlan === 'premium')
+        .sort((a, b) => (b.productCount || 0) - (a.productCount || 0))
+        .slice(0, 6),
+    [stores]
+  );
+
+  useEffect(() => {
+    if (loading) return;
+    if (!featuredStores.length) return;
+    if (!contentWidth || !containerWidth) return;
+
+    const maxOffset = Math.max(0, contentWidth - containerWidth);
+    if (maxOffset <= 0) return;
+
+    const id = setInterval(() => {
+      const next = offsetRef.current + 0.6;
+      offsetRef.current = next >= maxOffset ? 0 : next;
+      scrollRef.current?.scrollTo({ x: offsetRef.current, animated: false });
+    }, 16);
+
+    return () => clearInterval(id);
+  }, [containerWidth, contentWidth, featuredStores.length, loading]);
 
   return (
     <View style={styles.container}>
@@ -44,9 +71,12 @@ export function FeaturedStores() {
         </View>
       ) : (
         <ScrollView
+          ref={scrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.storesContainer}
+          onContentSizeChange={(w) => setContentWidth(w)}
+          onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
         >
           {featuredStores.map((store) => (
             <View key={store._id} style={styles.storeCardWrapper}>
