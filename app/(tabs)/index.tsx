@@ -27,6 +27,12 @@ export default function HomeScreen() {
   const { products: miniProducts } = useMiniStoreProducts();
   const { products: listings } = useProductListings();
 
+  // Shuffle mini store products for featured carousel
+  const shuffledMiniStores = useMemo(() => {
+    const shuffled = [...miniProducts].sort(() => Math.random() - 0.5);
+    return shuffled;
+  }, [miniProducts]);
+
   // Combine both types of products for display
   const allProducts = useMemo(() => {
     const listingItems = listings.map(listing => ({
@@ -171,10 +177,27 @@ export default function HomeScreen() {
         />
 
         <MiniStoreCarousel
+          title="Featured Mini Stores"
+          data={shuffledMiniStores.slice(0, 8)}
+          onSeeAll={() => router.push('/mini-stores')}
+        />
+
+        <MiniStoreCarousel
           title="Trending products"
           data={trendingProducts}
           onSeeAll={() => router.push('/mini-stores')}
         />
+
+        {/* About Us Button */}
+        <View style={styles.aboutSection}>
+          <TouchableOpacity
+            style={[styles.aboutButton, { backgroundColor: colors.tint }]}
+            onPress={() => router.push('/profile')}
+          >
+            <IconSymbol name="info.circle.fill" size={20} color="#FFFFFF" />
+            <ThemedText style={styles.aboutButtonText}>About Us</ThemedText>
+          </TouchableOpacity>
+        </View>
 
         <View style={{ height: 12 }} />
       </ScrollView>
@@ -216,6 +239,30 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.2,
+  },
+  aboutSection: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+  },
+  aboutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 24,
+    gap: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  aboutButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   navbar: {
     position: 'absolute',

@@ -1,10 +1,23 @@
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Modal } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Colors } from '@/constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+// Predictive search suggestions
+const SEARCH_SUGGESTIONS = [
+  { keywords: ['phone', 'mobile', 'smartphone'], category: 'electronics', title: 'Mobile Phones' },
+  { keywords: ['laptop', 'computer', 'pc'], category: 'electronics', title: 'Laptops & Computers' },
+  { keywords: ['book', 'textbook', 'notes'], category: 'textbooks', title: 'Books & Study Material' },
+  { keywords: ['cycle', 'bike', 'scooter'], category: 'vehicles', title: 'Cycles & Bikes' },
+  { keywords: ['shirt', 'jeans', 'dress'], category: 'clothing', title: 'Clothing & Fashion' },
+  { keywords: ['chair', 'table', 'desk'], category: 'furniture', title: 'Furniture' },
+  { keywords: ['game', 'ps5', 'xbox'], category: 'gaming', title: 'Gaming & Consoles' },
+  { keywords: ['lab', 'equipment', 'tools'], category: 'lab-equipment', title: 'Lab Equipment' },
+  { keywords: ['bag', 'watch', 'accessory'], category: 'accessories', title: 'Accessories' },
+];
 
 const CATEGORIES = [
   { id: 'books', label: 'Books', icon: 'book.fill' as const },
@@ -62,6 +75,21 @@ export default function SearchScreen() {
 
   const activeFiltersCount = selectedCategories.length + selectedTypes.length + selectedPriceRanges.length;
 
+  // Get search suggestions based on current query
+  const suggestions = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const query = searchQuery.toLowerCase();
+    return SEARCH_SUGGESTIONS.filter(suggestion =>
+      suggestion.keywords.some(keyword => keyword.includes(query))
+    ).slice(0, 3);
+  }, [searchQuery]);
+
+  const handleSuggestionPress = (suggestion: typeof SEARCH_SUGGESTIONS[0]) => {
+    setSearchQuery(suggestion.title);
+    // Auto-select the category for better results
+    setSelectedCategories([suggestion.category]);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
@@ -91,6 +119,21 @@ export default function SearchScreen() {
             )}
           </View>
         </View>
+
+        {/* Search Suggestions */}
+        {suggestions.length > 0 && (
+          <View style={styles.suggestionsContainer}>
+            {suggestions.map((suggestion, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.suggestionItem}
+                onPress={() => handleSuggestionPress(suggestion)}
+              >
+                <Text style={styles.suggestionText}>{suggestion.title}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         <TouchableOpacity 
           style={styles.filterButton}
