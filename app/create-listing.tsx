@@ -138,9 +138,11 @@ export default function CreateListingScreen() {
 
   const uploadOne = useCallback(async (uri: string) => {
     const base = apiBaseUrl();
+    console.log('🔸 Uploading image to:', base);
     if (!base) throw new Error('API URL not configured');
 
     const headers = await authHeader();
+    console.log('🔸 Auth headers ready');
 
     const form = new FormData();
     form.append('image', {
@@ -149,7 +151,10 @@ export default function CreateListingScreen() {
       type: 'image/jpeg',
     } as any);
 
-    const res = await fetch(`${base}/sanity/upload-image`, {
+    const uploadUrl = `${base}/sanity/upload-image`;
+    console.log('🔸 POSTing to:', uploadUrl);
+
+    const res = await fetch(uploadUrl, {
       method: 'POST',
       headers: {
         ...headers,
@@ -158,11 +163,17 @@ export default function CreateListingScreen() {
       body: form,
     });
 
+    console.log('🔸 Upload response status:', res.status, res.statusText);
     const json = await res.json().catch(() => null);
+    console.log('🔸 Upload response body:', json);
+
     if (!res.ok || !json?.success) {
-      throw new Error(json?.details || json?.error || 'Failed to upload image');
+      const errorMsg = json?.details || json?.error || 'Failed to upload image';
+      console.error('🔸 Upload error details:', errorMsg);
+      throw new Error(errorMsg);
     }
 
+    console.log('🔸 Upload success, asset:', json.asset);
     return json.asset as UploadedAsset;
   }, []);
 

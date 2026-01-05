@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, Pressable, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -7,10 +7,11 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
-import { getImageUrl } from '@/lib/sanity';
+import { useProductListings } from '@/hooks/useProductListings';
 import { useRouter } from 'expo-router';
 
 // Home Components
+import { MiniStoreCarousel } from '@/components/home/MiniStoreCarousel';
 import { PromoCarousel } from '@/components/home/PromoCarousel';
 import { HomeHeader } from '@/components/shared/HomeHeader';
 
@@ -24,10 +25,29 @@ export default function HomeScreen() {
   const featuredSpotlightOpacity = useRef(new Animated.Value(1)).current;
 
   const { products: miniProducts } = useMiniStoreProducts();
+  const { products: listings } = useProductListings();
 
-  const featuredProducts = useMemo(() => miniProducts.slice(0, 4), [miniProducts]);
-  const trendingProducts = useMemo(() => miniProducts.slice(4, 12), [miniProducts]);
-  const featuredSpotlightProducts = useMemo(() => miniProducts.slice(0, 8), [miniProducts]);
+  // Combine both types of products for display
+  const allProducts = useMemo(() => {
+    const listingItems = listings.map(listing => ({
+      _id: listing._id,
+      _type: 'productListing' as const,
+      title: listing.title,
+      description: listing.description,
+      price: listing.price || listing.rentalRate?.amount || 0,
+      discountedPrice: undefined,
+      images: listing.images,
+      category: listing.category,
+      stock: 1,
+      isActive: listing.isAvailable ?? true,
+      store: undefined,
+    }));
+    return [...listingItems, ...miniProducts];
+  }, [listings, miniProducts]);
+
+  const featuredProducts = useMemo(() => allProducts.slice(0, 4), [allProducts]);
+  const trendingProducts = useMemo(() => allProducts.slice(4, 12), [allProducts]);
+  const featuredSpotlightProducts = useMemo(() => allProducts.slice(0, 8), [allProducts]);
 
   const featuredGridProducts = useMemo(() => {
     const spotlight =
@@ -144,92 +164,17 @@ export default function HomeScreen() {
           ))}
         </ScrollView>
 
-        <View style={styles.sectionRow}>
-          <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Featured products</ThemedText>
-          <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/mini-stores')}>
-            <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
-          </TouchableOpacity>
-        </View>
+        <MiniStoreCarousel
+          title="Featured products"
+          data={featuredProducts}
+          onSeeAll={() => router.push('/mini-stores')}
+        />
 
-        <View style={[styles.featuredGrid, { paddingHorizontal: featuredLayout.padding, gap: featuredLayout.gap }]}>
-          {featuredGridProducts.map((product, index) => {
-            const imageUrl = product.images && product.images.length > 0 ? getImageUrl(product.images[0], 600, 600) : null;
-            const price = product.discountedPrice || product.price;
-            const body = (
-              <>
-                <View style={styles.featuredImageWrap}>
-                  {imageUrl ? (
-                    <Image source={{ uri: imageUrl }} style={styles.featuredImage} resizeMode="cover" />
-                  ) : (
-                    <View style={styles.featuredImagePlaceholder} />
-                  )}
-                    <View style={styles.featuredHeart}>
-                      <IconSymbol name="heart.fill" size={16} color={colors.text} />
-                  </View>
-                </View>
-                <ThemedText style={[styles.featuredPrice, { color: colors.tint }]}>₹{price}</ThemedText>
-                <ThemedText style={styles.featuredName} numberOfLines={1}>
-                  {product.title}
-                </ThemedText>
-              </>
-            );
-
-            return (
-              <Pressable
-                key={index === 0 ? 'featured-spotlight' : product._id}
-                  style={[styles.featuredCard, { width: featuredLayout.cardWidth, backgroundColor: colors.card, borderColor: colors.border }]}
-                onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: product._id } })}
-              >
-                {index === 0 ? (
-                  <Animated.View style={{ opacity: featuredSpotlightOpacity }}>{body}</Animated.View>
-                ) : (
-                  body
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {trendingProducts.length > 0 && (
-          <>
-            <View style={styles.sectionRow}>
-              <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Trending products</ThemedText>
-              <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/mini-stores')}>
-                <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.trendingRow}
-            >
-              {trendingProducts.map((product) => {
-                const imageUrl = product.images && product.images.length > 0 ? getImageUrl(product.images[0], 600, 600) : null;
-                const price = product.discountedPrice || product.price;
-                return (
-                    <Pressable
-                      key={product._id}
-                      style={[styles.trendingCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-                      onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: product._id } })}
-                    >
-                      <View style={[styles.trendingImageWrap, { backgroundColor: colors.neutral }]}>
-                        {imageUrl ? (
-                          <Image source={{ uri: imageUrl }} style={styles.trendingImage} resizeMode="cover" />
-                        ) : (
-                          <View style={[styles.trendingImagePlaceholder, { backgroundColor: colors.neutral }]} />
-                        )}
-                      </View>
-                    <ThemedText style={[styles.trendingPrice, { color: colors.tint }]}>₹{price}</ThemedText>
-                    <ThemedText style={styles.trendingName} numberOfLines={1}>
-                      {product.title}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </>
-        )}
+        <MiniStoreCarousel
+          title="Trending products"
+          data={trendingProducts}
+          onSeeAll={() => router.push('/mini-stores')}
+        />
 
         <View style={{ height: 12 }} />
       </ScrollView>
