@@ -272,6 +272,7 @@ app.use("/api/admin-subscription", adminSubscriptionRoute);
 
 // Razorpay payment routes
 app.use("/api/razorpay", razorpayRoute);
+app.use("/api/razorpay/checkout", razorpayRoute);
 
 // Email routes
 app.use("/api/email", emailRoute);

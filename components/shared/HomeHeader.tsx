@@ -113,7 +113,7 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 16,
+    paddingTop: 20,
     paddingBottom: 10,
     paddingHorizontal: 16,
   },

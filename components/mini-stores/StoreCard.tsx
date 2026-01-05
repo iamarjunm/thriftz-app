@@ -1,7 +1,7 @@
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useRouter } from 'expo-router';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useRouter } from 'expo-router';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export interface StoreCardProps {
   id: string;
@@ -9,8 +9,8 @@ export interface StoreCardProps {
   category: string;
   productsCount: number;
   rating: number;
-  logo: string;
-  banner: string;
+  logo?: string;
+  banner?: string;
   slug?: string;
   onPress?: () => void;
 }

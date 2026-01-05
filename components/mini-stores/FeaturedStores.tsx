@@ -69,14 +69,15 @@ export function FeaturedStores() {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="small" color={colors.tint} />
         </View>
+      ) : !featuredStores.length ? (
+        <View style={styles.emptyContainer}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No featured stores found</Text>
+        </View>
       ) : (
         <ScrollView
-          ref={scrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.storesContainer}
-          onContentSizeChange={(w) => setContentWidth(w)}
-          onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
         >
           {featuredStores.map((store) => (
             <View key={store._id} style={styles.storeCardWrapper}>
@@ -86,8 +87,8 @@ export function FeaturedStores() {
                 category={CATEGORY_MAP[store.categories] || store.categories}
                 productsCount={store.productCount || 0}
                 rating={store.rating || 0}
-                logo={(store.logo ? getImageUrl(store.logo, 100, 100) : 'https://via.placeholder.com/100') || ''}
-                banner={(store.coverImage ? getImageUrl(store.coverImage, 400, 150) : 'https://via.placeholder.com/400x150') || ''}
+                logo={store.logo ? getImageUrl(store.logo, 100, 100) : undefined}
+                banner={store.coverImage ? getImageUrl(store.coverImage, 400, 150) : undefined}
                 slug={store.slug?.current}
               />
             </View>
@@ -120,6 +121,14 @@ const styles = StyleSheet.create({
   loadingContainer: {
     paddingVertical: 40,
     alignItems: 'center',
+  },
+  emptyContainer: {
+    paddingVertical: 40,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#9CA3AF',
   },
   storesContainer: {
     paddingHorizontal: 16,

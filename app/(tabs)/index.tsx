@@ -192,7 +192,7 @@ export default function HomeScreen() {
         <View style={styles.aboutSection}>
           <TouchableOpacity
             style={[styles.aboutButton, { backgroundColor: colors.tint }]}
-            onPress={() => router.push('/profile')}
+            onPress={() => router.push('/about-thriftz')}
           >
             <IconSymbol name="info.circle.fill" size={20} color="#FFFFFF" />
             <ThemedText style={styles.aboutButtonText}>About Us</ThemedText>
