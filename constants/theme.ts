@@ -5,17 +5,17 @@
 
 import { Platform } from 'react-native';
 
-// Premium Black & Royal Purple Color Palette
-// Primary - Deep black and royal purple
-const primary = '#7C3AED'; // Refined Royal Purple for primary elements
-const primaryDark = '#6D28D9'; // Darker purple for hover states
-const primaryLight = '#8B5CF6'; // Lighter purple for accents
+// Premium Black & Gray Color Palette
+// Primary - Clean black for primary elements
+const primary = '#000000'; // Black for primary elements
+const primaryDark = '#1a1a1a'; // Dark gray for hover states
+const primaryLight = '#333333'; // Light gray for accents
 const black = '#0A0A0A'; // Deep, rich Black for backgrounds
 const blackSecondary = '#121212'; // Slightly lighter black for cards
 
-// Secondary/Accent colors - Complementary purples
-const accentPurple = '#9333EA'; // Royal Purple for highlights
-const accentPink = '#EC4899'; // Pink for call-to-actions
+// Secondary/Accent colors - Modern grays
+const accentGray = '#4B5563'; // Gray for highlights
+const accentBlue = '#3B82F6'; // Blue for call-to-actions
 
 // Neutrals / surfaces - Clean and minimal
 const white = '#FFFFFF';
@@ -42,10 +42,10 @@ export const Colors = {
     background: offWhite,
     card: white, // Pure white for cards
     neutral: lightGray,
-    tint: primary, // Purple for primary actions
-    accent: primaryDark, // Darker purple for accents
-    accentWarm: accentPurple,
-    accentCoral: accentPink, // Pink for call-to-actions
+    tint: primary, // Black for primary actions
+    accent: primaryDark, // Dark gray for accents
+    accentWarm: accentGray,
+    accentCoral: accentBlue, // Blue for call-to-actions
     icon: '#6B7280',
     success,
     alert,
@@ -55,8 +55,8 @@ export const Colors = {
     tabIconDefault: '#6B7280',
     tabIconSelected: primary,
     primary, // Make primary color available as a variable
-    primaryLight, // Lighter purple
-    primaryDark, // Darker purple
+    primaryLight, // Light gray
+    primaryDark, // Dark gray
   },
   dark: {
     text: '#FFFFFF', // White text for dark mode
@@ -64,10 +64,10 @@ export const Colors = {
     background: black, // Deep black background
     card: blackSecondary, // Slightly lighter black for cards
     neutral: '#333333', // Subtle gray for neutral elements
-    tint: primary, // Royal purple for primary actions
-    accent: accentPurple, // Royal purple for accents
-    accentWarm: '#A78BFA', // Lighter purple
-    accentCoral: accentPink, // Pink for call-to-actions
+    tint: '#FFFFFF', // White for primary actions
+    accent: accentGray, // Gray for accents
+    accentWarm: '#6B7280', // Gray
+    accentCoral: accentBlue, // Blue for call-to-actions
     icon: '#A0A0A0',
     success: '#10B981',
     alert: '#EF4444',
@@ -75,10 +75,10 @@ export const Colors = {
     danger: '#DC2626',
     border: borderDark,
     tabIconDefault: '#A0A0A0',
-    tabIconSelected: primary,
-    primary, // Royal purple
-    primaryLight: '#8B5CF6', // Lighter purple
-    primaryDark: '#6D28D9', // Darker purple
+    tabIconSelected: '#FFFFFF',
+    primary: '#FFFFFF', // White
+    primaryLight: '#E5E7EB', // Light gray
+    primaryDark: '#9CA3AF', // Medium gray
   },
 };
 

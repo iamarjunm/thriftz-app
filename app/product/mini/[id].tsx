@@ -22,6 +22,8 @@ export default function MiniProductScreen() {
   
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
 
   // Fetch single product
   const { product, loading: productLoading, error: productError } = useMiniStoreProduct(id || '');
@@ -79,6 +81,44 @@ export default function MiniProductScreen() {
   const imageUrl = product.images && product.images.length > 0 
     ? getImageUrl(product.images[0], 800, 800)
     : null;
+
+  const handleAddToCart = async () => {
+    if (!product) return;
+    
+    if (product.hasSizes && !selectedSize) {
+      Alert.alert('Select a size', 'Please select a size before adding this product to your cart.');
+      return;
+    }
+    
+    setAddingToCart(true);
+    try {
+      await addItem({ productId: product._id, quantity: 1, selectedSize });
+      Alert.alert('Success', 'Product added to cart!');
+    } catch (e) {
+      Alert.alert('Could not add to cart', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (!product) return;
+    
+    if (product.hasSizes && !selectedSize) {
+      Alert.alert('Select a size', 'Please select a size before purchasing.');
+      return;
+    }
+    
+    setBuyingNow(true);
+    try {
+      await addItem({ productId: product._id, quantity: 1, selectedSize });
+      router.push('/(tabs)/cart');
+    } catch (e) {
+      Alert.alert('Could not process purchase', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBuyingNow(false);
+    }
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -370,45 +410,44 @@ export default function MiniProductScreen() {
           },
         ]}
       >
-        <View>
-          <Text style={[styles.bottomLabel, { color: colors.textSecondary }]}>Total</Text>
-          <Text style={[styles.bottomPrice, { color: colors.text }]}>₹{product.price.toLocaleString('en-IN')}</Text>
-        </View>
         <View style={styles.bottomActions}>
           <TouchableOpacity
             style={[styles.secondaryButton, { borderColor: colors.tint }]}
-            onPress={async () => {
-              if (product.hasSizes && !selectedSize) {
-                Alert.alert('Select a size', 'Please select a size before adding this product to your cart.');
-                return;
-              }
-              try {
-                await addItem({ productId: product._id, quantity: 1, selectedSize });
-                router.push('/(tabs)/cart');
-              } catch (e) {
-                Alert.alert('Could not add to cart', e instanceof Error ? e.message : 'Please try again.');
-              }
-            }}>
-            <Text style={[styles.secondaryButtonText, { color: colors.tint }]}>Add to cart</Text>
+            onPress={handleAddToCart}
+            disabled={addingToCart}
+          >
+            {addingToCart ? (
+              <ActivityIndicator size="small" color={colors.tint} />
+            ) : (
+              <Text style={[styles.secondaryButtonText, { color: colors.tint }]}>Add to cart</Text>
+            )}
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.primaryButton, { backgroundColor: colors.tint }]}>
-            <Text style={styles.primaryButtonText}>Buy now</Text>
+          <TouchableOpacity 
+            style={[styles.primaryButton, { backgroundColor: colors.tint }]}
+            onPress={handleBuyNow}
+            disabled={buyingNow}
+          >
+            {buyingNow ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Text style={styles.primaryButtonText}>Buy now</Text>
+            )}
           </TouchableOpacity>
         </View>
-      </View>
 
-      {/* Review Modal */}
-      {product.store && (
-        <AddProductReviewModal
-          visible={showReviewModal}
-          onClose={() => setShowReviewModal(false)}
-          productId={product._id}
-          productName={product.title}
-          storeId={product.store._id}
-          storeName={product.store.name}
-          onSuccess={refetchReviews}
-        />
-      )}
+        {/* Review Modal */}
+        {product.store && (
+          <AddProductReviewModal
+            visible={showReviewModal}
+            onClose={() => setShowReviewModal(false)}
+            productId={product._id}
+            productName={product.title}
+            storeId={product.store._id}
+            storeName={product.store.name}
+            onSuccess={refetchReviews}
+          />
+        )}
+      </View>
     </SafeAreaView>
   );
 }

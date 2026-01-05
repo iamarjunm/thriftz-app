@@ -65,51 +65,102 @@ export default function ChatThreadScreen() {
   }, [conversation?.participants, uid]);
 
   const fetchConversation = useCallback(async () => {
-    if (!conversationId) return;
+    if (!conversationId) {
+      throw new Error('Conversation ID is missing');
+    }
     const base = apiBaseUrl();
     if (!base) {
-      Alert.alert('Configuration error', 'API URL is missing');
-      return;
+      throw new Error('API URL is missing');
     }
-    try {
-      const headers = await authHeader();
-      const convRes = await fetch(`${base}/conversations/${encodeURIComponent(String(conversationId))}`, {
-        headers,
-      });
-      const convJson = await convRes.json().catch(() => null);
-      if (!convRes.ok) throw new Error(convJson?.error || 'Failed to load conversation');
-      setConversation(convJson);
-    } catch (e: any) {
-      Alert.alert('Chat error', e?.message || 'Failed to load chat');
+    const headers = await authHeader();
+    const convRes = await fetch(`${base}/conversations/${encodeURIComponent(String(conversationId))}`, {
+      headers,
+    });
+    const convJson = await convRes.json().catch(() => null);
+    if (!convRes.ok) {
+      throw new Error(convJson?.error || 'Failed to load conversation');
     }
+    setConversation(convJson);
+  }, [conversationId]);
+
+  const loadMessagesViaHTTP = useCallback(async (): Promise<Message[]> => {
+    const base = apiBaseUrl();
+    if (!base) throw new Error('API URL not configured');
+    const headers = await authHeader();
+    const res = await fetch(`${base}/conversations/${encodeURIComponent(String(conversationId))}/messages`, {
+      headers,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(json?.error || 'Failed to load messages');
+    return Array.isArray(json) ? json : [];
   }, [conversationId]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      // First, fetch conversation details
       await fetchConversation();
 
       const user = auth.currentUser;
       if (!user?.uid) throw new Error('Not authenticated');
-      const token = await user.getIdToken();
-      const s = await getAuthedSocket(token);
-      socketInstanceRef.current = s;
+      
+      // Try socket first, fallback to HTTP
+      let initial: Message[] = [];
+      let socketSuccess = false;
 
-      // Join conversation room
-      await new Promise<void>((resolve, reject) => {
-        s.emit('join-conversation', { conversationId: String(conversationId) }, (ack: any) => {
-          if (ack?.success) return resolve();
-          reject(new Error(ack?.error || 'Failed to join conversation'));
-        });
-      });
+      try {
+        const token = await user.getIdToken();
+        const s = await getAuthedSocket(token);
+        socketInstanceRef.current = s;
 
-      // Load initial messages via socket
-      const initial = await new Promise<Message[]>((resolve, reject) => {
-        s.emit('get-messages', { conversationId: String(conversationId), limit: 500 }, (ack: any) => {
-          if (ack?.success) return resolve(Array.isArray(ack.messages) ? ack.messages : []);
-          reject(new Error(ack?.error || 'Failed to load messages'));
+        // Wait for socket to be connected (with shorter timeout for faster fallback)
+        if (!s.connected) {
+          await new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Socket connection timeout')), 3000);
+            const cleanup = () => {
+              clearTimeout(timeout);
+              s.off('connect', onConnect);
+              s.off('connect_error', onError);
+            };
+            const onConnect = () => {
+              cleanup();
+              resolve();
+            };
+            const onError = (err: any) => {
+              cleanup();
+              reject(err);
+            };
+            s.once('connect', onConnect);
+            s.once('connect_error', onError);
+          });
+        }
+
+        // Join conversation room with timeout
+        await new Promise<void>((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Join conversation timeout')), 5000);
+          s.emit('join-conversation', { conversationId: String(conversationId) }, (ack: any) => {
+            clearTimeout(timeout);
+            if (ack?.success) return resolve();
+            reject(new Error(ack?.error || 'Failed to join conversation'));
+          });
         });
-      });
+
+        // Load initial messages via socket with timeout
+        initial = await new Promise<Message[]>((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Get messages timeout')), 8000);
+          s.emit('get-messages', { conversationId: String(conversationId), limit: 500 }, (ack: any) => {
+            clearTimeout(timeout);
+            if (ack?.success) return resolve(Array.isArray(ack.messages) ? ack.messages : []);
+            reject(new Error(ack?.error || 'Failed to load messages'));
+          });
+        });
+        socketSuccess = true;
+      } catch (socketError: any) {
+        console.log('Socket failed, falling back to HTTP:', socketError?.message);
+        // Fallback to HTTP
+        initial = await loadMessagesViaHTTP();
+      }
+
       setMessages(initial);
       if (initial.length) lastMsgIdRef.current = String(initial[initial.length - 1]._id);
 
@@ -126,11 +177,13 @@ export default function ChatThreadScreen() {
 
       setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 80);
     } catch (e: any) {
+      console.error('Chat load error:', e);
       Alert.alert('Chat error', e?.message || 'Failed to load chat');
+      setLoading(false);
     } finally {
       setLoading(false);
     }
-  }, [conversationId, fetchConversation, uid]);
+  }, [conversationId, fetchConversation, uid, loadMessagesViaHTTP]);
 
   useEffect(() => {
     load();
@@ -238,6 +291,7 @@ export default function ChatThreadScreen() {
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.tint} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading conversation...</Text>
         </View>
       </SafeAreaView>
     );
@@ -318,7 +372,8 @@ export default function ChatThreadScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  loadingText: { fontSize: 14, marginTop: 8 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

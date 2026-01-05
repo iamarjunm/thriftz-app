@@ -1,7 +1,7 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface EmptyCartProps {
   onBrowse: () => void;
@@ -25,12 +25,12 @@ export function EmptyCart({ onBrowse }: EmptyCartProps) {
       
       <TouchableOpacity style={styles.button} onPress={onBrowse}>
         <LinearGradient
-          colors={theme === 'dark' ? [colors.tint, colors.accent] : ['#7B61FF', '#9C8BFF']}
+          colors={theme === 'dark' ? [colors.tint, colors.accent] : ['#000', '#333']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.buttonGradient}
         >
-          <Text style={styles.buttonText}>Browse Market</Text>
+          <Text style={styles.buttonText}>Browse Stores</Text>
           <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
         </LinearGradient>
       </TouchableOpacity>
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   button: {
     borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: '#7B61FF',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

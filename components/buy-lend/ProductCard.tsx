@@ -52,8 +52,8 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
         <View style={[
           styles.typeBadge,
           product.type === 'sell' 
-            ? { backgroundColor: '#7C3AED' } 
-            : { backgroundColor: '#9333EA' }
+            ? { backgroundColor: '#000' } 
+            : { backgroundColor: '#333' }
         ]}>
           <ThemedText style={styles.typeBadgeText}>
             {product.type === 'sell' ? 'SELL' : 'RENT'}
@@ -86,7 +86,7 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
         </ThemedText>
         
         <View style={styles.priceRow}>
-          <ThemedText style={[styles.productPrice, { color: '#7C3AED' }]}> 
+          <ThemedText style={[styles.productPrice, { color: '#000' }]}> 
             ₹{product.price.toLocaleString('en-IN')}
             {product.rentPeriod && (
               <ThemedText style={[styles.rentPeriod, { color: colors.textSecondary }]}>/{product.rentPeriod}</ThemedText>
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#7C3AED', // Royal purple
+    backgroundColor: '#000', // Black
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000000',
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: '#7C3AED', // Royal purple
+    backgroundColor: '#000', // Black
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 4,
