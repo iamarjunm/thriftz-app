@@ -1,7 +1,7 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface EmptyCartProps {
   onBrowse: () => void;
@@ -91,3 +91,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 });
+
+
+//now, let's work with making the rest functional, like in profile section, it always shows 0 purchases, 0 listings etc even though i have listings and purchases. update them reaaltime. based on my purchases and listings. 2. In my listings tab, show the image of my listing and also when clicked , it has to take me to that particular listing in the market page. also add button to delete listing. 3. across the entire app, use the same purple color as on the home page/buy/lend page, make it uniform.throughout the app. 
