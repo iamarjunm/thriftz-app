@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '@/constants/theme';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { useColorScheme } from 'react-native';
 
 type ThemeMode = 'light' | 'dark' | 'auto';
 type ColorScheme = 'light' | 'dark';
@@ -21,7 +21,7 @@ const THEME_STORAGE_KEY = '@thriftz_theme_mode';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemColorScheme = useColorScheme();
-  const [themeMode, setThemeModeState] = useState<ThemeMode>('auto');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>('light');
   const [mounted, setMounted] = useState(false);
 
   // Determine the actual theme based on mode and system preference
@@ -69,7 +69,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return (
       <ThemeContext.Provider value={{
         theme: 'light',
-        themeMode: 'auto',
+        themeMode: 'light',
         colors: Colors.light,
         isDark: false,
         setThemeMode: () => {},

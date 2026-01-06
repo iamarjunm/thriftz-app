@@ -1,26 +1,38 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useWishlist } from '@/contexts/WishlistContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useProductBySlug, useProductListings } from '@/hooks/useProductListings';
 import { auth } from '@/lib/firebase';
 import { getImageUrl } from '@/lib/sanity';
 import Constants from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const CONDITION_MAP = {
-  'new': { label: 'Brand New', color: '#10B981' },
+  new: { label: 'Brand New', color: '#10B981' },
   'like-new': { label: 'Like New', color: '#3B82F6' },
-  'good': { label: 'Good', color: '#F59E0B' },
-  'fair': { label: 'Fair', color: '#F97316' },
-  'poor': { label: 'Poor', color: '#EF4444' },
-};
+  good: { label: 'Good', color: '#F59E0B' },
+  fair: { label: 'Fair', color: '#F97316' },
+  poor: { label: 'Poor', color: '#EF4444' },
+} as const;
 
 export default function BuyLendProductScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const { colors, isDark } = useTheme();
+  const { isInWishlist, toggleWishlist } = useWishlist();
   const insets = useSafeAreaInsets();
 
   const [startingChat, setStartingChat] = useState(false);
@@ -28,91 +40,22 @@ export default function BuyLendProductScreen() {
   const { product, loading, error } = useProductBySlug(slug || '');
   const { products: allProducts } = useProductListings();
 
-  // Debug log
-  console.log('Product data:', product ? { 
-    id: product._id, 
-    hasImages: !!product.images, 
-    imagesLength: product.images?.length,
-    imagesType: typeof product.images,
-    images: product.images 
-  } : 'No product');
-
   const suggestedProducts = useMemo(() => {
     if (!product) return [];
     return allProducts
-      .filter(item => item && item._id !== product._id && item.category === product.category)
+      .filter((item) => item && item._id !== product._id && item.category === product.category)
       .slice(0, 4);
   }, [product, allProducts]);
 
   const bottomPadding = Math.max(insets.bottom, 18) + 100;
-
-  // Early return for loading state
-  if (loading) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.tint} />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading product...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  if (error || !product) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.emptyState}>
-          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}>
-            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
-          </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>Listing unavailable</Text>
-          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-            {error || 'This product listing might have been removed or is no longer available.'}
-          </Text>
-          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
-            <Text style={styles.backButtonText}>Go back</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  // Safety check - ensure product has required fields before rendering
-  // Check if images is an array with at least one element
-  if (!product.images || !Array.isArray(product.images) || product.images.length === 0 || !product.condition || !product.listingType) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.emptyState}>
-          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}>
-            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
-          </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>Incomplete data</Text>
-          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-            This product listing has incomplete information.
-          </Text>
-          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
-            <Text style={styles.backButtonText}>Go back</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  // NOW it's safe to access these properties because we've verified above
-  const isRental = product.listingType === 'lend';
-  const conditionInfo = CONDITION_MAP[product.condition];
-  const displayPrice = isRental ? product.rentalRate?.amount : product.price;
-  const imageUrl = getImageUrl(product.images[0], 800, 800); // Safe now - we verified images is an array with length > 0
+  const inWishlist = product ? isInWishlist(product._id) : false;
 
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
     const diffInMs = now.getTime() - date.getTime();
     const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
-    
+
     if (diffInDays === 0) return 'today';
     if (diffInDays === 1) return 'yesterday';
     if (diffInDays < 7) return `${diffInDays} days ago`;
@@ -189,14 +132,68 @@ export default function BuyLendProductScreen() {
     }
   };
 
+  if (loading) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.tint} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading product...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !product) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <View style={styles.emptyState}>
+          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}> 
+            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
+          </View>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>Listing unavailable</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            {error || 'This product listing might have been removed or is no longer available.'}
+          </Text>
+          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
+            <Text style={styles.backButtonText}>Go back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!product.images || !Array.isArray(product.images) || product.images.length === 0 || !product.condition || !product.listingType) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <View style={styles.emptyState}>
+          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}> 
+            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
+          </View>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>Incomplete data</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>This product listing has incomplete information.</Text>
+          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
+            <Text style={styles.backButtonText}>Go back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const isRental = product.listingType === 'lend';
+  const conditionInfo = CONDITION_MAP[product.condition as keyof typeof CONDITION_MAP] || CONDITION_MAP.good;
+  const displayPrice = isRental ? product.rentalRate?.amount : product.price;
+  const imageUrl = getImageUrl(product.images[0], 800, 800);
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={[styles.headerIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]} 
+        <TouchableOpacity
+          style={[styles.headerIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
           onPress={() => router.back()}
         >
           <IconSymbol name="chevron.left" size={22} color={colors.text} />
@@ -207,8 +204,7 @@ export default function BuyLendProductScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
       >
-        {/* Product Image */}
-        <View style={[styles.mediaContainer, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}>
+        <View style={[styles.mediaContainer, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}> 
           {imageUrl ? (
             <Image source={{ uri: imageUrl }} style={styles.productImage} resizeMode="cover" />
           ) : (
@@ -216,7 +212,7 @@ export default function BuyLendProductScreen() {
               <IconSymbol name="bag.fill" size={56} color={isDark ? colors.border : '#D1D5DB'} />
             </View>
           )}
-          <View style={[styles.typeBadge, { backgroundColor: isRental ? '#2563EB' : colors.tint }]}>
+          <View style={[styles.typeBadge, { backgroundColor: isRental ? '#2563EB' : colors.tint }]}> 
             <Text style={styles.typeBadgeText}>{isRental ? 'FOR RENT' : 'FOR SALE'}</Text>
           </View>
           {product.isBoosted && (
@@ -225,55 +221,41 @@ export default function BuyLendProductScreen() {
               <Text style={styles.boostedText}>Boosted</Text>
             </View>
           )}
-          {/* Single wishlist icon - top right */}
-          <TouchableOpacity 
-            style={styles.wishlistIconButton}
-            onPress={() => router.push('/wishlist')}
-          >
-            <IconSymbol name="heart.fill" size={20} color={colors.tint} />
+          <TouchableOpacity style={styles.wishlistIconButton} onPress={() => toggleWishlist(product._id)} activeOpacity={0.8}>
+            <IconSymbol name={inWishlist ? 'heart.fill' : 'heart'} size={20} color={colors.tint} />
           </TouchableOpacity>
         </View>
 
-        {/* Product Info */}
         <View style={styles.section}>
           <Text style={[styles.title, { color: colors.text }]}>{product.title}</Text>
-          
           <View style={styles.metaRow}>
             {product.location && (
-              <View style={[styles.metaPill, { backgroundColor: `${colors.tint}15` }]}>
+              <View style={[styles.metaPill, { backgroundColor: `${colors.tint}15` }]}> 
                 <IconSymbol name="location.fill" size={14} color={colors.tint} />
                 <Text style={[styles.metaText, { color: colors.tint }]}>
                   {product.location.lat.toFixed(2)}, {product.location.lng.toFixed(2)}
                 </Text>
               </View>
             )}
-            <View style={[styles.metaPill, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
+            <View style={[styles.metaPill, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}> 
               <IconSymbol name="clock" size={14} color={colors.textSecondary} />
-              <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                {formatTimeAgo(product._createdAt)}
-              </Text>
+              <Text style={[styles.metaText, { color: colors.textSecondary }]}>{formatTimeAgo(product._createdAt)}</Text>
             </View>
           </View>
 
-          {/* Price */}
           <View style={styles.priceBlock}>
-            <Text style={[styles.price, { color: colors.tint }]}>
-              ₹{displayPrice?.toLocaleString('en-IN')}
-            </Text>
+            <Text style={[styles.price, { color: colors.tint }]}>₹{displayPrice?.toLocaleString('en-IN')}</Text>
             {isRental && product.rentalRate && (
-              <Text style={[styles.period, { color: colors.textSecondary }]}>
-                /{product.rentalRate.duration}
-              </Text>
+              <Text style={[styles.period, { color: colors.textSecondary }]}>/{product.rentalRate.duration}</Text>
             )}
           </View>
 
-          {/* Tags */}
           <View style={styles.tagRow}>
-            <View style={[styles.tag, { backgroundColor: `${conditionInfo.color}15` }]}>
+            <View style={[styles.tag, { backgroundColor: `${conditionInfo.color}15` }]}> 
               <Text style={[styles.tagText, { color: conditionInfo.color }]}>{conditionInfo.label}</Text>
             </View>
             {product.category && (
-              <View style={[styles.tag, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
+              <View style={[styles.tag, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}> 
                 <Text style={[styles.tagText, { color: colors.textSecondary }]}>
                   {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
                 </Text>
@@ -281,61 +263,51 @@ export default function BuyLendProductScreen() {
             )}
           </View>
 
-          {/* Rental Details */}
           {isRental && product.rentalRate?.deposit && (
-            <View style={[styles.rentalInfo, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}>
+            <View style={[styles.rentalInfo, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}> 
               <IconSymbol name="shield.fill" size={20} color={colors.tint} />
               <View style={styles.rentalInfoText}>
                 <Text style={[styles.rentalInfoLabel, { color: colors.textSecondary }]}>Security deposit</Text>
-                <Text style={[styles.rentalInfoValue, { color: colors.text }]}>
-                  ₹{product.rentalRate.deposit.toLocaleString('en-IN')}
-                </Text>
+                <Text style={[styles.rentalInfoValue, { color: colors.text }]}>₹{product.rentalRate.deposit.toLocaleString('en-IN')}</Text>
               </View>
             </View>
           )}
         </View>
 
-        {/* Description */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Description</Text>
-          <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
-            {product.description}
-          </Text>
+          <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>{product.description}</Text>
         </View>
 
-        {/* Product Age */}
         {product.productAge && (product.productAge.years || product.productAge.months) && (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Product Age</Text>
             <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
               {product.productAge.years ? `${product.productAge.years} year${product.productAge.years > 1 ? 's' : ''}` : ''}
               {product.productAge.years && product.productAge.months ? ' and ' : ''}
-              {product.productAge.months ? `${product.productAge.months} month${product.productAge.months > 1 ? 's' : ''}` : ''}
+              {product.productAge.months
+                ? `${product.productAge.months > 1 ? `${product.productAge.months} months` : `${product.productAge.months} month`}`
+                : ''}
             </Text>
           </View>
         )}
 
-        {/* Seller Information */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Seller information</Text>
-          <View style={[styles.sellerCard, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}>
-            <View style={[styles.sellerAvatar, { backgroundColor: `${colors.tint}26` }]}>
+          <View style={[styles.sellerCard, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}> 
+            <View style={[styles.sellerAvatar, { backgroundColor: `${colors.tint}26` }]}> 
               <Text style={[styles.sellerAvatarText, { color: colors.tint }]}>
-                {product.isAnonymous 
-                  ? (product.anonymousName || 'Anonymous')[0] 
-                  : (product.seller?.fullName?.[0] || 'U')}
+                {product.isAnonymous ? (product.anonymousName || 'Anonymous')[0] : product.seller?.fullName?.[0] || 'U'}
               </Text>
             </View>
             <View style={styles.sellerMeta}>
               <Text style={[styles.sellerName, { color: colors.text }]}>
-                {product.isAnonymous ? (product.anonymousName || 'Anonymous') : (product.seller?.fullName || 'Unknown User')}
+                {product.isAnonymous ? product.anonymousName || 'Anonymous' : product.seller?.fullName || 'Unknown User'}
               </Text>
-              <Text style={[styles.sellerSub, { color: colors.textSecondary }]}>
-                Active {formatTimeAgo(product._createdAt)}
-              </Text>
+              <Text style={[styles.sellerSub, { color: colors.textSecondary }]}>Active {formatTimeAgo(product._createdAt)}</Text>
             </View>
             {!product.isAnonymous && product.seller?._id && (
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={[styles.viewProfile, { borderColor: colors.border }]}
                 onPress={() => router.push({ pathname: '/profile/[id]', params: { id: product.seller._id } } as any)}
               >
@@ -345,42 +317,34 @@ export default function BuyLendProductScreen() {
           </View>
         </View>
 
-        {/* Listing Details */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Listing details</Text>
           <View style={[styles.detailGrid, { borderColor: colors.border }]}> 
-            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
               <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Type</Text>
-              <Text style={[styles.detailValue, { color: colors.text }]}>
-                {isRental ? 'Rental listing' : 'Buy outright'}
-              </Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>{isRental ? 'Rental listing' : 'Buy outright'}</Text>
             </View>
-            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
               <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Category</Text>
-              <Text style={[styles.detailValue, { color: colors.text }]}>
-                {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
-              </Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>{product.category.charAt(0).toUpperCase() + product.category.slice(1)}</Text>
             </View>
-            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
               <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Condition</Text>
               <Text style={[styles.detailValue, { color: colors.text }]}>{conditionInfo.label}</Text>
             </View>
-            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
               <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Boosted</Text>
-              <Text style={[styles.detailValue, { color: colors.text }]}>
-                {product.isBoosted ? 'Yes' : 'No'}
-              </Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>{product.isBoosted ? 'Yes' : 'No'}</Text>
             </View>
           </View>
         </View>
 
-        {/* Tags */}
         {product.tags && product.tags.length > 0 && (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Tags</Text>
             <View style={styles.tagsContainer}>
               {product.tags.map((tag, index) => (
-                <View key={index} style={[styles.tagChip, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
+                <View key={index} style={[styles.tagChip, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}> 
                   <Text style={[styles.tagChipText, { color: colors.textSecondary }]}>{tag}</Text>
                 </View>
               ))}
@@ -388,22 +352,21 @@ export default function BuyLendProductScreen() {
           </View>
         )}
 
-        {/* Suggested Products */}
         {suggestedProducts.length > 0 ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>More like this</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestedRow}>
-              {suggestedProducts.map(item => {
-                const itemImageUrl = (item.images && item.images.length > 0) ? getImageUrl(item.images[0], 400, 400) : null;
+              {suggestedProducts.map((item) => {
+                const itemImageUrl = item.images && item.images.length > 0 ? getImageUrl(item.images[0], 400, 400) : null;
                 const itemPrice = item.listingType === 'sell' ? item.price : item.rentalRate?.amount;
-                
+
                 return (
                   <TouchableOpacity
                     key={item._id}
                     style={[styles.suggestedCard, { backgroundColor: colors.card }]}
                     onPress={() => router.push({ pathname: '/product/buy-lend/[slug]', params: { slug: item.slug.current } })}
                   >
-                    <View style={[styles.suggestedImage, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}>
+                    <View style={[styles.suggestedImage, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}> 
                       {itemImageUrl ? (
                         <Image source={{ uri: itemImageUrl }} style={styles.suggestedImageFill} resizeMode="cover" />
                       ) : (
@@ -414,9 +377,7 @@ export default function BuyLendProductScreen() {
                       <Text style={[styles.suggestedTitle, { color: colors.text }]} numberOfLines={2}>
                         {item.title}
                       </Text>
-                      <Text style={[styles.suggestedPrice, { color: colors.tint }]}>
-                        ₹{itemPrice?.toLocaleString('en-IN')}
-                      </Text>
+                      <Text style={[styles.suggestedPrice, { color: colors.tint }]}>₹{itemPrice?.toLocaleString('en-IN')}</Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -426,7 +387,6 @@ export default function BuyLendProductScreen() {
         ) : null}
       </ScrollView>
 
-      {/* Footer */}
       <View
         style={[
           styles.footer,
@@ -437,20 +397,25 @@ export default function BuyLendProductScreen() {
           },
         ]}
       >
-        <TouchableOpacity 
-          style={[styles.footerAction, { borderColor: colors.border }]}
-          onPress={() => router.push('/wishlist')}
+        <TouchableOpacity
+          style={[
+            styles.footerAction,
+            { borderColor: colors.border, backgroundColor: inWishlist ? `${colors.tint}12` : 'transparent' },
+          ]}
+          onPress={() => toggleWishlist(product._id)}
         >
-          <IconSymbol name="heart.fill" size={20} color={colors.tint} />
+          <IconSymbol name={inWishlist ? 'heart.fill' : 'heart'} size={20} color={colors.tint} />
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.footerPrimary, { backgroundColor: colors.tint }]}
           onPress={startChatWithSeller}
           disabled={startingChat}
         >
-          <Text style={styles.footerPrimaryText}>
-            {startingChat ? 'Starting chat…' : 'Message seller'}
-          </Text>
+          {startingChat ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <Text style={styles.footerPrimaryText}>Chat with seller</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -478,7 +443,7 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 10,
     paddingHorizontal: 16,
-    paddingTop: 56, // Added padding at top
+    paddingTop: 56,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
@@ -504,10 +469,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: 12,
   },
   scrollContent: {
     paddingTop: 70,

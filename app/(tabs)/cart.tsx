@@ -1,7 +1,6 @@
 import { CartItem, type CartItemType } from '@/components/cart/CartItem';
 import { CartSummary } from '@/components/cart/CartSummary';
 import { EmptyCart } from '@/components/cart/EmptyCart';
-import { HomeHeader } from '@/components/shared/HomeHeader';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useCart } from '@/contexts/CartContext';
@@ -76,7 +75,10 @@ export default function CartScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <HomeHeader onSearchPress={() => router.push('/search')} />
+      <View style={[styles.cartHeader, { borderBottomColor: colors.border }]}>
+        <ThemedText style={[styles.cartTitle, { color: colors.text }]}>Cart</ThemedText>
+        <ThemedText style={[styles.cartSubtitle, { color: colors.textSecondary }]}>Review items and checkout</ThemedText>
+      </View>
 
       {hasItems ? (
         <View style={styles.flexContent}>
@@ -131,7 +133,7 @@ export default function CartScreen() {
         </View>
       ) : (
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-          <EmptyCart onBrowse={() => router.push('/(tabs)/buy-lend')} />
+          <EmptyCart onBrowse={() => router.push('/mini-stores')} />
         </ScrollView>
       )}
     </SafeAreaView>
@@ -141,6 +143,22 @@ export default function CartScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  cartHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+  },
+  cartTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  cartSubtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: '500',
   },
   flexContent: {
     flex: 1,

@@ -1,11 +1,11 @@
-import { StyleSheet, View, ScrollView, TouchableOpacity, Image } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useTheme } from '@/contexts/ThemeContext';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface Notification {
   id: string;
@@ -96,7 +96,7 @@ export default function NotificationsScreen() {
   const getNotificationColor = (type: Notification['type']) => {
     switch (type) {
       case 'like': return '#F472B6';
-      case 'message': return '#7B61FF';
+      case 'message': return '#000';
       case 'order': return '#10B981';
       case 'offer': return '#F59E0B';
       case 'system': return '#6B7280';
@@ -110,7 +110,7 @@ export default function NotificationsScreen() {
       <LinearGradient
         colors={theme === 'dark' 
           ? [colors.tint, colors.accent] 
-          : ['#7B61FF', '#8D72FF', '#9C8BFF']
+          : ['#000', '#333', '#666']
         }
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 16,
     paddingHorizontal: 16,
-    shadowColor: '#7B61FF',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.9)',
   },
   filterTabTextActive: {
-    color: '#7B61FF',
+    color: '#000',
     fontWeight: '700',
   },
   content: {

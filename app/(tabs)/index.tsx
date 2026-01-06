@@ -23,6 +23,7 @@ export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [featuredSpotlightIndex, setFeaturedSpotlightIndex] = useState(0);
   const featuredSpotlightOpacity = useRef(new Animated.Value(1)).current;
+  const scrollY = useRef(new Animated.Value(0)).current;
 
   const { products: miniProducts } = useMiniStoreProducts();
   const { products: listings } = useProductListings();
@@ -99,23 +100,28 @@ export default function HomeScreen() {
 
   const categories = useMemo(
     () => [
-      { icon: 'book.fill', label: 'Textbooks', value: 'textbooks', bg: '#EFE9FF' },
-      { icon: 'tshirt.fill', label: 'Clothing', value: 'clothing', bg: '#EAF2FF' },
-      { icon: 'laptopcomputer', label: 'Gadgets', value: 'electronics', bg: '#EAFBF5' },
-      { icon: 'bicycle', label: 'Vehicles', value: 'vehicles', bg: '#FFF4E6' },
-      { icon: 'sparkles', label: 'Misc', value: 'other', bg: '#F2F2F7' },
+      { icon: 'book.fill', label: 'Textbooks', value: 'textbooks', bg: '#F3F4F6' },
+      { icon: 'tshirt.fill', label: 'Clothing', value: 'clothing', bg: '#F3F4F6' },
+      { icon: 'laptopcomputer', label: 'Gadgets', value: 'electronics', bg: '#F3F4F6' },
+      { icon: 'bicycle', label: 'Vehicles', value: 'vehicles', bg: '#F3F4F6' },
+      { icon: 'sparkles', label: 'Misc', value: 'other', bg: '#F3F4F6' },
     ],
     []
   );
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-      <ScrollView
+      <HomeHeader onSearchPress={() => router.push({ pathname: '/search', params: searchText ? { q: searchText } : {} })} />
+      
+      <Animated.ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}
       >
-        <HomeHeader onSearchPress={() => router.push({ pathname: '/search', params: searchText ? { q: searchText } : {} })} />
-
         {/* Promo carousel */}
         <PromoCarousel />
 
@@ -124,9 +130,9 @@ export default function HomeScreen() {
             style={[styles.ctaButton, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => router.push({ pathname: '/create-listing' } as any)}
           >
-            <View style={[styles.ctaIcon, { backgroundColor: `${colors.tint}18` }]}
+            <View style={[styles.ctaIcon, { backgroundColor: '#F3F4F6' }]}
               >
-              <IconSymbol name="tag.fill" size={18} color={colors.tint} />
+              <IconSymbol name="tag.fill" size={18} color={colors.text} />
             </View>
             <ThemedText style={[styles.ctaText, { color: colors.text }]}>Create new listing</ThemedText>
           </Pressable>
@@ -135,9 +141,9 @@ export default function HomeScreen() {
             style={[styles.ctaButton, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => router.push({ pathname: '/start-mini-store' } as any)}
           >
-            <View style={[styles.ctaIcon, { backgroundColor: `${colors.highlight}18` }]}
+            <View style={[styles.ctaIcon, { backgroundColor: '#F3F4F6' }]}
               >
-              <IconSymbol name="storefront.fill" size={18} color={colors.highlight} />
+              <IconSymbol name="storefront.fill" size={18} color={colors.text} />
             </View>
             <ThemedText style={[styles.ctaText, { color: colors.text }]}>Start your own mini store</ThemedText>
           </Pressable>
@@ -163,7 +169,7 @@ export default function HomeScreen() {
             >
               <View style={[styles.categoryIcon, { backgroundColor: c.bg }]}
                   >
-                    <IconSymbol name={c.icon as any} size={22} color={colors.tint} />
+                    <IconSymbol name={c.icon as any} size={22} color={colors.text} />
               </View>
               <ThemedText style={styles.categoryLabel}>{c.label}</ThemedText>
             </Pressable>
@@ -182,25 +188,8 @@ export default function HomeScreen() {
           onSeeAll={() => router.push('/mini-stores')}
         />
 
-        <MiniStoreCarousel
-          title="Trending products"
-          data={trendingProducts}
-          onSeeAll={() => router.push('/mini-stores')}
-        />
-
-        {/* About Us Button */}
-        <View style={styles.aboutSection}>
-          <TouchableOpacity
-            style={[styles.aboutButton, { backgroundColor: colors.tint }]}
-            onPress={() => router.push('/about-thriftz')}
-          >
-            <IconSymbol name="info.circle.fill" size={20} color="#FFFFFF" />
-            <ThemedText style={styles.aboutButtonText}>About Us</ThemedText>
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ height: 12 }} />
-      </ScrollView>
+        <View style={{ height: 8 }} />
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
@@ -214,7 +203,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     paddingHorizontal: 16,
-    marginTop: 14,
+    marginTop: 8,
     marginBottom: 2,
   },
   ctaButton: {
@@ -242,34 +231,10 @@ const styles = StyleSheet.create({
   },
   aboutSection: {
     alignItems: 'center',
-    paddingVertical: 20,
+    paddingVertical: 12,
     paddingHorizontal: 16,
   },
   aboutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  aboutButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  navbar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
     paddingHorizontal: 20,
     paddingTop: 50,
     paddingBottom: 16,
@@ -300,7 +265,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#7C3AED', // Royal purple background
+    backgroundColor: '#000000', // Black background
   },
   brand: {
     fontSize: 26,
@@ -335,7 +300,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     borderWidth: 2,
     borderColor: '#0A0A0A',
-    backgroundColor: '#7C3AED', // Royal purple
+    backgroundColor: '#EF4444', // Red
   },
   badgeText: {
     fontSize: 11,
@@ -353,7 +318,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(124, 58, 237, 0.3)', // Royal purple border
+    borderColor: 'rgba(0, 0, 0, 0.1)', // Black border
     backgroundColor: '#1A1A1A', // Slightly lighter black
   },
   legacySearchInput: {
@@ -371,14 +336,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#1A1A1A', // Slightly lighter black
   },
   content: {
-    paddingTop: 18,
-    paddingBottom: 110,
-    gap: 18,
+    paddingTop: 8,
+    paddingBottom: 90,
+    gap: 12,
   },
   topHeader: {
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 6,
+    paddingBottom: 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -481,7 +446,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
+    marginTop: 2,
   },
   sectionTitle: {
     fontSize: 18,
@@ -636,7 +601,7 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 100,
     opacity: 0.3,
-    backgroundColor: '#7C3AED', // Royal purple
+    backgroundColor: '#4B5563', // Gray
   },
   bannerGradientRight: {
     position: 'absolute',
@@ -646,7 +611,7 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 100,
     opacity: 0.3,
-    backgroundColor: '#9333EA', // Lighter purple
+    backgroundColor: '#6B7280', // Lighter gray
   },
   indicators: {
     flexDirection: 'row',
@@ -662,7 +627,7 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 20,
-    backgroundColor: '#7C3AED', // Royal purple
+    backgroundColor: '#000000', // Black
   },
   hList: {
     gap: 16,
@@ -692,7 +657,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 14,
-    backgroundColor: '#7C3AED', // Royal purple
+    backgroundColor: '#000000', // Black
   },
   cardBadgeText: {
     color: '#FFFFFF',
@@ -738,19 +703,19 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#121212', // Dark card background
     borderWidth: 1,
-    borderColor: 'rgba(124, 58, 237, 0.2)',
+    borderColor: 'rgba(0, 0, 0, 0.2)',
   },
   inviteBtn: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#7C3AED', // Royal purple
+    borderColor: '#000000', // Black
     backgroundColor: 'transparent',
   },
   inviteBtnText: {
     fontWeight: '700',
-    color: '#7C3AED', // Royal purple
+    color: '#000000', // Black
   },
   tabs: {
     flexDirection: 'row',
@@ -767,7 +732,7 @@ const styles = StyleSheet.create({
   },
   activeTab: {
     // Applied dynamically
-    backgroundColor: '#7C3AED', // Royal purple
+    backgroundColor: '#000000', // Black
   },
   tabText: {
     fontSize: 14,

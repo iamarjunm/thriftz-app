@@ -1,7 +1,7 @@
-import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface MiniStoresHeaderProps {
   scrollY: Animated.Value;
@@ -39,7 +39,7 @@ export function MiniStoresHeader({ scrollY, onSearchPress }: MiniStoresHeaderPro
   return (
     <Animated.View style={[styles.headerWrapper, { height: headerHeight }]}>
       <LinearGradient
-        colors={['#7B61FF', '#8D72FF', '#9C8BFF']}
+        colors={['#000', '#333', '#666']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.headerGradient}
@@ -100,7 +100,7 @@ export function MiniStoresHeader({ scrollY, onSearchPress }: MiniStoresHeaderPro
           >
             <View style={styles.searchLeft}>
               <View style={styles.searchIconContainer}>
-                <IconSymbol name="magnifyingglass" size={18} color="#7B61FF" />
+                <IconSymbol name="magnifyingglass" size={18} color="#000" />
               </View>
               <View style={styles.searchTextContainer}>
                 <Text style={styles.searchPlaceholder}>Search products or stores...</Text>
@@ -109,7 +109,7 @@ export function MiniStoresHeader({ scrollY, onSearchPress }: MiniStoresHeaderPro
             
             <View style={styles.searchRight}>
               <View style={styles.filterButton}>
-                <IconSymbol name="line.3.horizontal.decrease" size={16} color="#7B61FF" />
+                <IconSymbol name="line.3.horizontal.decrease" size={16} color="#000" />
               </View>
             </View>
           </TouchableOpacity>
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     height: 56,
-    shadowColor: '#7B61FF',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 10,

@@ -1,8 +1,8 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function MessagesScreen() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function MessagesScreen() {
         {/* Empty State */}
         <View style={styles.emptyContainer}>
           <LinearGradient
-            colors={['#7B61FF', '#9C8BFF']}
+            colors={['#000', '#333']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.emptyIconContainer}
@@ -48,7 +48,7 @@ export default function MessagesScreen() {
             onPress={() => router.push('/(tabs)/buy-lend')}
           >
             <LinearGradient
-              colors={['#7B61FF', '#9C8BFF']}
+              colors={['#000', '#333']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.shopButtonGradient}
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
-    shadowColor: '#7B61FF',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 16,
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   shopButton: {
     borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: '#7B61FF',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

@@ -1,11 +1,11 @@
-import { View, StyleSheet, Animated, TouchableOpacity, Text } from 'react-native'; // Add Text import
-import { LinearGradient } from 'expo-linear-gradient';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useRouter } from 'expo-router';
-import { useRef, useEffect, useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native'; // Add Text import
 
 type AppHeaderProps = {
   scrollY?: Animated.Value;
@@ -80,7 +80,7 @@ export function AppHeader({
       <LinearGradient
         colors={theme === 'dark' 
           ? [colors.card, colors.neutral, colors.background]
-          : ['#7B61FF', '#8D72FF', '#9C8BFF']
+          : ['#000', '#333', '#666']
         }
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
     borderWidth: 2,
-    borderColor: '#7B61FF',
+    borderColor: '#000',
   },
   badgeText: {
     color: '#FFFFFF',
