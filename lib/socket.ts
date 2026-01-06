@@ -12,9 +12,33 @@ function socketBaseUrl() {
   return apiUrl.replace(/\/api\/?$/, '');
 }
 
-export async function getAuthedSocket(token: string) {
+// Test function to check if socket endpoint is reachable
+export async function testSocketEndpoint(): Promise<boolean> {
+  const url = socketBaseUrl();
+  if (!url) return false;
+  
+  try {
+    console.log('Testing socket endpoint:', url);
+    const response = await fetch(`${url}/socket.io/`, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0',
+      },
+    });
+    console.log('Socket endpoint test response status:', response.status);
+    return response.ok || response.status === 400; // 400 is OK for socket.io
+  } catch (error) {
+    console.error('Socket endpoint test failed:', error);
+    return false;
+  }
+}
+
+export async function getAuthedSocket(token: string): Promise<Socket> {
   const url = socketBaseUrl();
   if (!url) throw new Error('Socket URL not configured');
+
+  console.log('Socket URL:', url);
+  console.log('Attempting socket connection...');
 
   const shouldRecreate = !socket || lastToken !== token || lastUrl !== url;
   if (shouldRecreate) {
@@ -23,24 +47,73 @@ export async function getAuthedSocket(token: string) {
     }
 
     socket = io(url, {
-      transports: ['websocket'],
+      transports: ['websocket', 'polling'], // Add polling as fallback
       auth: { token },
       reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 500,
-      reconnectionDelayMax: 4000,
-      timeout: 20000,
+      reconnectionAttempts: 3, // Reduced attempts
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 10000, // Reduced timeout for faster feedback
+      forceNew: true, // Force new connection
+    });
+
+    // Add connection event listeners for debugging
+    socket.on('connect', () => {
+      console.log('Socket connected successfully');
+    });
+
+    socket.on('connect_error', (error) => {
+      console.error('Socket connection error:', error.message);
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('Socket disconnected:', reason);
     });
 
     lastToken = token;
     lastUrl = url;
   } else {
     // Ensure auth is updated (in case server checks it on reconnect)
-    socket.auth = { token };
-    if (!socket.connected) socket.connect();
+    if (socket) {
+      socket.auth = { token };
+      if (!socket.connected) {
+        console.log('Socket not connected, attempting to connect...');
+        socket.connect();
+      }
+    }
   }
 
-  return socket;
+  if (!socket) throw new Error('Socket failed to initialize');
+  
+  // Wait a bit to see if connection establishes
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error('Socket connection timeout'));
+    }, 5000);
+
+    if (socket?.connected) {
+      clearTimeout(timeout);
+      resolve(socket);
+      return;
+    }
+
+    const onConnect = () => {
+      clearTimeout(timeout);
+      socket?.off('connect', onConnect);
+      socket?.off('connect_error', onError);
+      if (socket) resolve(socket);
+    };
+
+    const onError = (error: any) => {
+      clearTimeout(timeout);
+      socket?.off('connect', onConnect);
+      socket?.off('connect_error', onError);
+      reject(new Error(`Socket connection failed: ${error.message}`));
+    };
+
+    socket?.once('connect', onConnect);
+    socket?.once('connect_error', onError);
+  });
 }
 
 export function disconnectSocket() {

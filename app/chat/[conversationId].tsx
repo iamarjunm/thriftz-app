@@ -1,13 +1,16 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useProductBySlug } from '@/hooks/useProductListings';
 import { auth } from '@/lib/firebase';
+import { getImageUrl } from '@/lib/sanity';
 import { getAuthedSocket } from '@/lib/socket';
 import { useFocusEffect } from '@react-navigation/native';
 import Constants from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Socket } from 'socket.io-client';
 
 type Conversation = {
   _id: string;
@@ -15,6 +18,11 @@ type Conversation = {
   productId?: string;
   requestId?: string;
   type?: string;
+  otherUser?: {
+    userId: string;
+    fullName?: string;
+    profileImage?: string;
+  };
 };
 
 type Message = {
@@ -55,7 +63,9 @@ export default function ChatThreadScreen() {
 
   const listRef = useRef<FlatList<Message> | null>(null);
   const lastMsgIdRef = useRef<string | null>(null);
-  const socketInstanceRef = useRef<any>(null);
+  const socketInstanceRef = useRef<Socket | null>(null);
+  const connectionAttemptsRef = useRef(0);
+  const lastConnectionFailureRef = useRef<number>(0);
 
   const uid = auth.currentUser?.uid ? String(auth.currentUser.uid) : '';
 
@@ -64,10 +74,29 @@ export default function ChatThreadScreen() {
     return parts.find((p) => p !== uid) || '';
   }, [conversation?.participants, uid]);
 
+  // Get other user info from conversation or fallback to ID
+  const otherUserInfo = useMemo(() => {
+    if (conversation?.otherUser && conversation.otherUser.userId === otherUserId) {
+      return conversation.otherUser;
+    }
+    return { userId: otherUserId, fullName: undefined, profileImage: undefined };
+  }, [conversation?.otherUser, otherUserId]);
+
+  // Fetch product data if productId exists
+  const { product: productData } = useProductBySlug(conversation?.productId || '');
+
   const fetchConversation = useCallback(async () => {
     if (!conversationId) {
       throw new Error('Conversation ID is missing');
     }
+    
+    // Reset connection attempts for new conversation or after 2 minutes
+    const now = Date.now();
+    if (lastConnectionFailureRef.current === 0 || now - lastConnectionFailureRef.current > 120000) {
+      connectionAttemptsRef.current = 0;
+      lastConnectionFailureRef.current = 0;
+    }
+    
     const base = apiBaseUrl();
     if (!base) {
       throw new Error('API URL is missing');
@@ -106,17 +135,18 @@ export default function ChatThreadScreen() {
       
       // Try socket first, fallback to HTTP
       let initial: Message[] = [];
-      let socketSuccess = false;
 
       try {
         const token = await user.getIdToken();
         const s = await getAuthedSocket(token);
+        if (!s) throw new Error('Socket unavailable');
         socketInstanceRef.current = s;
 
-        // Wait for socket to be connected (with shorter timeout for faster fallback)
-        if (!s.connected) {
+        // Wait for socket to be connected (slightly longer timeout to reduce false fallbacks)
+        const waitForConnect = async (timeoutMs: number) => {
+          if (s.connected) return;
           await new Promise<void>((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error('Socket connection timeout')), 3000);
+            const timeout = setTimeout(() => reject(new Error('Socket connection timeout')), timeoutMs);
             const cleanup = () => {
               clearTimeout(timeout);
               s.off('connect', onConnect);
@@ -133,31 +163,68 @@ export default function ChatThreadScreen() {
             s.once('connect', onConnect);
             s.once('connect_error', onError);
           });
+        };
+
+        const attemptJoin = async (timeoutMs: number) => {
+          await new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Join conversation timeout')), timeoutMs);
+            s.emit('join-conversation', { conversationId: String(conversationId) }, (ack: any) => {
+              clearTimeout(timeout);
+              if (ack?.success) return resolve();
+              reject(new Error(ack?.error || 'Failed to join conversation'));
+            });
+          });
+        };
+
+        // Check if we should retry based on recent failures
+        const now = Date.now();
+        const timeSinceLastFailure = now - lastConnectionFailureRef.current;
+        const shouldRetrySocket = connectionAttemptsRef.current < 2 || timeSinceLastFailure > 60000; // 2 attempts max, 1 minute cooldown
+
+        if (!shouldRetrySocket) {
+          // Silent fallback for repeated failures
+          initial = await loadMessagesViaHTTP();
+          return;
         }
 
-        // Join conversation room with timeout
-        await new Promise<void>((resolve, reject) => {
-          const timeout = setTimeout(() => reject(new Error('Join conversation timeout')), 5000);
-          s.emit('join-conversation', { conversationId: String(conversationId) }, (ack: any) => {
-            clearTimeout(timeout);
-            if (ack?.success) return resolve();
-            reject(new Error(ack?.error || 'Failed to join conversation'));
-          });
-        });
+        await waitForConnect(3000); // Further reduced timeout
 
-        // Load initial messages via socket with timeout
-        initial = await new Promise<Message[]>((resolve, reject) => {
-          const timeout = setTimeout(() => reject(new Error('Get messages timeout')), 8000);
-          s.emit('get-messages', { conversationId: String(conversationId), limit: 500 }, (ack: any) => {
-            clearTimeout(timeout);
-            if (ack?.success) return resolve(Array.isArray(ack.messages) ? ack.messages : []);
-            reject(new Error(ack?.error || 'Failed to load messages'));
+        let joinFailed = false;
+        let joinError: any = null;
+        try {
+          await attemptJoin(5000); // Further reduced timeout
+        } catch (joinErr) {
+          joinFailed = true;
+          joinError = joinErr;
+          connectionAttemptsRef.current++;
+          lastConnectionFailureRef.current = Date.now();
+        }
+
+        if (joinFailed) {
+          // Only show warning on first attempt
+          if (connectionAttemptsRef.current === 1) {
+            console.warn('Socket connection unavailable, using HTTP fallback');
+          }
+          initial = await loadMessagesViaHTTP();
+          
+          // No background retry for now to avoid noise
+        } else {
+          // Success - reset connection attempts
+          connectionAttemptsRef.current = 0;
+          // Load initial messages via socket with timeout
+          initial = await new Promise<Message[]>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Get messages timeout')), 4000); // Further reduced timeout
+            s.emit('get-messages', { conversationId: String(conversationId), limit: 500 }, (ack: any) => {
+              clearTimeout(timeout);
+              if (ack?.success) return resolve(Array.isArray(ack.messages) ? ack.messages : []);
+              reject(new Error(ack?.error || 'Failed to load messages'));
+            });
           });
-        });
-        socketSuccess = true;
+        }
       } catch (socketError: any) {
         console.log('Socket failed, falling back to HTTP:', socketError?.message);
         // Fallback to HTTP
+        socketInstanceRef.current = null;
         initial = await loadMessagesViaHTTP();
       }
 
@@ -306,16 +373,33 @@ export default function ChatThreadScreen() {
         >
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
-          {otherUserId || 'Chat'}
-        </Text>
+        <View style={styles.headerContent}>
+          {productData?.images && productData.images.length > 0 ? (
+            <Image 
+              source={{ uri: getImageUrl(productData.images[0], 40, 40) || undefined }} 
+              style={styles.productImage}
+            />
+          ) : (
+            <View style={[styles.productImagePlaceholder, { backgroundColor: `${colors.tint}20` }]}>
+              <IconSymbol name="bag.fill" size={16} color={colors.tint} />
+            </View>
+          )}
+          <View style={styles.headerTextContainer}>
+            <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
+              {productData?.title || 'Chat'}
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+              {otherUserInfo.fullName ? `Chat with ${otherUserInfo.fullName}` : otherUserId ? `Chat with User ${otherUserId.slice(0, 8)}...` : 'Loading...'}
+            </Text>
+          </View>
+        </View>
         <View style={styles.headerPlaceholder} />
       </View>
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 64 : 0}
       >
         <FlatList
           ref={(r) => {
@@ -324,7 +408,7 @@ export default function ChatThreadScreen() {
           }}
           data={messages}
           keyExtractor={(m) => m._id}
-          contentContainerStyle={[styles.listContent, { paddingBottom: 14 }]}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 20 }]}
           renderItem={({ item }) => {
             const mine = String(item.senderId) === uid;
             return (
@@ -389,7 +473,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { fontSize: 16, fontWeight: '800', flex: 1, textAlign: 'center' },
   headerPlaceholder: { width: 40 },
   listContent: { padding: 14, gap: 10 },
   bubbleRow: { flexDirection: 'row' },
@@ -426,5 +509,43 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 12,
+  },
+  productImage: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.1)',
+  },
+  productImagePlaceholder: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.1)',
+  },
+  headerTextContainer: {
+    flex: 1,
+    gap: 3,
+  },
+  headerTitle: { 
+    fontSize: 17, 
+    fontWeight: '700', 
+    flex: 1, 
+    textAlign: 'left',
+    lineHeight: 22,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 18,
   },
 });

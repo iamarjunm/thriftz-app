@@ -140,7 +140,7 @@ export default function MessagesScreen() {
         if (!u?.uid) return;
         const token = await u.getIdToken();
         const s = await getAuthedSocket(token);
-        if (!mounted) return;
+        if (!mounted || !s) return;
         socketRef.current = s;
 
         const onConversationUpdated = () => {
