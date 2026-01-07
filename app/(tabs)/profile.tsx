@@ -17,6 +17,10 @@ export default function ProfileScreen() {
   const [sanityPhone, setSanityPhone] = useState<string | null>(null);
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
 
+  // Real-time data fetching
+  const { purchases } = useUserPurchases(user?.uid);
+  const { listings } = useProductListings();
+
   useEffect(() => {
     let mounted = true;
     if (!user?.uid) {
@@ -104,8 +108,8 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[styles.statsContainer, { backgroundColor: colors.card }]}>
-        <StatCard icon="cart.fill" value="0" label="Purchases" />
-        <StatCard icon="tag.fill" value="0" label="Listings" />
+        <StatCard icon="cart.fill" value={String(purchases?.length || 0)} label="Purchases" />
+        <StatCard icon="tag.fill" value={String(listings?.length || 0)} label="Listings" />
         <StatCard icon="star.fill" value="0" label="Reviews" />
       </View>
 

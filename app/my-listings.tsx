@@ -77,18 +77,31 @@ export default function MyListingsScreen() {
     setRefreshing(false);
   }, [fetchListings]);
 
-  const toggleAvailability = useCallback(async (listing: Listing) => {
-    try {
-      const next = !listing.isAvailable;
-      await sanityClient
-        .patch(listing._id)
-        .set({ isAvailable: next, updatedAt: new Date().toISOString() })
-        .commit();
-      setItems((prev) => prev.map((it) => (it._id === listing._id ? { ...it, isAvailable: next } : it)));
-    } catch (e: any) {
-      Alert.alert('Failed', e?.message || 'Could not update listing');
-    }
+  const deleteListing = useCallback(async (listing: Listing) => {
+    Alert.alert(
+      'Delete Listing',
+      'Are you sure you want to delete this listing?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await sanityClient.delete(listing._id);
+              setItems(prev => prev.filter(item => item._id !== listing._id));
+            } catch (e: any) {
+              Alert.alert('Failed', e?.message || 'Could not delete listing');
+            }
+          },
+        },
+      ]
+    );
   }, []);
+
+  const navigateToMarket = useCallback((listing: Listing) => {
+    router.push(`/buy-lend?listing=${listing._id}`);
+  }, [router]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -131,33 +144,34 @@ export default function MyListingsScreen() {
               const suffix = isSell ? '' : `/${it.rentalRate?.duration || ''}`;
               return (
                 <View key={it._id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <View style={styles.rowBetween}>
-                    <View style={{ flex: 1, marginRight: 12 }}>
-                      <View style={styles.rowWithAvatar}>
-                        {profileImageUrl ? (
-                          <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
-                        ) : (
-                          <View style={[styles.avatarPlaceholder, { backgroundColor: colors.neutral }]}>
-                            <IconSymbol name="person.fill" size={14} color={colors.border} />
-                          </View>
-                        )}
-                        <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{it.title}</Text>
-                      </View>
-                      <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                        {isSell ? 'For Sale' : 'For Rent'} • ₹{Number(price || 0).toLocaleString('en-IN')}{suffix}
-                      </Text>
-                      <Text style={[styles.meta, { color: it.isAvailable ? colors.success : colors.danger }]}>
-                        {it.isAvailable ? 'Available' : 'Unavailable'}
-                      </Text>
+                  <TouchableOpacity 
+                    style={{ flex: 1, marginRight: 12 }}
+                    onPress={() => navigateToMarket(it)}
+                  >
+                    <View style={styles.rowWithAvatar}>
+                      {profileImageUrl ? (
+                        <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
+                      ) : (
+                        <View style={[styles.avatarPlaceholder, { backgroundColor: colors.neutral }]}>
+                          <IconSymbol name="person.fill" size={14} color={colors.border} />
+                        </View>
+                      )}
+                      <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{it.title}</Text>
                     </View>
+                    <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                      {isSell ? 'For Sale' : 'For Rent'} • ₹{Number(price || 0).toLocaleString('en-IN')}{suffix}
+                    </Text>
+                    <Text style={[styles.meta, { color: it.isAvailable ? colors.success : colors.danger }]}>
+                      {it.isAvailable ? 'Available' : 'Unavailable'}
+                    </Text>
+                  </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={[styles.pill, { backgroundColor: `${colors.tint}15`, borderColor: colors.border }]}
-                      onPress={() => toggleAvailability(it)}
-                    >
-                      <Text style={[styles.pillText, { color: colors.tint }]}>{it.isAvailable ? 'Mark Unavailable' : 'Mark Available'}</Text>
-                    </TouchableOpacity>
-                  </View>
+                  <TouchableOpacity
+                    style={[styles.deleteButton, { backgroundColor: colors.danger }]}
+                    onPress={() => deleteListing(it)}
+                  >
+                    <IconSymbol name="trash.fill" size={16} color="#FFFFFF" />
+                  </TouchableOpacity>
                 </View>
               );
             })
@@ -193,7 +207,6 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: '800' },
   emptyText: { fontSize: 13, textAlign: 'center' },
   card: { borderWidth: 1, borderRadius: 16, padding: 14 },
-  rowBetween: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   rowWithAvatar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   avatar: { width: 24, height: 24, borderRadius: 12 },
   avatarPlaceholder: {
@@ -203,13 +216,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 14, fontWeight: '800' },
-  meta: { fontSize: 12, marginTop: 4 },
-  pill: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+  title: { fontSize: 16, fontWeight: '600', flex: 1 },
+  meta: { fontSize: 13, marginBottom: 2 },
+  deleteButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  pillText: { fontSize: 12, fontWeight: '800' },
 });

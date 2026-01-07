@@ -5,7 +5,7 @@ import { type IconSymbolName } from '@/components/ui/icon-symbol';
 import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Tabs } from 'expo-router';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 
 export default function TabLayout() {
   const { colors } = useTheme();
@@ -31,80 +31,101 @@ export default function TabLayout() {
   };
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: colors.tint,
-        tabBarInactiveTintColor: colors.textSecondary,
-        headerShown: false,
-        tabBarButton: isLargeScreen ? undefined : HapticTab,
-        tabBarShowLabel: true,
-        tabBarLabelStyle: {
-          fontSize: isLargeScreen ? (width >= 1024 ? 14 : 13) : 10,
-          fontWeight: '600',
-          letterSpacing: 0.3,
-          marginTop: isLargeScreen ? (width >= 1024 ? 10 : 8) : 4,
-          marginBottom: Platform.select({
-            web: isLargeScreen ? (width >= 1024 ? 8 : 6) : 6,
-            ios: isLargeScreen ? 4 : 2,
-            default: isLargeScreen ? 6 : 6
-          }),
-          paddingLeft: isLargeScreen ? (width >= 1024 ? 8 : 6) : 0,
-        },
-        tabBarStyle: {
-          height: 80,
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-        },
-        tabBarItemStyle: {
-          flex: 1,
-          borderRadius: 18,
-          justifyContent: 'center',
-          alignItems: 'center',
-          paddingVertical: Platform.OS === 'web' ? 10 : 8,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: renderTabIcon('Home', 'house.fill'),
+    <View style={{ flex: 1, position: 'relative' }}>
+      {/* Purple ambient light effect for navbar */}
+      <View 
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 8,
+          right: 8,
+          height: 88,
+          borderWidth: 2,
+          borderColor: 'rgba(123, 97, 255, 0.3)',
+          borderRadius: 12,
+          pointerEvents: 'none',
+          shadowColor: '#7B61FF',
+          shadowOffset: { width: 0, height: 0 },
+          shadowOpacity: 0.2,
+          shadowRadius: 8,
+          elevation: 4,
         }}
       />
-      <Tabs.Screen
-        name="mini-stores"
-        options={{
-          title: 'Stores',
-          tabBarIcon: renderTabIcon('Stores', 'storefront.fill'),
+      <Tabs
+        screenOptions={{
+          tabBarActiveTintColor: colors.tint,
+          tabBarInactiveTintColor: colors.textSecondary,
+          headerShown: false,
+          tabBarButton: isLargeScreen ? undefined : HapticTab,
+          tabBarShowLabel: true,
+          tabBarLabelStyle: {
+            fontSize: isLargeScreen ? (width >= 1024 ? 14 : 13) : 10,
+            fontWeight: '600',
+            letterSpacing: 0.3,
+            marginTop: isLargeScreen ? (width >= 1024 ? 10 : 8) : 4,
+            marginBottom: Platform.select({
+              web: isLargeScreen ? (width >= 1024 ? 8 : 6) : 6,
+              ios: isLargeScreen ? 4 : 2,
+              default: isLargeScreen ? 6 : 6
+            }),
+            paddingLeft: isLargeScreen ? (width >= 1024 ? 8 : 6) : 0,
+          },
+          tabBarStyle: {
+            height: 80,
+            backgroundColor: colors.card,
+            borderTopColor: colors.border,
+            borderTopWidth: 1,
+          },
+          tabBarItemStyle: {
+            flex: 1,
+            borderRadius: 18,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingVertical: Platform.OS === 'web' ? 10 : 8,
+          },
         }}
-      />
-      <Tabs.Screen
-        name="buy-lend"
-        options={{
-          title: 'Market',
-          tabBarIcon: renderTabIcon('Market', 'bag.fill'),
-        }}
-      />
-      <Tabs.Screen
-        name="cart"
-        options={{
-          title: 'Cart',
-          tabBarIcon: renderTabIcon('Cart', 'cart.fill'),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="messages"
-        options={{
-          href: null, // This hides it from the tab bar
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Home',
+            tabBarIcon: renderTabIcon('Home', 'house.fill'),
+          }}
+        />
+        <Tabs.Screen
+          name="mini-stores"
+          options={{
+            title: 'Stores',
+            tabBarIcon: renderTabIcon('Stores', 'storefront.fill'),
+          }}
+        />
+        <Tabs.Screen
+          name="buy-lend"
+          options={{
+            title: 'Market',
+            tabBarIcon: renderTabIcon('Market', 'bag.fill'),
+          }}
+        />
+        <Tabs.Screen
+          name="cart"
+          options={{
+            title: 'Cart',
+            tabBarIcon: renderTabIcon('Cart', 'cart.fill'),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            href: null,
+          }}
+        />
+        <Tabs.Screen
+          name="messages"
+          options={{
+            href: null, // This hides it from the tab bar
+          }}
+        />
+      </Tabs>
+    </View>
   );
 }
