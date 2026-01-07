@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Notification {
   id: string;
@@ -65,6 +65,7 @@ const MOCK_NOTIFICATIONS: Notification[] = [
 export default function NotificationsScreen() {
   const router = useRouter();
   const { theme, colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
@@ -105,7 +106,10 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme === 'dark' ? colors.background : '#F9FAFB' }]} edges={['top']}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme === 'dark' ? colors.background : '#F9FAFB' }]}
+      edges={['left', 'right', 'bottom']}
+    >
       {/* Header */}
       <LinearGradient
         colors={theme === 'dark' 
@@ -114,7 +118,7 @@ export default function NotificationsScreen() {
         }
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={styles.header}
+        style={[styles.header, { paddingTop: insets.top + 10 }]}
       >
         <View style={styles.headerTop}>
           <TouchableOpacity 

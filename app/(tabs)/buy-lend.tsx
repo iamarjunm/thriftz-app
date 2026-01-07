@@ -124,9 +124,10 @@ export default function BuyLendScreen() {
   };
 
   const gridLayout = useMemo(() => {
-    const horizontalPadding = 10;
+    // Always show at least 3 cards per row on marketplace
+    const horizontalPadding = 8;
     const columnGap = 8;
-    const columns = width < 420 ? 2 : 3;
+    const columns = width < 900 ? 3 : 4;
 
     const availableWidth = width - horizontalPadding * 2;
     const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
@@ -207,7 +208,7 @@ export default function BuyLendScreen() {
   };
 
   const renderFeaturedCard = (product: ProductListing) => {
-    const imageUrl = (product.images && product.images.length > 0) ? getImageUrl(product.images[0], 600, 600) : null;
+    const imageUrl = (product.images && product.images.length > 0) ? getImageUrl(product.images[0], 400, 400) : null;
     const displayPrice = product.listingType === 'sell' ? product.price : product.rentalRate?.amount;
     const priceLabel = product.listingType === 'sell' ? '' : `/${product.rentalRate?.duration || 'day'}`;
     const inWishlist = isInWishlist(product._id);
@@ -223,7 +224,7 @@ export default function BuyLendScreen() {
             <Image source={{ uri: imageUrl }} style={styles.featureImage} resizeMode="cover" />
           ) : (
             <View style={[styles.imagePlaceholder, { backgroundColor: colors.neutral }]}>
-              <IconSymbol name="bag.fill" size={28} color={colors.border} />
+              <IconSymbol name="bag.fill" size={24} color={colors.border} />
             </View>
           )}
           {product.isBoosted && (
@@ -579,36 +580,36 @@ const styles = StyleSheet.create({
 
   featureRow: { paddingHorizontal: 12, paddingBottom: 6, gap: 8 },
   featureCard: {
-    width: 180,
+    width: 150,
     borderRadius: 12,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  featureImageWrap: { width: '100%', aspectRatio: 1.1, position: 'relative' },
+  featureImageWrap: { width: '100%', aspectRatio: 1, position: 'relative' },
   featureImage: { width: '100%', height: '100%' },
   featureBadge: {
     position: 'absolute',
     left: 8,
     top: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
     borderRadius: 999,
   },
-  featureBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+  featureBadgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
   featureHeart: {
     position: 'absolute',
     right: 8,
     top: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  featureInfo: { padding: 10, gap: 4 },
-  featureTitle: { fontSize: 12, fontWeight: '900', lineHeight: 16 },
-  featurePrice: { fontSize: 13, fontWeight: '900' },
+  featureInfo: { padding: 9, gap: 3 },
+  featureTitle: { fontSize: 11, fontWeight: '800', lineHeight: 15 },
+  featurePrice: { fontSize: 12, fontWeight: '900' },
 
   tabs: { flexDirection: 'row', marginHorizontal: 12, marginBottom: 12, borderRadius: 10, padding: 3, gap: 3 },
   tab: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
