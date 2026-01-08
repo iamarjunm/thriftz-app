@@ -5,83 +5,83 @@
 
 import { Platform } from 'react-native';
 
-// Purple-White Color Palette
-// Primary - Rich purple for primary elements
-const primary = '#410082'; // Dark purple as specified
-const primaryDark = '#37006B'; // Darker purple for hover states
-const primaryLight = '#5B0AA3'; // Lighter purple for accents
-const black = '#F8F9FF'; // Very light purple background instead of black
-const blackSecondary = '#F0F2FF'; // Light purple for cards
+// Black & White Color Palette
+// Primary - Black for primary elements
+const primary = '#000000'; // Black
+const primaryDark = '#1a1a1a'; // Dark gray for hover states
+const primaryLight = '#333333'; // Light gray for accents
+const black = '#000000'; // Black for backgrounds
+const blackSecondary = '#1a1a1a'; // Dark gray for cards
 
-// Secondary/Accent colors - Modern purples
-const accentGray = '#8B7FFF'; // Light purple for highlights
-const accentBlue = '#410082'; // Dark purple for call-to-actions
+// Secondary/Accent colors - Modern grays
+const accentGray = '#666666'; // Gray for highlights
+const accentBlue = '#000000'; // Black for call-to-actions
 
-// Neutrals / surfaces - Clean purple-white
+// Neutrals / surfaces - Clean black and white
 const white = '#FFFFFF';
-const offWhite = '#FAFAFF'; // Slightly purple-tinted white
-const lightGray = '#E8EAFF'; // Light purple for subtle backgrounds
-const mediumGray = '#9B78FF'; // Medium purple for secondary text
+const offWhite = '#FAFAFA'; // Slightly off-white for light backgrounds
+const lightGray = '#E5E5E5'; // Light gray for subtle backgrounds
+const mediumGray = '#999999'; // Medium gray for secondary text
 
-// Text - High contrast with purple theme
-const textPrimary = '#2D1B69'; // Dark purple text for light mode
-const textSecondary = '#6B51E8'; // Medium purple for secondary text
+// Text - High contrast for readability
+const textPrimary = '#000000'; // Black text for light mode
+const textSecondary = '#666666'; // Gray for secondary text
 const priceText = '#000000'; // Black for prices only
 
 // Status - Vibrant and modern
 const success = '#10B981'; // Green for success
 const alert = '#EF4444'; // Red for errors
-const highlight = '#410082'; // Dark purple for highlights
+const highlight = '#000000'; // Black for highlights
 const danger = '#DC2626'; // Darker red for destructive actions
-const borderLight = 'rgba(65, 0, 130, 0.15)'; // Dark purple border
-const borderDark = 'rgba(65, 0, 130, 0.25)'; // Dark purple border
+const borderLight = 'rgba(0, 0, 0, 0.1)'; // Black border
+const borderDark = 'rgba(0, 0, 0, 0.2)'; // Black border
 
 export const Colors = {
   light: {
-    text: textPrimary, // Dark purple text for light mode
-    textSecondary: textSecondary, // Medium purple for secondary text in light mode
+    text: textPrimary, // Black text for light mode
+    textSecondary: textSecondary, // Gray for secondary text in light mode
     priceText: priceText, // Black for prices only
-    background: offWhite, // Slightly purple-tinted white
+    background: offWhite, // Slightly off-white
     card: white, // Pure white for cards
-    neutral: lightGray, // Light purple for neutral elements
-    tint: primary, // Dark purple for primary actions
-    accent: primaryDark, // Darker purple for accents
-    accentWarm: accentGray, // Light purple for warm accents
-    accentCoral: accentBlue, // Dark purple for call-to-actions
-    icon: primary, // Dark purple for icons
+    neutral: lightGray, // Light gray for neutral elements
+    tint: primary, // Black for primary actions
+    accent: primaryDark, // Dark gray for accents
+    accentWarm: accentGray, // Gray for warm accents
+    accentCoral: accentBlue, // Black for call-to-actions
+    icon: primary, // Black for icons
     success,
     alert,
     highlight,
     danger,
     border: borderLight,
-    tabIconDefault: textSecondary, // Purple for default tab icons
-    tabIconSelected: primary, // Dark purple for selected tab icons
+    tabIconDefault: textSecondary, // Gray for default tab icons
+    tabIconSelected: primary, // Black for selected tab icons
     primary, // Make primary color available as a variable
-    primaryLight, // Lighter purple
-    primaryDark, // Darker purple
+    primaryLight, // Light gray
+    primaryDark, // Dark gray
   },
   dark: {
     text: '#FFFFFF', // White text for dark mode
-    textSecondary: '#B8A8FF', // Light purple for secondary text
+    textSecondary: '#CCCCCC', // Light gray for secondary text
     priceText: priceText, // Black for prices only
-    background: '#1A0F2', // Dark purple background
-    card: '#2D1B69', // Darker purple for cards
-    neutral: '#4A3C8C', // Medium purple for neutral elements
-    tint: primary, // Dark purple for primary actions
-    accent: primaryLight, // Lighter purple for accents
-    accentWarm: accentGray, // Light purple for warm accents
-    accentCoral: accentBlue, // Dark purple for call-to-actions
-    icon: primary, // Dark purple for icons
+    background: black, // Black background
+    card: blackSecondary, // Dark gray for cards
+    neutral: '#333333', // Medium gray for neutral elements
+    tint: '#FFFFFF', // White for primary actions
+    accent: '#CCCCCC', // Light gray for accents
+    accentWarm: accentGray, // Gray for warm accents
+    accentCoral: '#FFFFFF', // White for call-to-actions
+    icon: '#FFFFFF', // White for icons
     success: '#10B981',
     alert: '#EF4444',
-    highlight: '#5B0AA3',
+    highlight: '#FFFFFF',
     danger: '#DC2626',
     border: borderDark,
-    tabIconDefault: '#B8A8FF', // Light purple for default tab icons
-    tabIconSelected: primary, // Dark purple for selected tab icons
-    primary: primary, // Dark purple
-    primaryLight: primaryLight, // Lighter purple
-    primaryDark: primaryDark, // Darker purple
+    tabIconDefault: '#CCCCCC', // Light gray for default tab icons
+    tabIconSelected: '#FFFFFF', // White for selected tab icons
+    primary: '#FFFFFF', // White
+    primaryLight: '#E5E5E5', // Light gray
+    primaryDark: '#999999', // Medium gray
   },
 };
 

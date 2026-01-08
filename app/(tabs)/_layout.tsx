@@ -32,7 +32,7 @@ export default function TabLayout() {
 
   return (
     <View style={{ flex: 1, position: 'relative' }}>
-      {/* Purple ambient light effect for navbar */}
+      {/* Black ambient light effect for navbar */}
       <View 
         style={{
           position: 'absolute',
@@ -41,10 +41,10 @@ export default function TabLayout() {
           right: 8,
           height: 88,
           borderWidth: 2,
-          borderColor: 'rgba(65, 0, 130, 0.3)',
+          borderColor: 'rgba(0, 0, 0, 0.3)',
           borderRadius: 12,
           pointerEvents: 'none',
-          shadowColor: '#410082',
+          shadowColor: '#000000',
           shadowOffset: { width: 0, height: 0 },
           shadowOpacity: 0.2,
           shadowRadius: 8,
