@@ -1,8 +1,8 @@
-import { ScrollView, TouchableOpacity, Text, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { Category } from '@/hooks/useMiniStoreCategories';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface CategoryFilterProps {
   categories: Category[];
@@ -32,11 +32,11 @@ export function CategoryFilter({ categories, selectedCategory, onSelectCategory 
               <LinearGradient
                 colors={theme === 'dark' 
                   ? [colors.tint, colors.accent] 
-                  : ['#7B61FF', '#9C8BFF']
+                  : [colors.tint, colors.accent]
                 }
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={styles.categoryActive}
+                style={[styles.categoryActive, { shadowColor: colors.tint }]}
               >
                 <View style={[styles.iconContainer, { 
                   backgroundColor: theme === 'dark' 
@@ -56,7 +56,7 @@ export function CategoryFilter({ categories, selectedCategory, onSelectCategory 
                 borderColor: colors.border,
               }]}>
                 <View style={[styles.iconContainerInactive, { 
-                  backgroundColor: theme === 'dark' ? colors.neutral : '#F3F4F6' 
+                  backgroundColor: theme === 'dark' ? colors.neutral : colors.card
                 }]}>
                   <IconSymbol name={category.icon} size={20} color={colors.tint} />
                 </View>
@@ -97,7 +97,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 16,
     minWidth: 140,
-    shadowColor: '#7B61FF',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

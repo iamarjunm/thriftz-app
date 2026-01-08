@@ -42,9 +42,6 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
 
   return (
     <View style={styles.container}>
-      {/* Purple ambient light effect */}
-      <View style={styles.ambientLight} />
-      
       <View style={styles.topHeader}>
         <Pressable style={styles.profileChip} onPress={() => router.push('/profile')}>
           {profileImageUrl ? (
@@ -119,18 +116,6 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 10,
     paddingHorizontal: 16,
-  },
-  ambientLight: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderWidth: 1,
-    borderColor: 'rgba(123, 97, 255, 0.15)',
-    borderRadius: 12,
-    margin: 8,
-    pointerEvents: 'none',
   },
   topHeader: {
     flexDirection: 'row',

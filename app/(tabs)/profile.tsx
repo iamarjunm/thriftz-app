@@ -3,6 +3,8 @@ import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useProductListings } from '@/hooks/useProductListings';
+import { useUserPurchases } from '@/hooks/useUserPurchases';
 import { getUserProfile } from '@/lib/sanity';
 import { resetOnboarding } from '@/utils/onboardingUtils';
 import { Image } from 'expo-image';
@@ -19,7 +21,7 @@ export default function ProfileScreen() {
 
   // Real-time data fetching
   const { purchases } = useUserPurchases(user?.uid);
-  const { listings } = useProductListings();
+  const { products } = useProductListings();
 
   useEffect(() => {
     let mounted = true;
@@ -109,7 +111,7 @@ export default function ProfileScreen() {
 
       <View style={[styles.statsContainer, { backgroundColor: colors.card }]}>
         <StatCard icon="cart.fill" value={String(purchases?.length || 0)} label="Purchases" />
-        <StatCard icon="tag.fill" value={String(listings?.length || 0)} label="Listings" />
+        <StatCard icon="tag.fill" value={String(products?.length || 0)} label="Listings" />
         <StatCard icon="star.fill" value="0" label="Reviews" />
       </View>
 
