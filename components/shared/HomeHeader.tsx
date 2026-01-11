@@ -72,9 +72,9 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
           <TouchableOpacity 
             activeOpacity={0.7} 
             style={[styles.headerIconBtn, { backgroundColor: colors.card }]}
-            onPress={() => router.push('/notifications')}
+            onPress={() => router.push('/wishlist')}
           >
-            <IconSymbol name="bell.fill" size={20} color={colors.text} />
+            <IconSymbol name="heart" size={20} color={colors.text} />
           </TouchableOpacity>
         </View>
       </View>

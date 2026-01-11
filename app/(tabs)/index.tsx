@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 // Home Components
 import { MiniStoreCarousel } from '@/components/home/MiniStoreCarousel';
 import { PromoCarousel } from '@/components/home/PromoCarousel';
+import { WishlistPreview } from '@/components/home/WishlistPreview';
 import { HomeHeader } from '@/components/shared/HomeHeader';
 
 export default function HomeScreen() {
@@ -188,8 +189,19 @@ export default function HomeScreen() {
           onSeeAll={() => router.push('/mini-stores')}
         />
 
+        <WishlistPreview />
+
         <View style={{ height: 8 }} />
       </Animated.ScrollView>
+      
+      {/* Floating Action Button */}
+      <TouchableOpacity
+        style={[styles.fab, { backgroundColor: colors.tint }]}
+        onPress={() => router.push({ pathname: '/create-listing' } as any)}
+        activeOpacity={0.8}
+      >
+        <IconSymbol name="tag.fill" size={24} color="#FFFFFF" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -741,5 +753,20 @@ const styles = StyleSheet.create({
   },
   activeTabText: {
     color: '#FFFFFF',
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
   },
 });

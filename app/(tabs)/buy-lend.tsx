@@ -532,6 +532,15 @@ export default function BuyLendScreen() {
         }
         ListFooterComponent={<View style={styles.bottomSpacing} />}
       />
+      
+      {/* Floating Action Button */}
+      <TouchableOpacity
+        style={[styles.fab, { backgroundColor: colors.tint }]}
+        onPress={() => router.push({ pathname: '/create-listing' } as any)}
+        activeOpacity={0.8}
+      >
+        <IconSymbol name="tag.fill" size={24} color="#FFFFFF" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -738,7 +747,21 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 14, textAlign: 'center', marginBottom: 24 },
   retryButton: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
   retryButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-
+  fab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
   emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 32 },
   emptyIcon: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
   emptyTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8, textAlign: 'center' },

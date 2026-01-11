@@ -18,7 +18,7 @@ const MAPPING = {
   'chevron.up': 'expand-less',
   'chevron.down': 'expand-more',
   'storefront.fill': 'storefront',
-  'tag.fill': 'local-offer',
+  'tag.fill': 'add',
   'message.fill': 'message',
   'person.fill': 'person',
   'cart.fill': 'shopping-cart',
