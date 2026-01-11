@@ -71,3 +71,4 @@ const styles = StyleSheet.create({
     marginBottom: 12, // Reduced from 18 to 12 for more compact vertical spacing
   },
 });
+//made a few more changes, gotta fix the aspect ratio and sizes nextr
