@@ -72,3 +72,4 @@ const styles = StyleSheet.create({
   },
 });
 //made a few more changes, gotta fix the aspect ratio and sizes nextr
+//what else
