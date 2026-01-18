@@ -117,36 +117,40 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[styles.menuSection, { backgroundColor: colors.background }]}>
-        <ThemedText type="subtitle" style={[styles.sectionTitle, { color: colors.text }]}>Account</ThemedText>
+        <ThemedText type="subtitle" style={[styles.sectionTitle, { color: themeMode === 'dark' ? '#FFFFFF' : colors.text }]}>Account</ThemedText>
         
         <MenuItem 
           icon="person.fill"
           title="Edit Profile"
           subtitle="Update your personal information"
           onPress={() => router.push('/edit-profile')}
+          themeMode={themeMode}
         />
         <MenuItem 
           icon="bag.fill"
           title="My Orders"
           subtitle="View your purchase history"
           onPress={() => router.push('/my-orders')}
+          themeMode={themeMode}
         />
         <MenuItem 
           icon="list.bullet"
           title="My Listings"
           subtitle="Manage your active listings"
           onPress={() => router.push('/my-listings')}
+          themeMode={themeMode}
         />
         <MenuItem 
           icon="heart.fill"
           title="Favorites"
           subtitle="Items you've saved"
           onPress={() => router.push('/wishlist')}
+          themeMode={themeMode}
         />
       </View>
 
       <View style={[styles.menuSection, { backgroundColor: colors.background }]}>
-        <ThemedText type="subtitle" style={[styles.sectionTitle, { color: colors.text }]}>Appearance</ThemedText>
+        <ThemedText type="subtitle" style={[styles.sectionTitle, { color: themeMode === 'dark' ? '#FFFFFF' : colors.text }]}>Appearance</ThemedText>
         
         {/* Theme Mode Selector */}
         <View style={[styles.themeSelector, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -162,11 +166,11 @@ export default function ProfileScreen() {
               <IconSymbol 
                 size={20} 
                 name="sun.max.fill" 
-                color={themeMode === 'light' ? '#FFFFFF' : colors.textSecondary} 
+                color={themeMode === 'light' ? '#000000' : colors.textSecondary} 
               />
               <ThemedText style={[
                 styles.themeModeText,
-                { color: themeMode === 'light' ? '#FFFFFF' : colors.textSecondary }
+                { color: themeMode === 'light' ? '#000000' : colors.textSecondary }
               ]}>
                 Light
               </ThemedText>
@@ -183,11 +187,11 @@ export default function ProfileScreen() {
               <IconSymbol 
                 size={20} 
                 name="moon.fill" 
-                color={themeMode === 'dark' ? '#FFFFFF' : colors.textSecondary} 
+                color={themeMode === 'dark' ? '#000000' : colors.textSecondary} 
               />
               <ThemedText style={[
                 styles.themeModeText,
-                { color: themeMode === 'dark' ? '#FFFFFF' : colors.textSecondary }
+                { color: themeMode === 'dark' ? '#000000' : colors.textSecondary }
               ]}>
                 Dark
               </ThemedText>
@@ -204,11 +208,11 @@ export default function ProfileScreen() {
               <IconSymbol 
                 size={20} 
                 name="sparkles" 
-                color={themeMode === 'auto' ? '#FFFFFF' : colors.textSecondary} 
+                color={themeMode === 'auto' ? '#000000' : colors.textSecondary} 
               />
               <ThemedText style={[
                 styles.themeModeText,
-                { color: themeMode === 'auto' ? '#FFFFFF' : colors.textSecondary }
+                { color: themeMode === 'auto' ? '#000000' : colors.textSecondary }
               ]}>
                 Auto
               </ThemedText>
@@ -223,16 +227,6 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[styles.menuSection, { backgroundColor: colors.background }]}>
-        <ThemedText type="subtitle" style={[styles.sectionTitle, { color: colors.text }]}>Settings</ThemedText>
-        
-        <MenuItem 
-          icon="person.fill"
-          title="Edit Profile"
-          subtitle="Update your profile information"
-        />
-      </View>
-
-      <View style={[styles.menuSection, { backgroundColor: colors.background }]}>
         <ThemedText type="subtitle" style={[styles.sectionTitle, { color: colors.text }]}>Support</ThemedText>
         
         <MenuItem 
@@ -240,12 +234,14 @@ export default function ProfileScreen() {
           title="Help & Support"
           subtitle="Contact us for help"
           onPress={() => router.push('/support' as any)}
+          themeMode={themeMode}
         />
         <MenuItem 
           icon="info.circle.fill"
           title="About Thriftz"
           subtitle="Learn more about our platform"
           onPress={() => router.push('/about-thriftz' as any)}
+          themeMode={themeMode}
         />
       </View>
 
@@ -257,6 +253,7 @@ export default function ProfileScreen() {
           title="Terms of Service"
           subtitle="Read our terms and conditions"
           onPress={() => router.push('/terms')}
+          themeMode={themeMode}
         />
         <MenuItem 
           icon="shield.fill"
@@ -311,12 +308,14 @@ function MenuItem({
   icon, 
   title, 
   subtitle,
-  onPress 
+  onPress,
+  themeMode 
 }: { 
   icon: IconSymbolName; 
   title: string; 
   subtitle: string;
   onPress?: () => void;
+  themeMode?: string;
 }) {
   const { colors } = useTheme();
   
@@ -326,7 +325,7 @@ function MenuItem({
       onPress={onPress}
     >
       <View style={[styles.menuIconContainer, { backgroundColor: `${colors.tint}20` }]}>
-        <IconSymbol size={24} name={icon} color={colors.tint} />
+        <IconSymbol size={24} name={icon} color={themeMode === 'dark' ? '#000000' : colors.tint} />
       </View>
       <View style={styles.menuContent}>
         <ThemedText type="defaultSemiBold" style={{ color: colors.text }}>{title}</ThemedText>
