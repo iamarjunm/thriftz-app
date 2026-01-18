@@ -163,7 +163,7 @@ export default function BuyLendScreen() {
             <Image source={{ uri: imageUrl }} style={styles.productImage} resizeMode="cover" />
           ) : (
             <View style={[styles.imagePlaceholder, { backgroundColor: colors.neutral }]}>
-              <IconSymbol name="bag.fill" size={32} color={colors.border} />
+              <IconSymbol name="bag.fill" size={32} color={colors.icon} />
             </View>
           )}
           {product.isBoosted && (
@@ -224,7 +224,7 @@ export default function BuyLendScreen() {
             <Image source={{ uri: imageUrl }} style={styles.featureImage} resizeMode="cover" />
           ) : (
             <View style={[styles.imagePlaceholder, { backgroundColor: colors.neutral }]}>
-              <IconSymbol name="bag.fill" size={24} color={colors.border} />
+              <IconSymbol name="bag.fill" size={24} color={colors.icon} />
             </View>
           )}
           {product.isBoosted && (
@@ -273,7 +273,7 @@ export default function BuyLendScreen() {
             <Image source={{ uri: imageUrl }} style={styles.listImage} resizeMode="cover" />
           ) : (
             <View style={styles.listImagePlaceholder}>
-              <IconSymbol name="bag.fill" size={22} color={colors.border} />
+              <IconSymbol name="bag.fill" size={22} color={colors.icon} />
             </View>
           )}
           <View style={[styles.listTypeBadge, { backgroundColor: product.listingType === 'sell' ? colors.tint : '#3B82F6' }]}>
@@ -441,7 +441,7 @@ export default function BuyLendScreen() {
                     onPress={() => setSelectedCategory(cat.value)}
                     activeOpacity={0.7}
                   >
-                    <IconSymbol name={cat.icon as any} size={16} color={selectedCategory === cat.value ? '#FFFFFF' : colors.text} />
+                    <IconSymbol name={cat.icon as any} size={16} color={selectedCategory === cat.value ? '#FFFFFF' : colors.icon} />
                     <ThemedText style={[styles.categoryChipText, { color: selectedCategory === cat.value ? '#FFFFFF' : colors.text }]}>
                       {cat.label}
                     </ThemedText>
@@ -519,7 +519,7 @@ export default function BuyLendScreen() {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
-              <IconSymbol name="bag.fill" size={48} color={colors.border} />
+              <IconSymbol name="bag.fill" size={48} color={colors.icon} />
             </View>
             <ThemedText style={[styles.emptyTitle, { color: colors.text }]}>No products found</ThemedText>
             <ThemedText style={[styles.emptyText, { color: colors.textSecondary }]}>Try adjusting your filters or check back later</ThemedText>

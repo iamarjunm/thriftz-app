@@ -278,7 +278,7 @@ export default function CheckoutScreen() {
           style={[styles.backButton, { backgroundColor: colors.background }]}
           onPress={() => router.back()}
         >
-          <IconSymbol name="chevron.left" size={24} color={colors.text} />
+          <IconSymbol name="chevron.left" size={24} color={colors.icon} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Checkout</Text>
         <View style={styles.headerPlaceholder} />
@@ -294,7 +294,7 @@ export default function CheckoutScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.rowBetween}>
               <View style={styles.row}>
-                <IconSymbol name="location.fill" size={22} color={colors.tint} />
+                <IconSymbol name="location.fill" size={22} color={colors.icon} />
                 <View>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>
                     {address?.customerName ? address.customerName : 'No address saved'}
@@ -325,7 +325,7 @@ export default function CheckoutScreen() {
               onPress={() => setPaymentMethod('cod')}
             >
               <View style={styles.row}>
-                <IconSymbol name="arrow.left.arrow.right" size={22} color={colors.tint} />
+                <IconSymbol name="arrow.left.arrow.right" size={22} color={colors.icon} />
                 <View>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>Cash on Delivery</Text>
                   <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>Pay when you receive your order</Text>
@@ -339,7 +339,7 @@ export default function CheckoutScreen() {
               onPress={() => setPaymentMethod('razorpay')}
             >
               <View style={styles.row}>
-                <IconSymbol name="creditcard.fill" size={22} color={colors.tint} />
+                <IconSymbol name="creditcard.fill" size={22} color={colors.icon} />
                 <View>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>Razorpay</Text>
                   <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>UPI / Card / Netbanking</Text>

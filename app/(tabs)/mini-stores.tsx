@@ -142,7 +142,7 @@ export default function MiniStoresScreen() {
         {!loading && !error && sortedProducts.length === 0 && (
           <View style={styles.emptyContainer}>
             <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}>
-              <IconSymbol name="bag.fill" size={48} color={colors.border} />
+              <IconSymbol name="bag.fill" size={48} color={colors.icon} />
             </View>
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
               No products found
