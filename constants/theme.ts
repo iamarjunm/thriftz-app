@@ -62,22 +62,22 @@ export const Colors = {
   },
   dark: {
     text: '#FFFFFF', // White text for dark mode
-    textSecondary: '#CCCCCC', // Light gray for secondary text
-    priceText: priceText, // Black for prices only
-    background: black, // Black background
-    card: blackSecondary, // Dark gray for cards
-    neutral: '#333333', // Medium gray for neutral elements
+    textSecondary: '#B0B0B0', // Light gray for secondary text
+    priceText: '#FFFFFF', // White for prices in dark mode
+    background: '#000000', // Pure black background
+    card: '#1A1A1A', // Dark gray for cards
+    neutral: '#2A2A2A', // Medium gray for neutral elements
     tint: '#FFFFFF', // White for primary actions
-    accent: '#CCCCCC', // Light gray for accents
-    accentWarm: accentGray, // Gray for warm accents
+    accent: '#B0B0B0', // Light gray for accents
+    accentWarm: '#666666', // Gray for warm accents
     accentCoral: '#FFFFFF', // White for call-to-actions
-    icon: '#FFFFFF', // White for icons
+    icon: '#000000', // Black icons for contrast
     success: '#10B981',
     alert: '#EF4444',
     highlight: '#FFFFFF',
     danger: '#DC2626',
-    border: borderDark,
-    tabIconDefault: '#CCCCCC', // Light gray for default tab icons
+    border: 'rgba(255, 255, 255, 0.1)', // Light border for dark mode
+    tabIconDefault: '#666666', // Gray for default tab icons
     tabIconSelected: '#FFFFFF', // White for selected tab icons
     primary: '#FFFFFF', // White
     primaryLight: '#E5E5E5', // Light gray

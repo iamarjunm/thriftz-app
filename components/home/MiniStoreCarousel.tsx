@@ -92,7 +92,7 @@ export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
                   )}
                 </View>
                 <ThemedText style={[styles.price, { color: colors.tint }]}>₹{price}</ThemedText>
-                <ThemedText style={styles.name} numberOfLines={2}>{item.title}</ThemedText>
+                <ThemedText style={[styles.name, { color: colors.text }]} numberOfLines={2}>{item.title}</ThemedText>
               </Pressable>
             );
           })}

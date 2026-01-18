@@ -131,9 +131,9 @@ export default function HomeScreen() {
             style={[styles.ctaButton, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => router.push({ pathname: '/create-listing' } as any)}
           >
-            <View style={[styles.ctaIcon, { backgroundColor: '#F3F4F6' }]}
-              >
-              <IconSymbol name="tag.fill" size={18} color={colors.text} />
+            <View style={[styles.ctaIcon, { backgroundColor: colors.neutral }]}
+                  >
+              <IconSymbol name="tag.fill" size={18} color={colors.icon} />
             </View>
             <ThemedText style={[styles.ctaText, { color: colors.text }]}>Create new listing</ThemedText>
           </Pressable>
@@ -142,9 +142,9 @@ export default function HomeScreen() {
             style={[styles.ctaButton, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => router.push({ pathname: '/start-mini-store' } as any)}
           >
-            <View style={[styles.ctaIcon, { backgroundColor: '#F3F4F6' }]}
-              >
-              <IconSymbol name="storefront.fill" size={18} color={colors.text} />
+            <View style={[styles.ctaIcon, { backgroundColor: colors.neutral }]}
+                  >
+              <IconSymbol name="storefront.fill" size={18} color={colors.icon} />
             </View>
             <ThemedText style={[styles.ctaText, { color: colors.text }]}>Start your own mini store</ThemedText>
           </Pressable>
@@ -170,9 +170,9 @@ export default function HomeScreen() {
             >
               <View style={[styles.categoryIcon, { backgroundColor: c.bg }]}
                   >
-                    <IconSymbol name={c.icon as any} size={22} color={colors.text} />
+                    <IconSymbol name={c.icon as any} size={22} color={colors.icon} />
               </View>
-              <ThemedText style={styles.categoryLabel}>{c.label}</ThemedText>
+              <ThemedText style={[styles.categoryLabel, { color: colors.text }]}>{c.label}</ThemedText>
             </Pressable>
           ))}
         </ScrollView>
@@ -209,7 +209,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F6F7F9',
+    // backgroundColor set dynamically via SafeAreaView
   },
   ctaRow: {
     flexDirection: 'row',

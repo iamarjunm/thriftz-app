@@ -32,7 +32,7 @@ export default function SupportScreen() {
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.section, { backgroundColor: colors.card }]}>
           <View style={styles.sectionHeader}>
-            <IconSymbol name="message.fill" size={24} color={colors.tint} />
+            <IconSymbol name="message.fill" size={24} color={colors.icon} />
             <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Contact Us</ThemedText>
           </View>
           
@@ -69,7 +69,7 @@ export default function SupportScreen() {
 
         <View style={[styles.section, { backgroundColor: colors.card }]}>
           <View style={styles.sectionHeader}>
-            <IconSymbol name="clock" size={24} color={colors.tint} />
+            <IconSymbol name="clock" size={24} color={colors.icon} />
             <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Support Hours</ThemedText>
           </View>
           
@@ -77,7 +77,7 @@ export default function SupportScreen() {
             We're here to help you 24/7
           </ThemedText>
           
-          <View style={styles.infoBox}>
+          <View style={[styles.infoBox, { backgroundColor: colors.background }]}>
             <ThemedText style={[styles.infoText, { color: colors.text }]}>
               Monday - Friday: 9:00 AM - 6:00 PM
             </ThemedText>
@@ -89,7 +89,7 @@ export default function SupportScreen() {
 
         <View style={[styles.section, { backgroundColor: colors.card }]}>
           <View style={styles.sectionHeader}>
-            <IconSymbol name="questionmark.circle.fill" size={24} color={colors.tint} />
+            <IconSymbol name="questionmark.circle.fill" size={24} color={colors.icon} />
             <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Frequently Asked Questions</ThemedText>
           </View>
           
@@ -186,7 +186,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   infoBox: {
-    backgroundColor: '#F5F5F5',
     padding: 16,
     borderRadius: 12,
   },
