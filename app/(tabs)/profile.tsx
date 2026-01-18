@@ -21,7 +21,8 @@ export default function ProfileScreen() {
 
   // Real-time data fetching
   const { purchases } = useUserPurchases(user?.uid);
-  const { products } = useProductListings();
+  const { products: allProducts } = useProductListings();
+  const products = allProducts.filter((product: any) => product.seller?.uid === user?.uid);
 
   useEffect(() => {
     let mounted = true;
@@ -225,24 +226,9 @@ export default function ProfileScreen() {
         <ThemedText type="subtitle" style={[styles.sectionTitle, { color: colors.text }]}>Settings</ThemedText>
         
         <MenuItem 
-          icon="bell.fill"
-          title="Notifications"
-          subtitle="Manage notification preferences"
-        />
-        <MenuItem 
-          icon="creditcard.fill"
-          title="Payment Methods"
-          subtitle="Manage saved payment options"
-        />
-        <MenuItem 
-          icon="location.fill"
-          title="Addresses"
-          subtitle="Manage delivery addresses"
-        />
-        <MenuItem 
-          icon="shield.fill"
-          title="Privacy & Security"
-          subtitle="Control your data and privacy"
+          icon="person.fill"
+          title="Edit Profile"
+          subtitle="Update your profile information"
         />
       </View>
 
@@ -251,13 +237,9 @@ export default function ProfileScreen() {
         
         <MenuItem 
           icon="questionmark.circle.fill"
-          title="Help Center"
-          subtitle="Get help with your account"
-        />
-        <MenuItem 
-          icon="exclamationmark.bubble.fill"
-          title="Report an Issue"
-          subtitle="Let us know about any problems"
+          title="Help & Support"
+          subtitle="Contact us for help"
+          onPress={() => router.push('/support' as any)}
         />
         <MenuItem 
           icon="info.circle.fill"

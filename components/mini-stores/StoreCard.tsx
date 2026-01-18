@@ -1,7 +1,8 @@
+import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 export interface StoreCardProps {
   id: string;
@@ -66,25 +67,25 @@ export function StoreCard({
       {/* Store Info */}
       <View style={styles.storeInfo}>
         <View style={styles.storeTextContainer}>
-          <Text style={[styles.storeName, { color: colors.text }]} numberOfLines={1}>{name}</Text>
-          <Text style={[styles.storeCategory, { color: colors.textSecondary }]}>{category}</Text>
+          <ThemedText style={[styles.storeName, { color: colors.text }]} numberOfLines={1}>{name}</ThemedText>
+          <ThemedText style={[styles.storeCategory, { color: colors.textSecondary }]}>{category}</ThemedText>
         </View>
         <View style={[styles.ratingContainer, { 
           backgroundColor: theme === 'dark' ? colors.neutral : '#F3F4F6' 
         }]}>
           <IconSymbol name="star.fill" size={14} color="#F59E0B" />
-          <Text style={[styles.ratingText, { color: colors.text }]}>{rating}</Text>
+          <ThemedText style={[styles.ratingText, { color: colors.text }]}>{rating}</ThemedText>
         </View>
       </View>
       
       <View style={[styles.storeFooter, { borderTopColor: colors.border }]}>
-        <Text style={[styles.productsCount, { color: colors.textSecondary }]}>{productsCount} products</Text>
+        <ThemedText style={[styles.productsCount, { color: colors.textSecondary }]}>{productsCount} products</ThemedText>
         <View style={[styles.visitButton, { 
           backgroundColor: theme === 'dark' 
             ? 'rgba(167, 139, 250, 0.2)' 
             : '#F5F3FF' 
         }]}>
-          <Text style={[styles.visitText, { color: colors.tint }]}>Visit</Text>
+          <ThemedText style={[styles.visitText, { color: colors.tint }]}>Visit</ThemedText>
           <IconSymbol name="chevron.right" size={12} color={colors.tint} />
         </View>
       </View>

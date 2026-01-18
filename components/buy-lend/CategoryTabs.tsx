@@ -1,7 +1,7 @@
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 type TabType = 'all' | 'buy' | 'lend';
 
@@ -32,11 +32,11 @@ export function CategoryTabs({ activeTab, onTabChange }: CategoryTabsProps) {
           <IconSymbol 
             size={20} 
             name="storefront.fill" 
-            color={activeTab === 'all' ? '#FFFFFF' : colors.tint} 
+            color={activeTab === 'all' ? '#FFFFFF' : '#000000'} 
           />
           <ThemedText style={[
             styles.tabText,
-            { color: activeTab === 'all' ? '#FFFFFF' : colors.tint }
+            { color: activeTab === 'all' ? '#FFFFFF' : '#000000' }
           ]}>
             All Items
           </ThemedText>
@@ -54,11 +54,11 @@ export function CategoryTabs({ activeTab, onTabChange }: CategoryTabsProps) {
           <IconSymbol 
             size={20} 
             name="bag.fill" 
-            color={activeTab === 'buy' ? '#FFFFFF' : colors.tint} 
+            color={activeTab === 'buy' ? '#FFFFFF' : '#000000'} 
           />
           <ThemedText style={[
             styles.tabText,
-            { color: activeTab === 'buy' ? '#FFFFFF' : colors.tint }
+            { color: activeTab === 'buy' ? '#FFFFFF' : '#000000' }
           ]}>
             Buy & Sell
           </ThemedText>
@@ -76,11 +76,11 @@ export function CategoryTabs({ activeTab, onTabChange }: CategoryTabsProps) {
           <IconSymbol 
             size={20} 
             name="arrow.left.arrow.right" 
-            color={activeTab === 'lend' ? '#FFFFFF' : colors.tint} 
+            color={activeTab === 'lend' ? '#FFFFFF' : '#000000'} 
           />
           <ThemedText style={[
             styles.tabText,
-            { color: activeTab === 'lend' ? '#FFFFFF' : colors.tint }
+            { color: activeTab === 'lend' ? '#FFFFFF' : '#000000' }
           ]}>
             Lend & Borrow
           </ThemedText>

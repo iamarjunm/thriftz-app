@@ -4,7 +4,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import 'react-native-reanimated';
 
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
@@ -13,6 +13,7 @@ import { CartProvider } from '@/contexts/CartContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
+import LoadingScreen from './loading';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -70,13 +71,9 @@ function RootLayoutNav() {
     TextAny.defaultProps.style = [{ color: colors.text }, ...(Array.isArray(existingStyle) ? existingStyle : existingStyle ? [existingStyle] : [])];
   }, [colors.text]);
 
-  // Show loading indicator while checking auth and onboarding status
+  // Show loading screen while checking auth and onboarding status
   if (loading || !isReady) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" color={colors.tint} />
-      </View>
-    );
+    return <LoadingScreen />;
   }
 
   // Show onboarding if needed

@@ -1,4 +1,5 @@
 import { CartSummary } from '@/components/cart/CartSummary';
+import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -396,7 +397,7 @@ export default function CheckoutScreen() {
           }}
           disabled={!hasItems || placing}
         >
-          <Text style={styles.placeOrderText}>{placing ? 'Processing...' : 'Place Order'}</Text>
+          <ThemedText style={styles.placeOrderText}>{placing ? 'Processing...' : 'Place Order'}</ThemedText>
           <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>

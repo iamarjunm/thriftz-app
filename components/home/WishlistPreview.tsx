@@ -1,9 +1,10 @@
+import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { useProductListings } from '@/hooks/useProductListings';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 export function WishlistPreview() {
   const { colors } = useTheme();
@@ -22,12 +23,12 @@ export function WishlistPreview() {
     return (
       <View style={styles.emptyContainer}>
         <IconSymbol name="heart" size={32} color={colors.textSecondary} />
-        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+        <ThemedText style={[styles.emptyText, { color: colors.textSecondary }]}>
           Your wishlist is empty
-        </Text>
-        <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
+        </ThemedText>
+        <ThemedText style={[styles.emptySubtext, { color: colors.textSecondary }]}>
           Add products you love to see them here
-        </Text>
+        </ThemedText>
       </View>
     );
   }
@@ -35,9 +36,9 @@ export function WishlistPreview() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Wishlist</Text>
+        <ThemedText style={[styles.title, { color: colors.text }]}>Wishlist</ThemedText>
         <TouchableOpacity onPress={() => router.push('/wishlist')}>
-          <Text style={[styles.seeAll, { color: colors.tint }]}>See all</Text>
+          <ThemedText style={[styles.seeAll, { color: colors.tint }]}>See all</ThemedText>
         </TouchableOpacity>
       </View>
       
@@ -50,20 +51,20 @@ export function WishlistPreview() {
           >
             {item.images && item.images.length > 0 ? (
               <View style={styles.imageContainer}>
-                <Text style={styles.placeholderText}>📷</Text>
+                <ThemedText style={styles.placeholderText}>📷</ThemedText>
               </View>
             ) : (
               <View style={styles.imageContainer}>
-                <Text style={styles.placeholderText}>📷</Text>
+                <ThemedText style={styles.placeholderText}>📷</ThemedText>
               </View>
             )}
             <View style={styles.itemInfo}>
-              <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={2}>
+              <ThemedText style={[styles.itemTitle, { color: colors.text }]} numberOfLines={2}>
                 {item.title}
-              </Text>
-              <Text style={[styles.itemPrice, { color: colors.tint }]}>
+              </ThemedText>
+              <ThemedText style={[styles.itemPrice, { color: colors.tint }]}>
                 ${item.price || 'Price on request'}
-              </Text>
+              </ThemedText>
             </View>
           </TouchableOpacity>
         ))}

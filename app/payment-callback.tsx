@@ -6,7 +6,7 @@ import { sanityClient } from '@/lib/sanity';
 import Constants from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type ShippingAddress = {
@@ -222,8 +222,8 @@ export default function PaymentCallbackScreen() {
             <IconSymbol name={status === 'success' ? 'checkmark.circle' : 'exclamationmark.bubble.fill'} size={40} color="#FFFFFF" />
           </View>
         )}
-        <Text style={[styles.title, { color: colors.text }]}>Payment</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{message}</Text>
+        <ThemedText style={[styles.title, { color: colors.text }]}>Payment</ThemedText>
+        <ThemedText style={[styles.subtitle, { color: colors.textSecondary }]}>{message}</ThemedText>
 
         {status === 'failed' ? (
           <TouchableOpacity
@@ -233,7 +233,7 @@ export default function PaymentCallbackScreen() {
               router.replace('/checkout');
             }}
           >
-            <Text style={styles.buttonText}>Back to Checkout</Text>
+            <ThemedText style={styles.buttonText}>Back to Checkout</ThemedText>
           </TouchableOpacity>
         ) : null}
       </View>

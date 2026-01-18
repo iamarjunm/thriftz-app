@@ -39,7 +39,7 @@ export default function AboutThriftzScreen() {
       {
         name: 'S Kaushik Rao',
         role: 'Co-Founder & Product Designer',
-        bio: 'UI/UX enthusiast who believes good design should be felt, not seen. Makes everything pretty and functional.',
+        bio: 'UI/UX enthusiast and app developer who believes good design should be felt, not seen. Makes everything functional.',
         github: 'https://github.com/SKaushikRao',
         linkedin: 'https://www.linkedin.com/in/s-kaushik-rao-33336a289/',
         avatar: 'KR',
