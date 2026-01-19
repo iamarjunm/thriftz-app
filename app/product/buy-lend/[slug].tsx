@@ -121,10 +121,14 @@ export default function BuyLendProductScreen() {
         throw new Error(json?.error || 'Failed to start chat');
       }
 
-      router.push({
-        pathname: '/chat/[conversationId]',
-        params: { conversationId: String(json.conversationId) },
-      } as any);
+      // Navigate to messages screen first (which will reload), then to the chat
+      router.push('/(tabs)/messages');
+      setTimeout(() => {
+        router.push({
+          pathname: '/chat/[conversationId]',
+          params: { conversationId: String(json.conversationId) },
+        } as any);
+      }, 500);
     } catch (e: any) {
       Alert.alert('Chat', e?.message || 'Could not start chat');
     } finally {
@@ -283,11 +287,16 @@ export default function BuyLendProductScreen() {
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Product Age</Text>
             <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
-              {product.productAge.years ? `${product.productAge.years} year${product.productAge.years > 1 ? 's' : ''}` : ''}
-              {product.productAge.years && product.productAge.months ? ' and ' : ''}
-              {product.productAge.months
-                ? `${product.productAge.months > 1 ? `${product.productAge.months} months` : `${product.productAge.months} month`}`
-                : ''}
+              {(() => {
+                const parts = [];
+                if (product.productAge.years) {
+                  parts.push(`${product.productAge.years} year${product.productAge.years > 1 ? 's' : ''}`);
+                }
+                if (product.productAge.months) {
+                  parts.push(`${product.productAge.months} month${product.productAge.months > 1 ? 's' : ''}`);
+                }
+                return parts.join(' and ');
+              })()}
             </Text>
           </View>
         )}

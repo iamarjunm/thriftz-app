@@ -2,7 +2,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useProductBySlug } from '@/hooks/useProductListings';
 import { auth } from '@/lib/firebase';
-import { getImageUrl } from '@/lib/sanity';
+import { getImageUrl, getUserProfile, sanityClient } from '@/lib/sanity';
 import { getAuthedSocket } from '@/lib/socket';
 import { useFocusEffect } from '@react-navigation/native';
 import Constants from 'expo-constants';
@@ -60,6 +60,8 @@ export default function ChatThreadScreen() {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
+  const [otherProfile, setOtherProfile] = useState<{ fullName?: string; profileImage?: string }>({});
+  const [productMeta, setProductMeta] = useState<{ title?: string; imageUrl?: string }>({});
 
   const listRef = useRef<FlatList<Message> | null>(null);
   const lastMsgIdRef = useRef<string | null>(null);
@@ -84,6 +86,53 @@ export default function ChatThreadScreen() {
 
   // Fetch product data if productId exists
   const { product: productData } = useProductBySlug(conversation?.productId || '');
+
+  // Load other user's profile (name + avatar)
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      if (!otherUserId) return;
+      try {
+        const profile = await getUserProfile(otherUserId);
+        if (!cancelled && profile) {
+          setOtherProfile({ fullName: profile.fullName, profileImage: profile.profileImageUrl });
+        }
+      } catch (err) {
+        console.log('Profile fetch failed', err);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [otherUserId]);
+
+  // Load product meta (title + first image) when we have an id/slug
+  useEffect(() => {
+    let cancelled = false;
+    const loadProduct = async () => {
+      const idOrSlug = conversation?.productId;
+      if (!idOrSlug) return;
+      try {
+        const data = await sanityClient.fetch(
+          `*[_type == "productListing" && (_id == $idOrSlug || slug.current == $idOrSlug)][0]{
+            title,
+            "imageUrl": images[0].asset->url
+          }`,
+          { idOrSlug }
+        );
+        if (!cancelled && data) {
+          setProductMeta({ title: data.title, imageUrl: data.imageUrl });
+        }
+      } catch (err) {
+        console.log('Product meta fetch failed', err);
+      }
+    };
+    loadProduct();
+    return () => {
+      cancelled = true;
+    };
+  }, [conversation?.productId]);
 
   const fetchConversation = useCallback(async () => {
     if (!conversationId) {
@@ -137,6 +186,16 @@ export default function ChatThreadScreen() {
       let initial: Message[] = [];
 
       try {
+        // Check retry budget before opening a socket to avoid noisy log spam
+        const now = Date.now();
+        const timeSinceLastFailure = now - lastConnectionFailureRef.current;
+        const shouldRetrySocket = connectionAttemptsRef.current < 2 || timeSinceLastFailure > 60000; // 2 attempts max, 1 minute cooldown
+
+        if (!shouldRetrySocket) {
+          initial = await loadMessagesViaHTTP();
+          return;
+        }
+
         const token = await user.getIdToken();
         const s = await getAuthedSocket(token);
         if (!s) throw new Error('Socket unavailable');
@@ -165,34 +224,41 @@ export default function ChatThreadScreen() {
           });
         };
 
-        const attemptJoin = async (timeoutMs: number) => {
-          await new Promise<void>((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error('Join conversation timeout')), timeoutMs);
-            s.emit('join-conversation', { conversationId: String(conversationId) }, (ack: any) => {
-              clearTimeout(timeout);
-              if (ack?.success) return resolve();
-              reject(new Error(ack?.error || 'Failed to join conversation'));
-            });
-          });
+        const attemptJoin = async (timeoutMs: number, attempts: number) => {
+          let lastErr: any = null;
+          for (let i = 0; i < Math.max(1, attempts); i++) {
+            try {
+              await new Promise<void>((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('Join conversation timeout')), timeoutMs);
+                console.log('Joining conversation via socket', { conversationId, attempt: i + 1 });
+                s.emit(
+                  'join-conversation',
+                  { conversationId: String(conversationId) },
+                  (ack: any) => {
+                    clearTimeout(timeout);
+                    console.log('Join conversation ack', { conversationId, attempt: i + 1, ack });
+                    if (ack?.success) return resolve();
+                    reject(new Error(ack?.error || 'Failed to join conversation'));
+                  }
+                );
+              });
+              return; // success
+            } catch (err) {
+              console.warn('Join conversation attempt failed', { conversationId, attempt: i + 1, err });
+              lastErr = err;
+              // small gap before retry to allow server to settle
+              await new Promise((r) => setTimeout(r, 250));
+            }
+          }
+          throw lastErr || new Error('Failed to join conversation');
         };
 
-        // Check if we should retry based on recent failures
-        const now = Date.now();
-        const timeSinceLastFailure = now - lastConnectionFailureRef.current;
-        const shouldRetrySocket = connectionAttemptsRef.current < 2 || timeSinceLastFailure > 60000; // 2 attempts max, 1 minute cooldown
-
-        if (!shouldRetrySocket) {
-          // Silent fallback for repeated failures
-          initial = await loadMessagesViaHTTP();
-          return;
-        }
-
-        await waitForConnect(3000); // Further reduced timeout
+        await waitForConnect(2000);
 
         let joinFailed = false;
         let joinError: any = null;
         try {
-          await attemptJoin(5000); // Further reduced timeout
+          await attemptJoin(3000, 1);
         } catch (joinErr) {
           joinFailed = true;
           joinError = joinErr;
@@ -203,7 +269,8 @@ export default function ChatThreadScreen() {
         if (joinFailed) {
           // Only show warning on first attempt
           if (connectionAttemptsRef.current === 1) {
-            console.warn('Socket connection unavailable, using HTTP fallback');
+            const reason = joinError?.message || joinError || 'unknown error';
+            console.warn('Socket connection unavailable, using HTTP fallback. Reason:', reason);
           }
           initial = await loadMessagesViaHTTP();
           
@@ -213,7 +280,7 @@ export default function ChatThreadScreen() {
           connectionAttemptsRef.current = 0;
           // Load initial messages via socket with timeout
           initial = await new Promise<Message[]>((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error('Get messages timeout')), 4000); // Further reduced timeout
+            const timeout = setTimeout(() => reject(new Error('Get messages timeout')), 3000);
             s.emit('get-messages', { conversationId: String(conversationId), limit: 500 }, (ack: any) => {
               clearTimeout(timeout);
               if (ack?.success) return resolve(Array.isArray(ack.messages) ? ack.messages : []);
@@ -374,22 +441,31 @@ export default function ChatThreadScreen() {
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerContent}>
-          {productData?.images && productData.images.length > 0 ? (
-            <Image 
-              source={{ uri: getImageUrl(productData.images[0], 40, 40) || undefined }} 
-              style={styles.productImage}
-            />
-          ) : (
-            <View style={[styles.productImagePlaceholder, { backgroundColor: `${colors.tint}20` }]}>
-              <IconSymbol name="bag.fill" size={16} color={colors.tint} />
-            </View>
-          )}
+          {(() => {
+            const headerImage = productData?.images?.[0]
+              ? getImageUrl(productData.images[0], 40, 40)
+              : productMeta.imageUrl;
+            return headerImage ? (
+              <Image
+                source={{ uri: headerImage }}
+                style={styles.productImage}
+              />
+            ) : (
+              <View style={[styles.productImagePlaceholder, { backgroundColor: `${colors.tint}20` }]}>
+                <IconSymbol name="bag.fill" size={16} color={colors.tint} />
+              </View>
+            );
+          })()}
           <View style={styles.headerTextContainer}>
             <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
-              {productData?.title || 'Chat'}
+              {productData?.title || productMeta.title || 'Chat'}
             </Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-              {otherUserInfo.fullName ? `Chat with ${otherUserInfo.fullName}` : otherUserId ? `Chat with User ${otherUserId.slice(0, 8)}...` : 'Loading...'}
+              {otherUserInfo.fullName || otherProfile.fullName
+                ? `Chat with ${otherUserInfo.fullName || otherProfile.fullName}`
+                : otherUserId
+                ? `Chat with User ${otherUserId.slice(0, 8)}...`
+                : 'Loading...'}
             </Text>
           </View>
         </View>

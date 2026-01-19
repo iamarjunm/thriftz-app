@@ -109,7 +109,7 @@ app.use('/api/', limiter);
 // Performance monitoring
 app.use(performanceMiddleware);
 
-// Enable CORS with development-friendly settings
+// Enable CORS with environment-aware settings
 const corsOptions = {
   origin: function (origin, callback) {
     // Allow requests with no origin (like mobile apps, Postman, curl)
@@ -120,7 +120,7 @@ const corsOptions = {
       return callback(null, true);
     }
     
-    // In production, allow specific origins
+    // In production, keep fallback origins list but allow all origins
     const allowedOrigins = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : [
       process.env.DEV_FRONTEND_URL || "http://localhost:5173", // Development frontend
       process.env.DOCKER_FRONTEND_URL || "http://localhost:3001", // Docker external access
@@ -130,16 +130,8 @@ const corsOptions = {
       "http://192.168.1.100:8081" // Expo LAN development
     ].filter(Boolean);
     
-    // Allow localhost and 192.168.x.x for development
-    if (origin.includes('localhost') || origin.match(/^http:\/\/192\.168\.\d+\.\d+/)) {
-      return callback(null, true);
-    }
-    
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(null, true); // Allow all for now, can be restricted later
-    }
+    // Allow all origins in production
+    return callback(null, true);
   },
   credentials: true,
   optionsSuccessStatus: 200,
@@ -192,7 +184,10 @@ app.get("/api/test-mongo", async (req, res) => {
 // API routes - mount under /api with caching
 
 // Conversation routes with caching
-app.post("/api/create-conversation", noCache, firebaseAuth, createConversationRoute());
+app.post("/api/create-conversation", noCache, firebaseAuth, (req, res, next) => {
+  const io = req.app.locals.io;
+  createConversationRoute(io)(req, res, next);
+});
 
 app.get("/api/users/:userId/conversations", 
   cache({

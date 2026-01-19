@@ -6,7 +6,7 @@
 // const logger = require("firebase-functions/logger"); // Replaced with console for standalone server
 const { Conversation } = require('../utils/chatUtils');
 
-module.exports = () => async (req, res) => {
+module.exports = (io) => async (req, res) => {
   const { participants, productId, requestId, type = 'product' } = req.body;
 
   const authedUid = String(req.user?.uid || '');
@@ -68,6 +68,24 @@ module.exports = () => async (req, res) => {
       type: conversation.type,
       participants: conversation.participants
     });
+    
+    // Emit socket event to both participants to notify them of new/existing conversation
+    if (io) {
+      const conversationData = {
+        conversationId: String(conversation._id),
+        productId: conversation.productId,
+        requestId: conversation.requestId,
+        type: conversation.type,
+        lastUpdated: conversation.lastUpdated.toISOString(),
+      };
+      
+      // Notify both participants
+      sortedParticipants.forEach(participantId => {
+        io.to(`user:${participantId}`).emit('new-conversation', conversationData);
+        io.to(`user:${participantId}`).emit('conversation-updated', conversationData);
+      });
+      console.log('Emitted new-conversation and conversation-updated events to participants');
+    }
     
     res.status(200).json({
       success: true,

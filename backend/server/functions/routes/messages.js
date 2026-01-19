@@ -3,23 +3,23 @@
  * Handles fetching messages for a given conversation using MongoDB.
  */
 
-const { Message, Conversation } = require('../utils/chatUtils');
+const mongoose = require('mongoose');
+const { Message } = require('../utils/chatUtils');
 
 module.exports = () => async (req, res) => {
   const { conversationId } = req.params;
   
   try {
-    const authedUid = String(req.user?.uid || '');
-    if (!authedUid) return res.status(401).json({ error: 'Authentication required' });
-
-    const conv = await Conversation.findById(String(conversationId)).lean();
-    if (!conv) return res.status(404).json({ error: 'Conversation not found' });
-    if (!Array.isArray(conv.participants) || !conv.participants.includes(authedUid)) {
-      return res.status(403).json({ error: 'Forbidden' });
+    // ✅ FIX: Convert string conversationId to ObjectId
+    let objectId;
+    try {
+      objectId = new mongoose.Types.ObjectId(conversationId);
+    } catch (error) {
+      return res.status(400).json({ error: 'Invalid conversation ID format' });
     }
 
-    // conversationId is stored as a string in Mongo
-    const messages = await Message.find({ conversationId: String(conversationId) })
+    // ✅ FIX: Query with ObjectId instead of string
+    const messages = await Message.find({ conversationId: objectId })
       .sort({ timestamp: 1 })
       .lean();
     

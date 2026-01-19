@@ -131,7 +131,10 @@ export default function MessagesScreen() {
   useFocusEffect(
     useCallback(() => {
       // Refresh immediately when tab gains focus
-      fetchConversations().catch(() => {});
+      setLoading(true);
+      fetchConversations()
+        .catch(() => {})
+        .finally(() => setLoading(false));
 
       const u = auth.currentUser;
       let mounted = true;
@@ -147,12 +150,19 @@ export default function MessagesScreen() {
           fetchConversations().catch(() => {});
           refreshUnread().catch(() => {});
         };
+        const onNewConversation = () => {
+          // Reload immediately when a new conversation is created
+          fetchConversations().catch(() => {});
+          refreshUnread().catch(() => {});
+        };
         s.on('conversation-updated', onConversationUpdated);
+        s.on('new-conversation', onNewConversation);
 
         // If server emits message-error to user room, ignore here (thread handles it)
 
         return () => {
           s.off('conversation-updated', onConversationUpdated);
+          s.off('new-conversation', onNewConversation);
         };
       })().catch(() => {});
 

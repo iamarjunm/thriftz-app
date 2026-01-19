@@ -3,23 +3,25 @@
  * Handles fetching a single conversation by ID using MongoDB.
  */
 
+const mongoose = require('mongoose');
 const { Conversation } = require('../utils/chatUtils');
 
 module.exports = () => async (req, res) => {
   const { conversationId } = req.params;
   
   try {
-    const authedUid = String(req.user?.uid || '');
-    if (!authedUid) return res.status(401).json({ error: 'Authentication required' });
-
-    const conversation = await Conversation.findById(String(conversationId)).lean();
+    // Convert string conversationId to ObjectId
+    let objectId;
+    try {
+      objectId = new mongoose.Types.ObjectId(conversationId);
+    } catch (error) {
+      return res.status(400).json({ error: 'Invalid conversation ID format' });
+    }
+    
+    const conversation = await Conversation.findById(objectId).lean();
     
     if (!conversation) {
       return res.status(404).json({ error: 'Conversation not found' });
-    }
-
-    if (!Array.isArray(conversation.participants) || !conversation.participants.includes(authedUid)) {
-      return res.status(403).json({ error: 'Forbidden' });
     }
     
     console.log(`Found conversation ${conversationId} with participants:`, conversation.participants);

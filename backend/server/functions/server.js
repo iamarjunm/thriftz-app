@@ -17,15 +17,13 @@ const server = http.createServer(app);
 // Set up Socket.IO
 const io = new Server(server, {
   cors: {
-    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : [
-      process.env.DEV_FRONTEND_URL || "http://localhost:5173", 
-      process.env.DOCKER_FRONTEND_URL || "http://localhost:3001",
-      process.env.DOCKER_INTERNAL_URL || "http://frontend-staging:80",
-      process.env.PRODUCTION_URL || "https://mujthriftz.in"
-    ],
-    credentials: true,
+    origin: '*',
+    credentials: false,
   },
 });
+
+// Make io available to routes via app
+app.locals.io = io;
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -271,4 +269,4 @@ connectMongo().then((mongoConnected) => {
     console.log(`Server running on port ${PORT}`);
     console.log(`API available at http://localhost:${PORT}/api`);
   });
-}); 
+});

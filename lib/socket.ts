@@ -4,6 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 let socket: Socket | null = null;
 let lastToken: string | null = null;
 let lastUrl: string | null = null;
+let inFlight: Promise<Socket> | null = null;
 
 function socketBaseUrl() {
   const apiUrl = Constants.expoConfig?.extra?.apiUrl;
@@ -37,11 +38,22 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
   const url = socketBaseUrl();
   if (!url) throw new Error('Socket URL not configured');
 
-  console.log('Socket URL:', url);
-  console.log('Attempting socket connection...');
-
   const shouldRecreate = !socket || lastToken !== token || lastUrl !== url;
+
+  // Reuse an already-connected socket
+  if (!shouldRecreate && socket?.connected) {
+    return socket;
+  }
+
+  // Reuse ongoing connection attempt to avoid log spam and duplicate dials
+  if (!shouldRecreate && inFlight) {
+    return inFlight;
+  }
+
   if (shouldRecreate) {
+    console.log('Socket URL:', url);
+    console.log('Attempting socket connection...');
+
     if (socket) {
       socket.disconnect();
     }
@@ -76,29 +88,36 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
     // Ensure auth is updated (in case server checks it on reconnect)
     if (socket) {
       socket.auth = { token };
-      if (!socket.connected) {
-        console.log('Socket not connected, attempting to connect...');
-        socket.connect();
+      if (socket.connected) {
+        return socket;
       }
+      if (inFlight) {
+        return inFlight;
+      }
+      console.log('Socket not connected, attempting to connect...');
+      socket.connect();
     }
   }
 
   if (!socket) throw new Error('Socket failed to initialize');
   
   // Wait a bit to see if connection establishes
-  return new Promise((resolve, reject) => {
+  inFlight = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
+      inFlight = null;
       reject(new Error('Socket connection timeout'));
     }, 5000);
 
     if (socket?.connected) {
       clearTimeout(timeout);
+      inFlight = null;
       resolve(socket);
       return;
     }
 
     const onConnect = () => {
       clearTimeout(timeout);
+      inFlight = null;
       socket?.off('connect', onConnect);
       socket?.off('connect_error', onError);
       if (socket) resolve(socket);
@@ -106,6 +125,7 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
 
     const onError = (error: any) => {
       clearTimeout(timeout);
+      inFlight = null;
       socket?.off('connect', onConnect);
       socket?.off('connect_error', onError);
       reject(new Error(`Socket connection failed: ${error.message}`));
@@ -114,6 +134,8 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
     socket?.once('connect', onConnect);
     socket?.once('connect_error', onError);
   });
+
+  return inFlight;
 }
 
 export function disconnectSocket() {
