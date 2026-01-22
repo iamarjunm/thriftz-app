@@ -15,6 +15,7 @@ The app now includes a complete authentication flow that requires users to sign 
   - `signOut()` - Sign out and clear session
 
 ### 2. **Login Screen** (`app/(auth)/login.tsx`)
+5
 - Email and password fields
 - Google Sign-In button
 - Link to Sign Up page

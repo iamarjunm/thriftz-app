@@ -1,6 +1,7 @@
 import { HomeHeader } from '@/components/shared/HomeHeader';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { ProductCard, Product } from '@/components/buy-lend/ProductCard';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { ProductListing, useProductListings } from '@/hooks/useProductListings';
@@ -124,10 +125,10 @@ export default function BuyLendScreen() {
   };
 
   const gridLayout = useMemo(() => {
-    // Always show at least 3 cards per row on marketplace
-    const horizontalPadding = 8;
-    const columnGap = 8;
-    const columns = width < 900 ? 3 : 4;
+    // Always show 2 cards per row on marketplace
+    const horizontalPadding = 16;
+    const columnGap = 16;
+    const columns = 2;
 
     const availableWidth = width - horizontalPadding * 2;
     const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
@@ -141,69 +142,38 @@ export default function BuyLendScreen() {
   }, [width]);
 
   const renderGridProductCard = (product: ProductListing) => {
-    const imageUrl = (product.images && product.images.length > 0) ? getImageUrl(product.images[0], 400, 400) : null;
-    const conditionInfo = CONDITION_MAP[product.condition];
-    const displayPrice = product.listingType === 'sell' ? product.price : product.rentalRate?.amount;
-    const priceLabel = product.listingType === 'sell' ? '' : `/${product.rentalRate?.duration || 'day'}`;
-    const inWishlist = isInWishlist(product._id);
+    // Convert ProductListing to Product type
+    const productData: Product = {
+      id: product._id,
+      title: product.title,
+      price: product.price || 0,
+      type: product.listingType as 'sell' | 'lend',
+      condition: product.condition,
+      sellerName: product.isAnonymous ? (product.anonymousName || 'Anonymous') : (product.seller?.fullName || 'Unknown User'),
+      sellerAvatar: '',
+      images: product.images || [],
+      location: '',
+      postedTime: '',
+      category: product.category,
+      description: product.description || '',
+      isNegotiable: false, // Default to false as this property doesn't exist in ProductListing
+      rentPeriod: product.rentalRate?.duration,
+      _id: product._id,
+      listingType: product.listingType,
+      rentalRate: product.rentalRate,
+      isBoosted: product.isBoosted,
+      slug: product.slug,
+      _createdAt: product._createdAt,
+      isAnonymous: product.isAnonymous,
+      anonymousName: product.anonymousName,
+      seller: product.seller,
+    };
 
     return (
-      <Pressable
-        style={[
-          styles.productCard,
-          {
-            width: gridLayout.cardWidth,
-            backgroundColor: colors.card,
-          },
-        ]}
+      <ProductCard
+        product={productData}
         onPress={() => handleProductPress(product)}
-      >
-        <View style={styles.imageContainer}>
-          {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={styles.productImage} resizeMode="cover" />
-          ) : (
-            <View style={[styles.imagePlaceholder, { backgroundColor: colors.neutral }]}>
-              <IconSymbol name="bag.fill" size={32} color={colors.icon} />
-            </View>
-          )}
-          {product.isBoosted && (
-            <View style={styles.boostedBadge}>
-              <IconSymbol name="star.fill" size={12} color="#FFD700" />
-            </View>
-          )}
-          <View style={[styles.typeBadge, { backgroundColor: product.listingType === 'sell' ? colors.tint : '#3B82F6' }]}>
-            <ThemedText style={styles.typeBadgeText}>{product.listingType === 'sell' ? 'SELL' : 'RENT'}</ThemedText>
-          </View>
-          <TouchableOpacity 
-            style={styles.wishlistButton} 
-            onPress={(e) => {
-              e.stopPropagation();
-              toggleWishlist(product._id);
-            }}
-          >
-            <IconSymbol name="heart.fill" size={14} color={inWishlist ? "#FF6B9D" : "#FFFFFF"} />
-          </TouchableOpacity>
-        </View>
-        <View style={styles.productInfo}>
-          <ThemedText style={[styles.productTitle, { color: colors.text }]} numberOfLines={2}>
-            {product.title}
-          </ThemedText>
-          <View style={styles.metaRow}>
-            <View style={[styles.conditionBadge, { backgroundColor: `${conditionInfo.color}14` }]}>
-              <ThemedText style={[styles.conditionText, { color: conditionInfo.color }]}>{conditionInfo.label}</ThemedText>
-            </View>
-            <View style={[styles.smallPill, { borderColor: colors.border, backgroundColor: `${colors.text}08` }]}>
-              <ThemedText style={[styles.smallPillText, { color: colors.textSecondary }]}>
-                {product.listingType === 'sell' ? 'Buy' : 'Rent'}
-              </ThemedText>
-            </View>
-          </View>
-          <ThemedText style={[styles.price, { color: colors.tint }]}>
-            ₹{displayPrice?.toLocaleString('en-IN')}
-            {priceLabel && <ThemedText style={[styles.priceLabel, { color: colors.textSecondary }]}>{priceLabel}</ThemedText>}
-          </ThemedText>
-        </View>
-      </Pressable>
+      />
     );
   };
 
@@ -396,22 +366,7 @@ export default function BuyLendScreen() {
                 </TouchableOpacity>
               </View>
 
-              {featuredProducts.length > 0 && (
-                <>
-                  <View style={styles.sectionRow}>
-                    <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Featured</ThemedText>
-                    <ThemedText style={[styles.sectionHint, { color: colors.textSecondary }]}>Boosted + recent</ThemedText>
-                  </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.featureRow}
-                  >
-                    {featuredProducts.map(renderFeaturedCard)}
-                  </ScrollView>
-                </>
-              )}
-
+              
               <View style={[styles.tabs, { backgroundColor: colors.card }]}>
                 {(['all', 'sell', 'lend'] as TabType[]).map((tab) => (
                   <TouchableOpacity

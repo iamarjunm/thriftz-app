@@ -136,6 +136,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addItem = useCallback(async (params: { productId: string; quantity?: number; selectedSize?: string | null }) => {
+    // Prevent multiple simultaneous operations
+    if (loading) return;
+    
     setLoading(true);
     setError(null);
     try {
@@ -147,20 +150,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       const selectedSize = params.selectedSize ?? null;
 
-      const product = await sanityClient.fetch<any>(
-        `*[_type == "miniStoreProduct" && _id == $productId][0]{
-          _id,
-          title,
-          price,
-          discountedPrice,
-          stock,
-          hasSizes,
-          sizes[] { _key, size, stock },
-          "imageUrl": images[0].asset->url,
-          store->{ name }
-        }`,
-        { productId: String(params.productId) }
-      );
+      // Fetch product and profile in parallel for better performance
+      const [product, profile] = await Promise.all([
+        sanityClient.fetch<any>(
+          `*[_type == "miniStoreProduct" && _id == $productId][0]{
+            _id,
+            title,
+            price,
+            discountedPrice,
+            stock,
+            hasSizes,
+            sizes[] { _key, size, stock },
+            "imageUrl": images[0].asset->url,
+            store->{ name }
+          }`,
+          { productId: String(params.productId) }
+        ),
+        sanityClient.getDocument<any>(docId)
+      ]);
 
       if (!product) throw new Error('Product not found');
       if (Number(product.stock || 0) <= 0) throw new Error('Product is out of stock');
@@ -176,7 +183,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const profile = await sanityClient.getDocument<any>(docId);
       const existingItems = normalizeCartItems(profile?.cartItems || []);
       const existingIndex = existingItems.findIndex(
         (it) => it.productId === product._id && (it.selectedSize ?? null) === (selectedSize ?? null)
@@ -228,8 +234,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         updatedItems = [...existingItems, newItem];
       }
 
-      await sanityClient.patch(docId).set({ cartItems: updatedItems }).commit();
-      const updatedProfile = await sanityClient.getDocument<any>(docId);
+      // Use patch with returnDocuments to get updated profile in one call
+      const updatedProfile = await sanityClient
+        .patch(docId)
+        .set({ cartItems: updatedItems })
+        .commit({ returnDocuments: true });
+      
       setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
     } catch (e: any) {
       setError(e?.message || 'Failed to add item');
@@ -237,9 +247,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loading]);
 
   const updateQuantity = useCallback(async (itemId: string, quantity: number) => {
+    // Prevent multiple simultaneous operations
+    if (loading) return;
+    
     setLoading(true);
     setError(null);
     try {
@@ -248,28 +261,38 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       const uid = await getUid();
       const docId = await ensureUserProfileDocId(uid);
-      const profile = await sanityClient.getDocument<any>(docId);
+      
+      // Fetch profile and product in parallel
+      const [profile, product] = await Promise.all([
+        sanityClient.getDocument<any>(docId),
+        sanityClient.fetch<any>(
+          `*[_type == "miniStoreProduct" && _id == $productId][0]{
+            _id,
+            stock,
+            hasSizes,
+            sizes[] { size, stock }
+          }`,
+          { productId: String(itemId.split('_')[1]) } // Extract productId from itemId
+        )
+      ]);
+      
       const existingItems = normalizeCartItems(profile?.cartItems || []);
       const item = existingItems.find((it) => it._key === itemId);
       if (!item) throw new Error('Item not found in cart');
 
-      const product = await sanityClient.fetch<any>(
-        `*[_type == "miniStoreProduct" && _id == $productId][0]{
-          _id,
-          stock,
-          hasSizes,
-          sizes[] { size, stock }
-        }`,
-        { productId: String(item.productId) }
-      );
       if (!product) throw new Error('Product not found');
       const sizeStock = product.hasSizes && item.selectedSize ? product.sizes?.find((s: any) => s.size === item.selectedSize)?.stock : null;
       const maxStock = typeof sizeStock === 'number' ? sizeStock : Number(product.stock || 0);
       if (Number.isFinite(maxStock) && qty > maxStock) throw new Error(`Only ${maxStock} in stock`);
 
       const updatedItems = existingItems.map((it) => (it._key === itemId ? { ...it, quantity: qty } : it));
-      await sanityClient.patch(docId).set({ cartItems: updatedItems }).commit();
-      const updatedProfile = await sanityClient.getDocument<any>(docId);
+      
+      // Use patch with returnDocuments to get updated profile in one call
+      const updatedProfile = await sanityClient
+        .patch(docId)
+        .set({ cartItems: updatedItems })
+        .commit({ returnDocuments: true });
+      
       setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
     } catch (e: any) {
       setError(e?.message || 'Failed to update quantity');
@@ -277,7 +300,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loading]);
 
   const removeItem = useCallback(async (itemId: string) => {
     setLoading(true);
