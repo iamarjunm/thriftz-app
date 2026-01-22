@@ -3,7 +3,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { getImageUrl } from '@/lib/sanity';
-import { Alert, Dimensions, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Dimensions, Image, StyleSheet, TouchableOpacity, View, Share } from 'react-native';
 import { useRouter } from 'expo-router';
 
 const { width } = Dimensions.get('window');
@@ -81,9 +81,24 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
     toggleWishlist(product._id || product.id);
   };
 
-  const handleShare = () => {
-    // Share functionality
-    Alert.alert('Share', 'Share functionality coming soon!');
+  const handleShare = async () => {
+    try {
+      const productUrl = `https://mujthriftz.in/product/${product._id}`;
+      const message = `Check out this product: ${product.title}\nPrice: ₹${product.price.toLocaleString('en-IN')}\n\n${productUrl}`;
+      
+      const result = await Share.share({
+        message: message,
+        url: productUrl,
+        title: product.title,
+      });
+      
+      if (result.action === Share.sharedAction) {
+        console.log('Product shared successfully');
+      }
+    } catch (error) {
+      console.error('Error sharing product:', error);
+      Alert.alert('Share Error', 'Unable to share product. Please try again.');
+    }
   };
 
   return (

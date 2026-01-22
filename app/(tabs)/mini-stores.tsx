@@ -23,6 +23,7 @@ export default function MiniStoresScreen() {
   const [sortBy, setSortBy] = useState<SortByType>('recent');
   const [isCondensed, setIsCondensed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [shuffledProducts, setShuffledProducts] = useState<any[]>([]);
 
   // Fetch products from Sanity with real-time updates
   const { products, loading, error, refetch } = useMiniStoreProducts();
@@ -31,6 +32,21 @@ export default function MiniStoresScreen() {
   const categories = useMiniStoreCategories(products);
 
   const sortedProducts = useFilteredProducts(products, selectedCategory, sortBy);
+
+  // Auto shuffle every 10 seconds
+  useEffect(() => {
+    const shuffleInterval = setInterval(() => {
+      if (sortedProducts.length > 1) {
+        const shuffled = [...sortedProducts].sort(() => Math.random() - 0.5);
+        setShuffledProducts(shuffled);
+      }
+    }, 10000);
+
+    return () => clearInterval(shuffleInterval);
+  }, [sortedProducts]);
+
+  // Use shuffled products for display
+  const displayProducts = shuffledProducts.length > 0 ? shuffledProducts : sortedProducts;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -168,7 +184,7 @@ export default function MiniStoresScreen() {
             />
 
             {/* Products Grid */}
-            <ProductGrid products={sortedProducts} onProductPress={handleProductPress} />
+            <ProductGrid products={displayProducts} onProductPress={handleProductPress} />
           </>
         )}
 

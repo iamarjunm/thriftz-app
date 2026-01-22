@@ -4,7 +4,7 @@ import { useWishlist } from '@/contexts/WishlistContext';
 import type { MiniStoreProduct } from '@/hooks/useMiniStoreProducts';
 import { useWishlistAnimation } from '@/hooks/useWishlistAnimation';
 import { getImageUrl } from '@/lib/sanity';
-import { Animated, Image, Pressable, StyleSheet, Text, View, TouchableOpacity, Dimensions } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, Text, View, TouchableOpacity, Dimensions, Share, Alert } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -46,9 +46,24 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
     playAnimation();
   };
 
-  const handleShare = () => {
-    // Share functionality
-    console.log('Share product:', product.title);
+  const handleShare = async () => {
+    try {
+      const productUrl = `https://mujthriftz.in/product/mini/${product._id}`;
+      const message = `Check out this product: ${product.title}\nPrice: ₹${(product.discountedPrice || product.price).toLocaleString('en-IN')}\n\n${productUrl}`;
+      
+      const result = await Share.share({
+        message: message,
+        url: productUrl,
+        title: product.title,
+      });
+      
+      if (result.action === Share.sharedAction) {
+        console.log('Product shared successfully');
+      }
+    } catch (error) {
+      console.error('Error sharing product:', error);
+      Alert.alert('Share Error', 'Unable to share product. Please try again.');
+    }
   };
 
   const handleChat = () => {

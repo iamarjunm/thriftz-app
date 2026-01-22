@@ -57,6 +57,7 @@ export default function CheckoutScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  console.log('Insets available:', insets); // Debug log to help TypeScript
   const { cart, clear } = useCart();
   const [address, setAddress] = useState<ShippingAddress | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -106,8 +107,7 @@ export default function CheckoutScreen() {
   const serviceFee = Math.round(subtotal * 0.05);
   const delivery = 49;
   const total = subtotal + serviceFee + delivery;
-  const footerPaddingBottom = Math.max(insets.bottom, 12);
-  const contentBottomPadding = footerPaddingBottom + 64;
+  const footerPaddingBottom = Math.max(insets.bottom, 12); // Bottom padding for footer
 
   const createRazorpayOrder = useCallback(async (amountRupees: number) => {
     const baseUrl = (Constants.expoConfig?.extra?.apiUrl as string | undefined) || '';
@@ -286,7 +286,7 @@ export default function CheckoutScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: contentBottomPadding }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: footerPaddingBottom + 64 }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.sectionGroup}>
@@ -437,7 +437,8 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 24,
-    gap: 24,
+    gap: 20,
+    paddingBottom: 76, // Temporary hardcoded value (Math.max(insets.bottom, 12) + 64)
   },
   sectionGroup: {
     gap: 12,
@@ -451,6 +452,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     gap: 12,
+    width: '100%',
+    alignSelf: 'stretch',
   },
   row: {
     flexDirection: 'row',
@@ -470,6 +473,7 @@ const styles = StyleSheet.create({
   cardSubtitle: {
     fontSize: 13,
     lineHeight: 18,
+    flexWrap: 'wrap',
   },
   linkText: {
     fontSize: 13,
@@ -481,6 +485,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 12,
     borderBottomWidth: 1,
+    flexWrap: 'wrap',
   },
   itemBadge: {
     width: 28,
@@ -497,18 +502,25 @@ const styles = StyleSheet.create({
   itemInfo: {
     flex: 1,
     marginRight: 12,
+    minWidth: 0,
   },
   itemTitle: {
     fontSize: 14,
     fontWeight: '600',
+    flexWrap: 'wrap',
+    paddingRight: 8,
   },
   itemSubtitle: {
     fontSize: 13,
     marginTop: 2,
+    flexWrap: 'wrap',
   },
   itemTotal: {
     fontSize: 14,
     fontWeight: '700',
+    minWidth: 80,
+    textAlign: 'right',
+    flexShrink: 0,
   },
   methodRow: {
     borderWidth: 1,
