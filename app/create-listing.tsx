@@ -326,14 +326,19 @@ export default function CreateListingScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.text }]}>Title</Text>
+            <View style={styles.titleRow}>
+              <Text style={[styles.label, { color: colors.text }]}>Title</Text>
+              <Text style={[styles.charCount, { color: colors.textSecondary }]}>{title.length}/30</Text>
+            </View>
             <TextInput
               value={title}
-              onChangeText={setTitle}
+              onChangeText={(text) => setTitle(text.slice(0, 30))}
               placeholder="e.g. Engineering Math Book"
               placeholderTextColor={colors.textSecondary}
+              maxLength={30}
               style={[styles.input, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
             />
+            <Text style={[styles.helperText, { color: colors.textSecondary }]}>30 characters allowed</Text>
           </View>
 
           <View style={styles.section}>
@@ -519,6 +524,21 @@ const styles = StyleSheet.create({
   segmentBtn: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center' },
   segmentText: { fontSize: 12, fontWeight: '800' },
   section: { marginTop: 16 },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  charCount: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  helperText: {
+    fontSize: 11,
+    marginTop: 4,
+    fontStyle: 'italic',
+  },
   label: { fontSize: 13, fontWeight: '800', marginBottom: 8 },
   input: {
     borderWidth: 1,

@@ -3,8 +3,10 @@ import { useMiniStores } from '@/hooks/useMiniStores';
 import { getImageUrl } from '@/lib/sanity';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View, Dimensions, Image } from 'react-native';
 import { StoreCard } from './StoreCard';
+
+const { width } = Dimensions.get('window');
 
 // Category mapping
 const CATEGORY_MAP: Record<string, string> = {
@@ -24,11 +26,6 @@ export function FeaturedStores() {
   const { colors } = useTheme();
   const { stores, loading } = useMiniStores();
 
-  const scrollRef = useRef<ScrollView | null>(null);
-  const [contentWidth, setContentWidth] = useState(0);
-  const [containerWidth, setContainerWidth] = useState(0);
-  const offsetRef = useRef(0);
-
   // Show only premium stores, sorted by product count or rating
   const featuredStores = useMemo(
     () =>
@@ -38,23 +35,6 @@ export function FeaturedStores() {
         .slice(0, 6),
     [stores]
   );
-
-  useEffect(() => {
-    if (loading) return;
-    if (!featuredStores.length) return;
-    if (!contentWidth || !containerWidth) return;
-
-    const maxOffset = Math.max(0, contentWidth - containerWidth);
-    if (maxOffset <= 0) return;
-
-    const id = setInterval(() => {
-      const next = offsetRef.current + 0.6;
-      offsetRef.current = next >= maxOffset ? 0 : next;
-      scrollRef.current?.scrollTo({ x: offsetRef.current, animated: false });
-    }, 16);
-
-    return () => clearInterval(id);
-  }, [containerWidth, contentWidth, featuredStores.length, loading]);
 
   return (
     <View style={styles.container}>
@@ -74,26 +54,37 @@ export function FeaturedStores() {
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No featured stores found</Text>
         </View>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.storesContainer}
-        >
-          {featuredStores.map((store) => (
-            <View key={store._id} style={styles.storeCardWrapper}>
-              <StoreCard
-                id={store._id}
-                name={store.name}
-                category={CATEGORY_MAP[store.categories] || store.categories}
-                productsCount={store.productCount || 0}
-                rating={store.rating || 0}
-                logo={store.logo ? getImageUrl(store.logo, 100, 100) : undefined}
-                banner={store.coverImage ? getImageUrl(store.coverImage, 400, 150) : undefined}
-                slug={store.slug?.current}
-              />
-            </View>
+        <View style={styles.collageGrid}>
+          {featuredStores.map((store, index) => (
+            <TouchableOpacity 
+              key={store._id} 
+              style={[
+                styles.storeCardWrapper,
+                index % 2 === 0 ? styles.leftCard : styles.rightCard
+              ]}
+              onPress={() => router.push(`/store/${store.slug?.current}`)}
+            >
+              <View style={styles.miniStoreCard}>
+                {store.coverImage ? (
+                  <Image 
+                    source={{ uri: getImageUrl(store.coverImage, 200, 100) || undefined }} 
+                    style={styles.storeBanner}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.storeBannerPlaceholder, { backgroundColor: colors.neutral }]}>
+                    <Text style={styles.placeholderText}>{store.name?.charAt(0) || 'S'}</Text>
+                  </View>
+                )}
+                <View style={styles.storeInfo}>
+                  <Text style={[styles.storeName, { color: colors.text }]} numberOfLines={1}>
+                    {store.name}
+                  </Text>
+                </View>
+              </View>
+            </TouchableOpacity>
           ))}
-        </ScrollView>
+        </View>
       )}
     </View>
   );
@@ -130,12 +121,56 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#9CA3AF',
   },
-  storesContainer: {
+  collageGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    justifyContent: 'space-between',
   },
   storeCardWrapper: {
-    width: 260,
-    marginRight: 16,
+    width: (width - 48) / 4, // 4 cards per row (half of previous size)
+    marginBottom: 12,
+  },
+  miniStoreCard: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  storeBanner: {
+    width: '100%',
+    height: 60,
+  },
+  storeBannerPlaceholder: {
+    width: '100%',
+    height: 60,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
+  },
+  placeholderText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#9CA3AF',
+  },
+  storeInfo: {
+    padding: 8,
+  },
+  storeName: {
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  leftCard: {
+    marginRight: 4,
+  },
+  rightCard: {
+    marginLeft: 4,
   },
 });
