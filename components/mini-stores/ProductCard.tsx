@@ -1,10 +1,12 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
+import { useCart } from '@/contexts/CartContext';
 import type { MiniStoreProduct } from '@/hooks/useMiniStoreProducts';
 import { useWishlistAnimation } from '@/hooks/useWishlistAnimation';
 import { getImageUrl } from '@/lib/sanity';
-import { Animated, Image, Pressable, StyleSheet, Text, View, TouchableOpacity, Dimensions, Share, Alert } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, Text, View, TouchableOpacity, Dimensions, Share, Alert, ActivityIndicator } from 'react-native';
+import { useState } from 'react';
 
 const { width } = Dimensions.get('window');
 
@@ -17,7 +19,9 @@ interface ProductCardProps {
 export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
   const { theme, colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const { addItem } = useCart();
   const { animatedStyle, playAnimation } = useWishlistAnimation();
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
   
   // Theme styling based on mode
   const cardTheme = {
@@ -66,9 +70,24 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
     }
   };
 
-  const handleChat = () => {
-    // Chat with store owner
-    console.log('Chat with store:', product.store?.name);
+  const handleAddToCart = async () => {
+    if (isAddingToCart) return; // Prevent multiple clicks
+    
+    try {
+      setIsAddingToCart(true);
+      await addItem({
+        productId: product._id,
+        quantity: 1,
+        selectedSize: null
+      });
+      
+      Alert.alert('Added to Cart', `${product.title} has been added to your cart.`);
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+      Alert.alert('Error', 'Failed to add item to cart. Please try again.');
+    } finally {
+      setIsAddingToCart(false);
+    }
   };
 
   return (
@@ -142,9 +161,14 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
         <View style={styles.buttonRow}>
           <TouchableOpacity 
             style={[styles.secondaryButton, { borderColor: cardTheme.buttonBorder }]} 
-            onPress={handleChat}
+            onPress={handleAddToCart}
+            disabled={isAddingToCart}
           >
-            <IconSymbol name="message.fill" size={18} color={cardTheme.textSecondary} />
+            {isAddingToCart ? (
+              <ActivityIndicator size={16} color={cardTheme.textSecondary} />
+            ) : (
+              <IconSymbol name="cart.fill" size={18} color={cardTheme.textSecondary} />
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity 

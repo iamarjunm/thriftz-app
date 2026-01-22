@@ -1,7 +1,7 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Dimensions, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, StyleSheet, View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
@@ -11,19 +11,22 @@ export default function LoadingScreen() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
   const rotateAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const shimmerAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     // Fade in animation
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: 800,
+      duration: 600,
       useNativeDriver: true,
     }).start();
 
-    // Scale animation
-    Animated.timing(scaleAnim, {
+    // Scale animation with bounce
+    Animated.spring(scaleAnim, {
       toValue: 1,
-      duration: 1000,
+      tension: 100,
+      friction: 8,
       useNativeDriver: true,
     }).start();
 
@@ -31,14 +34,43 @@ export default function LoadingScreen() {
     const rotateAnimation = Animated.loop(
       Animated.timing(rotateAnim, {
         toValue: 1,
-        duration: 2000,
+        duration: 3000,
         useNativeDriver: true,
       })
     );
     rotateAnimation.start();
 
+    // Pulse animation for logo
+    const pulseAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    pulseAnimation.start();
+
+    // Shimmer effect for text
+    const shimmerAnimation = Animated.loop(
+      Animated.timing(shimmerAnim, {
+        toValue: 1,
+        duration: 2000,
+        useNativeDriver: true,
+      })
+    );
+    shimmerAnimation.start();
+
     return () => {
       rotateAnimation.stop();
+      pulseAnimation.stop();
+      shimmerAnimation.stop();
     };
   }, []);
 
@@ -47,9 +79,24 @@ export default function LoadingScreen() {
     outputRange: ['0deg', '360deg'],
   });
 
+  const shimmerInterpolate = shimmerAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0.3, 1, 0.3],
+  });
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.content}>
+        {/* Background decoration */}
+        <View style={[styles.backgroundCircle, { 
+          backgroundColor: colors.tint + '15',
+          borderColor: colors.tint + '25'
+        }]} />
+        <View style={[styles.backgroundCircle, styles.circle2, { 
+          backgroundColor: colors.tint + '10',
+          borderColor: colors.tint + '20'
+        }]} />
+
         {/* Animated Logo */}
         <Animated.View
           style={[
@@ -63,8 +110,15 @@ export default function LoadingScreen() {
             },
           ]}
         >
-          <View style={[styles.logoCircle, { backgroundColor: colors.tint }]}>
-            <IconSymbol name="storefront.fill" size={40} color="#FFFFFF" />
+          <View style={[styles.logoCircle, { 
+            backgroundColor: colors.tint,
+            shadowColor: colors.tint + '40'
+          }]}>
+            <Animated.View style={{
+              transform: [{ scale: pulseAnim }]
+            }}>
+              <IconSymbol name="storefront.fill" size={48} color="#FFFFFF" />
+            </Animated.View>
           </View>
         </Animated.View>
 
@@ -81,17 +135,14 @@ export default function LoadingScreen() {
           >
             Thriftz
           </Animated.Text>
-          <Animated.Text
-            style={[
-              styles.subText,
-              {
-                color: colors.textSecondary,
-                opacity: fadeAnim,
-              },
-            ]}
-          >
-            Your Marketplace for Everything
-          </Animated.Text>
+          
+          <Animated.View style={{
+            opacity: shimmerInterpolate
+          }}>
+            <Text style={[styles.subText, { color: colors.textSecondary }]}>
+              Your Marketplace for Everything
+            </Text>
+          </Animated.View>
         </Animated.View>
 
         {/* Loading Dots */}
@@ -104,12 +155,12 @@ export default function LoadingScreen() {
                 Animated.sequence([
                   Animated.timing(dotAnim, {
                     toValue: 1,
-                    duration: 600,
+                    duration: 400,
                     useNativeDriver: true,
                   }),
                   Animated.timing(dotAnim, {
                     toValue: 0,
-                    duration: 600,
+                    duration: 400,
                     useNativeDriver: true,
                   }),
                 ])
@@ -118,7 +169,7 @@ export default function LoadingScreen() {
               // Start each dot with a delay
               const timeout = setTimeout(() => {
                 animation.start();
-              }, index * 200);
+              }, index * 150);
               
               return () => {
                 clearTimeout(timeout);
@@ -128,7 +179,12 @@ export default function LoadingScreen() {
 
             const dotScale = dotAnim.interpolate({
               inputRange: [0, 1],
-              outputRange: [1, 1.5],
+              outputRange: [0.8, 1.3],
+            });
+
+            const dotOpacity = dotAnim.interpolate({
+              inputRange: [0, 0.5, 1],
+              outputRange: [0.4, 1, 0.4],
             });
 
             return (
@@ -139,6 +195,7 @@ export default function LoadingScreen() {
                   {
                     backgroundColor: colors.tint,
                     transform: [{ scale: dotScale }],
+                    opacity: dotOpacity,
                   },
                 ]}
               />
@@ -160,48 +217,71 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 40,
   },
+  backgroundCircle: {
+    position: 'absolute',
+    width: width * 1.5,
+    height: width * 1.5,
+    borderRadius: width * 0.75,
+    borderWidth: 2,
+    top: '50%',
+    left: '50%',
+    marginTop: -width * 0.75,
+    marginLeft: -width * 0.75,
+  },
+  circle2: {
+    width: width * 1.2,
+    height: width * 1.2,
+    borderRadius: width * 0.6,
+    top: '50%',
+    left: '50%',
+    marginTop: -width * 0.6,
+    marginLeft: -width * 0.6,
+  },
   logoContainer: {
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 10,
   },
   logoCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
-      height: 4,
+      height: 6,
     },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 12,
   },
   textContainer: {
     alignItems: 'center',
     gap: 8,
+    zIndex: 10,
   },
   loadingText: {
-    fontSize: 32,
+    fontSize: 36,
     fontWeight: '800',
-    letterSpacing: -1,
+    letterSpacing: -2,
     textAlign: 'center',
   },
   subText: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '500',
     textAlign: 'center',
   },
   dotsContainer: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 16,
     alignItems: 'center',
+    zIndex: 10,
   },
   dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
   },
 });

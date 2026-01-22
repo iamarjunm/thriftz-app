@@ -19,9 +19,9 @@ export default function OrderConfirmationScreen() {
 
         <TouchableOpacity
           style={[styles.button, { backgroundColor: colors.tint }]}
-          onPress={() => router.back()}
+          onPress={() => router.replace('/my-orders')}
         >
-          <Text style={styles.buttonText}>Continue Shopping</Text>
+          <Text style={styles.buttonText}>View My Orders</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

@@ -1,6 +1,7 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
+import { useMiniStores } from '@/hooks/useMiniStores';
 import { getImageUrl } from '@/lib/sanity';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -44,14 +45,35 @@ export default function MiniStoreSearchScreen() {
   const [sortBy, setSortBy] = useState(params.sort || 'recent');
   const [selectedPriceRange, setSelectedPriceRange] = useState(params.price || 'all');
 
-  // Fetch only mini store products
-  const { products, loading } = useMiniStoreProducts();
+  // Fetch both stores and products
+  const { products, loading: productsLoading } = useMiniStoreProducts();
+  const { stores, loading: storesLoading } = useMiniStores();
 
-  // Filter mini store products
+  // Filter both stores and products
+  const filteredStores = useMemo(() => {
+    let filtered = stores;
+
+    // Filter stores by search query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(store =>
+        store.name.toLowerCase().includes(query) ||
+        (store.description && store.description.toLowerCase().includes(query))
+      );
+    }
+
+    // Filter stores by category
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(store => store.categories === selectedCategory);
+    }
+
+    return filtered;
+  }, [stores, searchQuery, selectedCategory]);
+
   const filteredProducts = useMemo(() => {
     let filtered = products;
 
-    // Filter by search query
+    // Filter products by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(product =>
@@ -60,12 +82,12 @@ export default function MiniStoreSearchScreen() {
       );
     }
 
-    // Filter by category
+    // Filter products by category
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(product => product.category === selectedCategory);
     }
 
-    // Filter by price range
+    // Filter products by price range
     if (selectedPriceRange !== 'all') {
       filtered = filtered.filter(product => {
         const price = product.discountedPrice || product.price;
@@ -105,8 +127,64 @@ export default function MiniStoreSearchScreen() {
     return filtered;
   }, [products, searchQuery, selectedCategory, sortBy, selectedPriceRange]);
 
+  const handleStorePress = (store: any) => {
+    router.push(`/store/${store.slug?.current}`);
+  };
+
   const handleProductPress = (product: any) => {
     router.push(`/product/mini/${product._id}`);
+  };
+
+  const renderStore = ({ item }: { item: any }) => {
+    const logoUrl = item.logo ? getImageUrl(item.logo, 60, 60) : null;
+    const bannerUrl = item.coverImage ? getImageUrl(item.coverImage, 300, 150) : null;
+
+    return (
+      <TouchableOpacity
+        style={styles.storeResultItem}
+        onPress={() => handleStorePress(item)}
+        activeOpacity={0.9}
+      >
+        <View style={styles.storeResultImage}>
+          {bannerUrl ? (
+            <Image source={{ uri: bannerUrl }} style={styles.storeResultImageContent} resizeMode="cover" />
+          ) : (
+            <View style={[styles.storeResultImagePlaceholder, { backgroundColor: colors.neutral }]}>
+              <IconSymbol name="storefront.fill" size={32} color={colors.border} />
+            </View>
+          )}
+        </View>
+        <View style={styles.storeResultInfo}>
+          <View style={styles.storeResultHeader}>
+            <View style={styles.storeResultLogo}>
+              {logoUrl ? (
+                <Image source={{ uri: logoUrl }} style={styles.storeResultLogoContent} resizeMode="cover" />
+              ) : (
+                <View style={[styles.storeResultLogoPlaceholder, { backgroundColor: colors.neutral }]}>
+                  <IconSymbol name="storefront.fill" size={20} color={colors.border} />
+                </View>
+              )}
+            </View>
+            <View style={styles.storeResultDetails}>
+              <Text style={[styles.storeResultName, { color: colors.text }]} numberOfLines={2}>
+                {item.name}
+              </Text>
+              <Text style={[styles.storeResultMeta, { color: colors.textSecondary }]}>
+                {item.productCount || 0} products
+              </Text>
+              {item.rating && (
+                <View style={styles.storeResultRating}>
+                  <IconSymbol name="star.fill" size={12} color="#FFD700" />
+                  <Text style={[styles.storeResultRatingText, { color: colors.textSecondary }]}>
+                    {item.rating.toFixed(1)}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
   };
 
   const renderProduct = ({ item }: { item: any }) => {
@@ -223,28 +301,70 @@ export default function MiniStoreSearchScreen() {
       </View>
 
       {/* Results */}
-      {loading ? (
+      {storesLoading || productsLoading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.tint} />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading mini stores...</Text>
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading stores and products...</Text>
         </View>
       ) : (
-        <FlatList
-          data={filteredProducts}
-          renderItem={renderProduct}
-          keyExtractor={item => item._id}
-          contentContainerStyle={styles.resultsContainer}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
+        <>
+          {/* Stores Section */}
+          {filteredStores.length > 0 && (
+            <View style={styles.sectionContainer}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Mini Stores</Text>
+              <FlatList
+                data={filteredStores}
+                renderItem={renderStore}
+                keyExtractor={item => item._id}
+                contentContainerStyle={styles.storesContainer}
+                showsVerticalScrollIndicator={false}
+                ListEmptyComponent={
+                  <View style={styles.emptyState}>
+                    <IconSymbol name="storefront.fill" size={64} color={colors.textSecondary} />
+                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No stores found</Text>
+                    <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+                      Try adjusting your search or filters
+                    </Text>
+                  </View>
+                }
+              />
+            </View>
+          )}
+
+          {/* Products Section */}
+          {filteredProducts.length > 0 && (
+            <View style={styles.sectionContainer}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Products</Text>
+              <FlatList
+                data={filteredProducts}
+                renderItem={renderProduct}
+                keyExtractor={item => item._id}
+                contentContainerStyle={styles.resultsContainer}
+                showsVerticalScrollIndicator={false}
+                ListEmptyComponent={
+                  <View style={styles.emptyState}>
+                    <IconSymbol name="magnifyingglass" size={64} color={colors.textSecondary} />
+                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No products found</Text>
+                    <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+                      Try adjusting your search or filters
+                    </Text>
+                  </View>
+                }
+              />
+            </View>
+          )}
+
+          {/* Both Empty */}
+          {filteredStores.length === 0 && filteredProducts.length === 0 && (
             <View style={styles.emptyState}>
               <IconSymbol name="magnifyingglass" size={64} color={colors.textSecondary} />
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>No products found</Text>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>No stores or products found</Text>
               <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
                 Try adjusting your search or filters
               </Text>
             </View>
-          }
-        />
+          )}
+        </>
       )}
     </SafeAreaView>
   );
@@ -258,6 +378,94 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
+  },
+  sectionContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 12,
+    color: '#000',
+  },
+  storesContainer: {
+    gap: 12,
+  },
+  storeResultItem: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  storeResultImage: {
+    height: 120,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    overflow: 'hidden',
+  },
+  storeResultImageContent: {
+    width: '100%',
+    height: '100%',
+  },
+  storeResultImagePlaceholder: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  storeResultInfo: {
+    padding: 12,
+  },
+  storeResultHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  storeResultLogo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginRight: 12,
+  },
+  storeResultLogoContent: {
+    width: '100%',
+    height: '100%',
+  },
+  storeResultLogoPlaceholder: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f3f4f6',
+  },
+  storeResultDetails: {
+    flex: 1,
+  },
+  storeResultName: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  storeResultMeta: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  storeResultRating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  storeResultRatingText: {
+    fontSize: 12,
+    color: '#6b7280',
   },
   filterScroll: {
     marginBottom: 12,

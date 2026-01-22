@@ -12,7 +12,7 @@ import { useMiniStoreCategories } from '@/hooks/useMiniStoreCategories';
 import { useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, RefreshControl, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, RefreshControl, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function MiniStoresScreen() {
@@ -190,6 +190,28 @@ export default function MiniStoresScreen() {
 
         {/* Bottom Spacing */}
         <View style={styles.bottomSpacing} />
+
+        {/* Start Your Own Store Section */}
+        <View style={[styles.startStoreSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.startStoreContent}>
+            <IconSymbol name="storefront.fill" size={32} color={colors.tint} />
+            <Text style={[styles.startStoreTitle, { color: colors.text }]}>
+              Want to start your very own Mini store?
+            </Text>
+            <Text style={[styles.startStoreSubtitle, { color: colors.textSecondary }]}>
+              Turn your passion into profit with our easy-to-use platform
+            </Text>
+            <TouchableOpacity 
+              style={[styles.startStoreButton, { backgroundColor: colors.tint }]}
+              onPress={() => router.push('/start-mini-store')}
+            >
+              <Text style={styles.startStoreButtonText}>
+                Click here to turn one day into day one
+              </Text>
+              <IconSymbol name="chevron.right" size={16} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+        </View>
       </Animated.ScrollView>
     </SafeAreaView>
   );
@@ -278,5 +300,47 @@ const styles = StyleSheet.create({
   },
   bottomSpacing: {
     height: 120,
+  },
+  startStoreSection: {
+    marginHorizontal: 16,
+    marginVertical: 20,
+    padding: 24,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  startStoreContent: {
+    alignItems: 'center',
+    gap: 16,
+  },
+  startStoreTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  startStoreSubtitle: {
+    fontSize: 14,
+    textAlign: 'center',
+    color: '#6B7280',
+    marginBottom: 20,
+  },
+  startStoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  startStoreButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
 });
