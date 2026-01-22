@@ -22,6 +22,21 @@ export function urlFor(source: any) {
 export function getImageUrl(source: any, width?: number, height?: number) {
   if (!source) return null;
   
+  // If source is already a URL string, return it as-is
+  if (typeof source === 'string') {
+    // If it's already a full URL with query params, return it
+    if (source.includes('?')) {
+      return source;
+    }
+    // If it's a Sanity URL without dimensions, add them if provided
+    if (source.includes('cdn.sanity.io') && width && height) {
+      const separator = source.includes('?') ? '&' : '?';
+      return `${source}${separator}w=${width}&h=${height}`;
+    }
+    return source;
+  }
+  
+  // If source is a Sanity image reference object, use the builder
   let urlBuilder = builder.image(source);
   
   if (width) {

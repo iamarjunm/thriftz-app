@@ -11,9 +11,10 @@ const { width } = Dimensions.get('window');
 interface ProductCardProps {
   product: MiniStoreProduct;
   onPress?: () => void;
+  cardWidth?: number;
 }
 
-export function ProductCard({ product, onPress }: ProductCardProps) {
+export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
   const { theme, colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { animatedStyle, playAnimation } = useWishlistAnimation();
@@ -56,7 +57,11 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: cardTheme.cardBg }]}>
+    <View style={[styles.card, { 
+      backgroundColor: cardTheme.cardBg,
+      width: cardWidth || (width - 48) / 2,
+      height: (cardWidth || (width - 48) / 2) + 55,
+    }]}>
       {/* Top Image Section */}
       <TouchableOpacity style={styles.imageWrapper} onPress={onPress}>
         {imageUrl ? (
@@ -104,14 +109,6 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
           {product.title}
         </Text>
 
-        {/* Price Display */}
-        <View style={styles.priceContainer}>
-          <Text style={[styles.price, { color: cardTheme.priceText }]}>₹{price}</Text>
-          {discount > 0 && (
-            <Text style={[styles.discount, { color: cardTheme.discountGreen }]}>{discount}% off</Text>
-          )}
-        </View>
-
         {/* Stock Info */}
         <>
           {product.stock <= 5 && product.stock > 0 && (
@@ -158,8 +155,6 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    width: (width - 48) / 2, // Reduced spacing between cards
-    height: (width - 48) / 2 + 55, // Increased by 15px (was 40)
     borderRadius: 20,
     overflow: 'hidden',
     padding: 8,
@@ -254,7 +249,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 4,
     flex: 1,
-    paddingBottom: 14, // Increased from 10 to give more space for buttons
+    paddingBottom: 14,
   },
   titleRow: {
     flexDirection: 'row',
@@ -267,9 +262,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   title: {
-    fontSize: 10, // Reduced from 11
-    fontWeight: '800', // Extra bold
-    color: '#000', // Black color
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#000',
+    marginBottom: 5,
   },
   subTitle: {
     fontSize: 7, // Reduced from 8
@@ -297,7 +293,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 'auto',
+    marginTop: 2,
     marginBottom: 2,
   },
   priceButtonRow: {

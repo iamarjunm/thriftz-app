@@ -14,12 +14,11 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
   const { width } = useWindowDimensions();
 
   const layout = useMemo(() => {
-    const horizontalPadding = 12; // Reduced from 16 to 12 for more compact layout
-    const columnGap = 12; // Reduced gap between items
-    const columns = 3;
-
-    const availableWidth = width - horizontalPadding * 2;
-    const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
+    // Use exact same calculation as buy/lend ProductCard
+    const cardWidth = (width - 48) / 2; // Same as buy/lend: (width - 48) / 2
+    const horizontalPadding = 16;
+    const columnGap = 16;
+    const columns = 2;
 
     return {
       columns,
@@ -52,6 +51,7 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
             <ProductCard
               product={product}
               onPress={() => onProductPress?.(product)}
+              cardWidth={layout.cardWidth}
             />
           </View>
         );

@@ -126,21 +126,6 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
           {product.title}
         </ThemedText>
 
-        {/* Price Display */}
-        <View style={styles.priceContainer}>
-          <ThemedText style={[styles.price, { color: theme.priceText }]}>
-            ₹{displayPrice?.toLocaleString('en-IN') || product.price.toLocaleString('en-IN')}
-            {priceLabel && (
-              <ThemedText style={[styles.priceLabel, { color: theme.textSecondary }]}>
-                {priceLabel}
-              </ThemedText>
-            )}
-          </ThemedText>
-          {product.isNegotiable && (
-            <ThemedText style={[styles.discount, { color: theme.discountGreen }]}>Negotiable</ThemedText>
-          )}
-        </View>
-
         {/* Buttons at Bottom */}
         <View style={styles.buttonRow}>
           <TouchableOpacity 
@@ -252,7 +237,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 4,
     flex: 1,
-    paddingBottom: 15, // Increased from 16 to give more space for buttons
+    paddingBottom: 15,
   },
   titleRow: {
     flexDirection: 'row',
@@ -265,9 +250,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   title: {
-    fontSize: 11, // Reduced from 14
-    fontWeight: '800', // Extra bold
-    color: '#000', // Black color
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#000',
+    marginBottom: 5,
   },
   subTitle: {
     fontSize: 8, // Reduced from 11
@@ -322,7 +308,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 'auto',
+    marginTop: 2,
     marginBottom: 2,
   },
   priceButtonRow: {
