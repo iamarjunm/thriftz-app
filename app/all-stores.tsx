@@ -19,6 +19,7 @@ import { StoreCard } from '@/components/mini-stores/StoreCard';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMiniStores } from '@/hooks/useMiniStores';
 import { getImageUrl } from '@/lib/sanity';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Category mapping
 const CATEGORY_MAP: Record<string, string> = {
@@ -39,6 +40,10 @@ export default function AllStoresScreen() {
   const { stores, loading, error } = useMiniStores();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const insets = useSafeAreaInsets();
+  const headerColors = isDark
+    ? [colors.background, `${colors.tint}CC`]
+    : ['#f9f7ff', colors.tint];
 
   // Get unique categories from stores
   const categories = useMemo(() => {
@@ -71,6 +76,7 @@ export default function AllStoresScreen() {
         logo={(item.logo ? getImageUrl(item.logo, 100, 100) : 'https://via.placeholder.com/100') || ''}
         banner={(item.coverImage ? getImageUrl(item.coverImage, 400, 150) : 'https://via.placeholder.com/400x150') || ''}
         slug={item.slug?.current}
+        hideVisitButton
       />
     </View>
   );
@@ -118,10 +124,10 @@ export default function AllStoresScreen() {
       
       {/* Header with Gradient */}
       <LinearGradient
-        colors={isDark ? [colors.tint, `${colors.tint}CC`] as const : ['#7B61FF', '#9C8BFF']}
+        colors={headerColors as any}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={styles.headerGradient}
+        style={[styles.headerGradient, { paddingTop: insets.top + 12 }]}
       >
         <View style={styles.header}>
           <TouchableOpacity 
@@ -139,7 +145,15 @@ export default function AllStoresScreen() {
 
         {/* Search Bar */}
         <View style={styles.searchContainer}>
-          <View style={[styles.searchBar, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#fff' }]}>
+          <View
+            style={[
+              styles.searchBar,
+              {
+                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#fff',
+                borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(17,24,39,0.08)',
+              },
+            ]}
+          >
             <IconSymbol name="magnifyingglass" size={20} color={isDark ? colors.textSecondary : '#666'} />
             <TextInput
               style={[styles.searchInput, { color: colors.text }]}
@@ -239,14 +253,18 @@ const styles = StyleSheet.create({
   },
   headerGradient: {
     paddingTop: 12,
-    paddingBottom: 16,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 8,
   },
   backButton: {
     width: 40,
@@ -262,33 +280,35 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#fff',
   },
   headerSubtitle: {
     fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: 'rgba(255, 255, 255, 0.9)',
     marginTop: 2,
   },
   placeholder: {
     width: 40,
   },
   searchContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 6,
     paddingTop: 12,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
   },
   searchInput: {
     flex: 1,
@@ -300,39 +320,43 @@ const styles = StyleSheet.create({
     fontWeight: '300',
   },
   categorySection: {
-    paddingVertical: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
     borderBottomWidth: 1,
   },
   categoriesContainer: {
-    paddingHorizontal: 16,
-    gap: 8,
+    paddingHorizontal: 10,
+    gap: 10,
   },
   categoryChip: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 20,
     marginRight: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
   },
   categoryText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   categoryTextActive: {
     color: '#fff',
   },
   gridContent: {
-    paddingHorizontal: 8, // Reduced from 12
-    paddingTop: 12, // Reduced from 16
-    paddingBottom: 24,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 32,
   },
   columnWrapper: {
     justifyContent: 'space-between',
-    marginBottom: 8, // Reduced from 12
-    gap: 8, // Add gap between columns
+    marginBottom: 16,
+    columnGap: 12,
   },
   cardWrapper: {
     flex: 1,
-    marginHorizontal: 4, // Add horizontal margin
+    flexBasis: '48%',
+    maxWidth: '48%',
   },
   emptyState: {
     alignItems: 'center',

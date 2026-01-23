@@ -14,11 +14,11 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
   const { width } = useWindowDimensions();
 
   const layout = useMemo(() => {
-    // Use exact same calculation as buy/lend ProductCard
-    const cardWidth = (width - 48) / 2; // Same as buy/lend: (width - 48) / 2
+    // 3 columns layout - consistent sizing
+    const cardWidth = (width - 54) / 3;
     const horizontalPadding = 16;
-    const columnGap = 16;
-    const columns = 2;
+    const columnGap = 9;
+    const columns = 3;
 
     return {
       columns,
@@ -30,7 +30,7 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
   
   return (
     <View style={[styles.productsGrid, { 
-      backgroundColor: theme === 'dark' ? colors.background : '#F9FAFB',
+      backgroundColor: '#FFFFFF',
       paddingHorizontal: layout.horizontalPadding,
       justifyContent: 'flex-start',
     }]}>
@@ -64,12 +64,10 @@ const styles = StyleSheet.create({
   productsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingTop: 8,
-    paddingBottom: 8,
+    paddingTop: 6,
+    paddingBottom: 10,
   },
   productCardWrapper: {
-    marginBottom: 12, // Reduced from 18 to 12 for more compact vertical spacing
+    marginBottom: 10,
   },
 });
-//made a few more changes, gotta fix the aspect ratio and sizes nextr
-//what else

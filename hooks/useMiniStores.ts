@@ -43,8 +43,10 @@ const STORES_QUERY = `*[_type == "miniStore"] | order(_createdAt desc) {
     name,
     email
   },
-  "productCount": count(*[_type == "miniStoreProduct" && store._ref == ^._id && status == "active"]),
-  "rating": *[_type == "miniStoreProduct" && store._ref == ^._id && status == "active"][0].store->owner->rating
+  "productCount": count(*[_type == "miniStoreProduct" && references(^._id) && (status == "active" || isActive == true)]),
+  "totalReviews": count(*[_type == "miniStoreReview" && references(^._id) && isApproved == true]),
+  "averageRating": math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating),
+  "rating": coalesce(math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating), 0)
 }`;
 
 const SINGLE_STORE_QUERY = `*[_type == "miniStore" && _id == $storeId][0] {
@@ -65,8 +67,10 @@ const SINGLE_STORE_QUERY = `*[_type == "miniStore" && _id == $storeId][0] {
     name,
     email
   },
-  "productCount": count(*[_type == "miniStoreProduct" && store._ref == ^._id && status == "active"]),
-  "rating": *[_type == "miniStoreProduct" && store._ref == ^._id && status == "active"][0].store->owner->rating
+  "productCount": count(*[_type == "miniStoreProduct" && references(^._id) && (status == "active" || isActive == true)]),
+  "totalReviews": count(*[_type == "miniStoreReview" && references(^._id) && isApproved == true]),
+  "averageRating": math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating),
+  "rating": coalesce(math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating), 0)
 }`;
 
 const STORE_BY_SLUG_QUERY = `*[_type == "miniStore" && slug.current == $slug][0] {

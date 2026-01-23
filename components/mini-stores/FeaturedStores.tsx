@@ -1,24 +1,29 @@
-import { useTheme } from '@/contexts/ThemeContext';
-import { useMiniStores } from '@/hooks/useMiniStores';
-import { getImageUrl } from '@/lib/sanity';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View, Dimensions, Image } from 'react-native';
-import { StoreCard } from './StoreCard';
-
-const { width } = Dimensions.get('window');
+import { useTheme } from "@/contexts/ThemeContext";
+import { useMiniStores } from "@/hooks/useMiniStores";
+import { getImageUrl } from "@/lib/sanity";
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { StoreCard } from "./StoreCard";
 
 // Category mapping
 const CATEGORY_MAP: Record<string, string> = {
-  'clothing-fashion': 'Fashion & Apparel',
-  'electronics': 'Electronics',
-  'books': 'Books & Stationery',
-  'accessories': 'Accessories',
-  'home-garden': 'Home & Garden',
-  'sports-outdoors': 'Sports Equipment',
-  'beauty-health': 'Beauty & Health',
-  'flowers': 'Flowers',
-  'other': 'Other'
+  "clothing-fashion": "Fashion & Apparel",
+  electronics: "Electronics",
+  books: "Books & Stationery",
+  accessories: "Accessories",
+  "home-garden": "Home & Garden",
+  "sports-outdoors": "Sports Equipment",
+  "beauty-health": "Beauty & Health",
+  flowers: "Flowers",
+  other: "Other",
 };
 
 export function FeaturedStores() {
@@ -26,21 +31,45 @@ export function FeaturedStores() {
   const { colors } = useTheme();
   const { stores, loading } = useMiniStores();
 
+  const scrollRef = useRef<ScrollView | null>(null);
+  const [contentWidth, setContentWidth] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const offsetRef = useRef(0);
+
   // Show only premium stores, sorted by product count or rating
   const featuredStores = useMemo(
     () =>
       stores
-        .filter((store) => store.subscriptionPlan === 'premium')
+        .filter((store) => store.subscriptionPlan === "premium")
         .sort((a, b) => (b.productCount || 0) - (a.productCount || 0))
         .slice(0, 6),
-    [stores]
+    [stores],
   );
+
+  useEffect(() => {
+    if (loading) return;
+    if (!featuredStores.length) return;
+    if (!contentWidth || !containerWidth) return;
+
+    const maxOffset = Math.max(0, contentWidth - containerWidth);
+    if (maxOffset <= 0) return;
+
+    const id = setInterval(() => {
+      const next = offsetRef.current + 0.6;
+      offsetRef.current = next >= maxOffset ? 0 : next;
+      scrollRef.current?.scrollTo({ x: offsetRef.current, animated: false });
+    }, 16);
+
+    return () => clearInterval(id);
+  }, [containerWidth, contentWidth, featuredStores.length, loading]);
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>✨ Featured Stores</Text>
-        <TouchableOpacity onPress={() => router.push('/all-stores')}>
+        <Text style={[styles.title, { color: colors.text }]}>
+          ✨ Featured Stores
+        </Text>
+        <TouchableOpacity onPress={() => router.push("/all-stores")}>
           <Text style={[styles.seeAll, { color: colors.tint }]}>View All</Text>
         </TouchableOpacity>
       </View>
@@ -51,40 +80,39 @@ export function FeaturedStores() {
         </View>
       ) : !featuredStores.length ? (
         <View style={styles.emptyContainer}>
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No featured stores found</Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            No featured stores found
+          </Text>
         </View>
       ) : (
-        <View style={styles.collageGrid}>
-          {featuredStores.map((store, index) => (
-            <TouchableOpacity 
-              key={store._id} 
-              style={[
-                styles.storeCardWrapper,
-                index % 2 === 0 ? styles.leftCard : styles.rightCard
-              ]}
-              onPress={() => router.push(`/store/${store.slug?.current}`)}
-            >
-              <View style={styles.miniStoreCard}>
-                {store.coverImage ? (
-                  <Image 
-                    source={{ uri: getImageUrl(store.coverImage, 200, 100) || undefined }} 
-                    style={styles.storeBanner}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <View style={[styles.storeBannerPlaceholder, { backgroundColor: colors.neutral }]}>
-                    <Text style={styles.placeholderText}>{store.name?.charAt(0) || 'S'}</Text>
-                  </View>
-                )}
-                <View style={styles.storeInfo}>
-                  <Text style={[styles.storeName, { color: colors.text }]} numberOfLines={1}>
-                    {store.name}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.storesContainer}
+        >
+          {featuredStores.map((store) => (
+            <View key={store._id} style={styles.storeCardWrapper}>
+              <StoreCard
+                id={store._id}
+                name={store.name}
+                category={CATEGORY_MAP[store.categories] || store.categories}
+                productsCount={store.productCount || 0}
+                rating={store.rating || 0}
+                logo={
+                  store.logo
+                    ? (getImageUrl(store.logo, 100, 100) ?? undefined)
+                    : undefined
+                }
+                banner={
+                  store.coverImage
+                    ? (getImageUrl(store.coverImage, 400, 150) ?? undefined)
+                    : undefined
+                }
+                slug={store.slug?.current}
+              />
+            </View>
           ))}
-        </View>
+        </ScrollView>
       )}
     </View>
   );
@@ -95,82 +123,38 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     marginBottom: 12,
   },
   title: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   seeAll: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   loadingContainer: {
     paddingVertical: 40,
-    alignItems: 'center',
+    alignItems: "center",
   },
   emptyContainer: {
     paddingVertical: 40,
-    alignItems: 'center',
+    alignItems: "center",
   },
   emptyText: {
     fontSize: 16,
-    color: '#9CA3AF',
+    color: "#9CA3AF",
   },
-  collageGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  storesContainer: {
     paddingHorizontal: 16,
-    justifyContent: 'space-between',
+    paddingBottom: 8,
   },
   storeCardWrapper: {
-    width: (width - 48) / 4, // 4 cards per row (half of previous size)
-    marginBottom: 12,
-  },
-  miniStoreCard: {
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-  },
-  storeBanner: {
-    width: '100%',
-    height: 60,
-  },
-  storeBannerPlaceholder: {
-    width: '100%',
-    height: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F3F4F6',
-  },
-  placeholderText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#9CA3AF',
-  },
-  storeInfo: {
-    padding: 8,
-  },
-  storeName: {
-    fontSize: 11,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  leftCard: {
-    marginRight: 4,
-  },
-  rightCard: {
-    marginLeft: 4,
+    width: 240,
+    marginRight: 16,
   },
 });

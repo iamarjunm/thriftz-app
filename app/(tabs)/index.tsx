@@ -126,30 +126,6 @@ export default function HomeScreen() {
         {/* Promo carousel */}
         <PromoCarousel />
 
-        <View style={styles.ctaRow}>
-          <Pressable
-            style={[styles.ctaButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={() => router.push({ pathname: '/create-listing' } as any)}
-          >
-            <View style={[styles.ctaIcon, { backgroundColor: colors.neutral }]}
-                  >
-              <IconSymbol name="tag.fill" size={18} color={colors.icon} />
-            </View>
-            <ThemedText style={[styles.ctaText, { color: colors.text }]}>Create new listing</ThemedText>
-          </Pressable>
-
-          <Pressable
-            style={[styles.ctaButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={() => router.push({ pathname: '/start-mini-store' } as any)}
-          >
-            <View style={[styles.ctaIcon, { backgroundColor: colors.neutral }]}
-                  >
-              <IconSymbol name="storefront.fill" size={18} color={colors.icon} />
-            </View>
-            <ThemedText style={[styles.ctaText, { color: colors.text }]}>Start your own mini store</ThemedText>
-          </Pressable>
-        </View>
-
         <View style={styles.sectionRow}>
           <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Categories</ThemedText>
           <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/search')}>
@@ -210,36 +186,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     // backgroundColor set dynamically via SafeAreaView
-  },
-  ctaRow: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 2,
-  },
-  ctaButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  ctaIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.2,
   },
   aboutSection: {
     alignItems: 'center',

@@ -1,7 +1,7 @@
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, ImageBackground, ScrollView, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Animated, ImageBackground, ScrollView, StyleSheet, useColorScheme, useWindowDimensions, View, Easing } from 'react-native';
 
 type Banner = {
   id: string;
@@ -40,6 +40,8 @@ export function PromoCarousel() {
   const { colors } = useTheme();
   const colorScheme = useColorScheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.95)).current;
+  const scrollX = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
 
   const layout = useMemo(() => {
@@ -57,13 +59,23 @@ export function PromoCarousel() {
   }, [width]);
 
   useEffect(() => {
-    // Fade in animation
+    // Fade in and scale animation
     fadeAnim.setValue(0);
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 600,
-      useNativeDriver: true,
-    }).start();
+    scaleAnim.setValue(0.95);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 8,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+    ]).start();
   }, [bannerIndex]);
 
   useEffect(() => {
@@ -75,15 +87,21 @@ export function PromoCarousel() {
     return () => clearInterval(interval);
   }, [bannerIndex, layout.bannerWidth, layout.gap]);
 
-  const handleScroll = (e: any) => {
-    const idx = Math.round(e.nativeEvent.contentOffset.x / (layout.bannerWidth + layout.gap));
-    if (idx !== bannerIndex) {
-      setBannerIndex(idx);
+  const handleScroll = Animated.event(
+    [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+    { 
+      useNativeDriver: false,
+      listener: (e: any) => {
+        const idx = Math.round(e.nativeEvent.contentOffset.x / (layout.bannerWidth + layout.gap));
+        if (idx !== bannerIndex && idx >= 0 && idx < BANNERS.length) {
+          setBannerIndex(idx);
+        }
+      }
     }
-  };
+  );
 
    return (
-    <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
+    <Animated.View style={[styles.container]}>
       <ScrollView
         ref={bannerRef}
         horizontal
@@ -91,42 +109,66 @@ export function PromoCarousel() {
         showsHorizontalScrollIndicator={false}
         onScroll={handleScroll}
         scrollEventThrottle={16}
+        decelerationRate="fast"
+        snapToInterval={layout.bannerWidth + layout.gap}
         contentContainerStyle={[styles.scrollContent, { paddingHorizontal: layout.horizontalPadding }]}
       >
-        {BANNERS.map((banner) => (
-          <View 
-            key={banner.id} 
-            style={[
-              styles.banner, 
-              { 
-                width: layout.bannerWidth,
-                height: layout.bannerHeight,
-                backgroundColor: colorScheme === 'dark' ? colors.card : '#FFFFFF',
-                shadowColor: colorScheme === 'dark' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.1)',
-              }
-            ]}
-          >
-            <ImageBackground source={{ uri: banner.imageUri }} style={styles.image} imageStyle={styles.imageRadius}>
-              <View style={styles.bannerContent}>
-                <View style={styles.textScrim}>
-                  <ThemedText style={styles.title}>{banner.title}</ThemedText>
-                  <ThemedText style={styles.subtitle}>{banner.subtitle}</ThemedText>
-                </View>
-              </View>
-            </ImageBackground>
-          </View>
-        ))}
+        {BANNERS.map((banner, index) => {
+          const inputRange = [
+            (index - 1) * (layout.bannerWidth + layout.gap),
+            index * (layout.bannerWidth + layout.gap),
+            (index + 1) * (layout.bannerWidth + layout.gap),
+          ];
+          
+          const scale = scrollX.interpolate({
+            inputRange,
+            outputRange: [0.92, 1, 0.92],
+            extrapolate: 'clamp',
+          });
+          
+          const opacity = scrollX.interpolate({
+            inputRange,
+            outputRange: [0.5, 1, 0.5],
+            extrapolate: 'clamp',
+          });
+          
+          return (
+            <Animated.View 
+              key={banner.id} 
+              style={[
+                styles.banner, 
+                { 
+                  width: layout.bannerWidth,
+                  height: layout.bannerHeight,
+                  backgroundColor: colorScheme === 'dark' ? colors.card : '#FFFFFF',
+                  shadowColor: colorScheme === 'dark' ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.15)',
+                  transform: [{ scale }],
+                  opacity,
+                }
+              ]}
+            >
+              <ImageBackground source={{ uri: banner.imageUri }} style={styles.image} imageStyle={styles.imageRadius}>
+                <View style={styles.overlay} />
+                <Animated.View style={[styles.bannerContent, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
+                  <View style={styles.textScrim}>
+                    <ThemedText style={styles.title}>{banner.title}</ThemedText>
+                    <ThemedText style={styles.subtitle}>{banner.subtitle}</ThemedText>
+                  </View>
+                </Animated.View>
+              </ImageBackground>
+            </Animated.View>
+          );
+        })}
       </ScrollView>
-      <View style={[styles.indicators, { paddingHorizontal: layout.horizontalPadding }]}
-      >
+      <View style={[styles.indicators, { paddingHorizontal: layout.horizontalPadding }]}>
         {BANNERS.map((_, i) => (
-          <View 
+          <Animated.View 
             key={i} 
             style={[
               styles.dot, 
               i === bannerIndex 
                 ? [styles.dotActive, { backgroundColor: colors.tint }]
-                : { backgroundColor: colorScheme === 'dark' ? 'rgba(255,255,255,0.25)' : 'rgba(17,24,39,0.14)' }
+                : { backgroundColor: colorScheme === 'dark' ? 'rgba(255,255,255,0.3)' : 'rgba(17,24,39,0.2)' }
             ]} 
           />
         ))}
@@ -145,62 +187,72 @@ const styles = StyleSheet.create({
   },
   banner: {
     marginRight: 12,
-    borderRadius: 18,
+    borderRadius: 20,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
   },
   image: {
     flex: 1,
   },
   imageRadius: {
-    borderRadius: 18,
+    borderRadius: 20,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.15)',
+    borderRadius: 20,
   },
   bannerContent: {
     position: 'absolute',
-    left: 18,
-    bottom: 18,
+    left: 20,
+    bottom: 20,
   },
   textScrim: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     borderWidth: 1,
-    borderColor: 'rgba(17, 24, 39, 0.06)',
+    borderColor: 'rgba(17, 24, 39, 0.08)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
   },
   title: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
-    letterSpacing: -0.3,
-    lineHeight: 26,
+    letterSpacing: -0.5,
+    lineHeight: 28,
     fontFamily: 'Inter-Bold',
   },
   subtitle: {
     marginTop: 2,
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
-    letterSpacing: -0.3,
-    lineHeight: 26,
+    letterSpacing: -0.5,
+    lineHeight: 28,
     fontFamily: 'Inter-Bold',
   },
   indicators: {
     flexDirection: 'row',
     justifyContent: 'flex-start',
-    gap: 6,
-    marginTop: 10,
+    gap: 8,
+    marginTop: 12,
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   dotActive: {
-    width: 18,
-    height: 6,
-    borderRadius: 3,
+    width: 24,
+    height: 8,
+    borderRadius: 4,
   },
 });
 

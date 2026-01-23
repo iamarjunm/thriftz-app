@@ -1,16 +1,17 @@
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { SortByType } from './types';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useState } from 'react';
 
 interface ProductSortBarProps {
-  productCount: number;
   sortBy: SortByType;
   onSortByChange: (sortType: SortByType) => void;
 }
 
-export function ProductSortBar({ productCount, sortBy, onSortByChange }: ProductSortBarProps) {
+export function ProductSortBar({ sortBy, onSortByChange }: ProductSortBarProps) {
   const { theme, colors } = useTheme();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   
   const sortOptions: { key: SortByType; label: string; icon: IconSymbolName }[] = [
     { key: 'recent', label: 'Recent', icon: 'sparkles' },
@@ -18,122 +19,132 @@ export function ProductSortBar({ productCount, sortBy, onSortByChange }: Product
     { key: 'price-low', label: 'Price Low', icon: 'tag.fill' },
     { key: 'price-high', label: 'Price High', icon: 'tag.fill' },
   ];
+
+  const currentSort = sortOptions.find(opt => opt.key === sortBy);
+
+  const handleSortSelect = (key: SortByType) => {
+    onSortByChange(key);
+    setDropdownOpen(false);
+  };
   
   return (
-    <View style={[styles.sortBar, { 
-      backgroundColor: colors.background,
-      borderBottomColor: colors.border,
-    }]}>
-      <View style={styles.sortHeader}>
-        <Text style={[styles.resultCount, { color: colors.text }]}>{productCount} products</Text>
-        <View style={[styles.sortByLabel, { 
-          backgroundColor: theme === 'dark' ? colors.neutral : '#F9FAFB' 
-        }]}>
-          <IconSymbol name="tag.fill" size={14} color={colors.textSecondary} />
-          <Text style={[styles.sortByText, { color: colors.textSecondary }]}>Sort by</Text>
-        </View>
+    <>
+      <View style={[styles.sortBar, { 
+        backgroundColor: colors.background,
+        borderBottomColor: colors.border,
+      }]}>
+        {/* Dropdown Button */}
+        <TouchableOpacity 
+          style={[styles.dropdownButton, { 
+            backgroundColor: theme === 'dark' ? colors.neutral : '#F9FAFB',
+            borderColor: colors.border,
+          }]}
+          onPress={() => setDropdownOpen(true)}
+        >
+          <IconSymbol name={currentSort?.icon || 'tag.fill'} size={14} color={colors.tint} />
+          <Text style={[styles.dropdownButtonText, { color: colors.text }]}>
+            {currentSort?.label || 'Sort'}
+          </Text>
+          <IconSymbol name="chevron.down" size={12} color={colors.textSecondary} />
+        </TouchableOpacity>
       </View>
-      
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.sortOptions}
+
+      {/* Modal Dropdown Menu */}
+      <Modal
+        visible={dropdownOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDropdownOpen(false)}
       >
-        {sortOptions.map(opt => {
-          const isActive = sortBy === opt.key;
-          return (
-            <TouchableOpacity
-              key={opt.key}
-              style={[
-                styles.sortChip, 
-                { 
-                  backgroundColor: isActive 
-                    ? colors.tint 
-                    : (theme === 'dark' ? colors.neutral : '#F9FAFB'),
-                  borderColor: isActive 
-                    ? colors.tint 
-                    : (theme === 'dark' ? colors.border : '#F1F5F9'),
-                },
-                isActive && styles.sortChipActive
-              ]}
-              onPress={() => onSortByChange(opt.key)}
-            >
-              <IconSymbol 
-                name={opt.icon} 
-                size={14} 
-                color={isActive ? '#FFFFFF' : colors.tint} 
-              />
-              <Text style={[
-                styles.sortChipText, 
-                { color: isActive ? '#FFFFFF' : colors.textSecondary },
-                isActive && styles.sortChipTextActive
-              ]}>
-                {opt.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-    </View>
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setDropdownOpen(false)}
+          activeOpacity={1}
+        >
+          <View style={[styles.dropdownMenu, { 
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          }]}>
+            {sortOptions.map((opt, index) => (
+              <TouchableOpacity
+                key={opt.key}
+                style={[
+                  styles.dropdownOption,
+                  sortBy === opt.key && [styles.dropdownOptionActive, { backgroundColor: `${colors.tint}15` }],
+                  index < sortOptions.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: 1 },
+                ]}
+                onPress={() => handleSortSelect(opt.key)}
+              >
+                <IconSymbol 
+                  name={opt.icon} 
+                  size={14} 
+                  color={sortBy === opt.key ? colors.tint : colors.textSecondary} 
+                />
+                <Text style={[
+                  styles.dropdownOptionText,
+                  { color: sortBy === opt.key ? colors.tint : colors.text },
+                  sortBy === opt.key && { fontWeight: '700' }
+                ]}>
+                  {opt.label}
+                </Text>
+                {sortBy === opt.key && (
+                  <IconSymbol name="checkmark" size={14} color={colors.tint} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   sortBar: {
-    paddingVertical: 18,
-    paddingHorizontal: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     borderBottomWidth: 1,
   },
-  sortHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  resultCount: {
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  sortByLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-  },
-  sortByText: {
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-  },
-  sortOptions: {
-    gap: 10,
-    paddingRight: 20,
-  },
-  sortChip: {
+  dropdownButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 24,
-    borderWidth: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignSelf: 'flex-start',
   },
-  sortChipActive: {
-    shadowColor: '#7B61FF',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
+  dropdownButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
-  sortChipText: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.1,
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-start',
+    paddingTop: 100,
+    paddingHorizontal: 16,
   },
-  sortChipTextActive: {
-    fontWeight: '800',
+  dropdownMenu: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+    maxHeight: 300,
+  },
+  dropdownOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  dropdownOptionActive: {
+    borderBottomWidth: 0,
+  },
+  dropdownOptionText: {
+    fontSize: 13,
+    fontWeight: '500',
+    flex: 1,
   },
 });
