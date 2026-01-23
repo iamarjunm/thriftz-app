@@ -1,71 +1,78 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  SafeAreaView, 
-  TextInput,
-  FlatList,
-  TouchableOpacity,
-  ScrollView,
-  StatusBar,
-  Dimensions,
-  ActivityIndicator
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { StoreCard } from '@/components/mini-stores/StoreCard';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useMiniStores } from '@/hooks/useMiniStores';
-import { getImageUrl } from '@/lib/sanity';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StoreCard } from "@/components/mini-stores/StoreCard";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useMiniStores } from "@/hooks/useMiniStores";
+import { getImageUrl } from "@/lib/sanity";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
+import React, { useMemo, useState } from "react";
+import {
+    ActivityIndicator,
+    Dimensions,
+    FlatList,
+    SafeAreaView,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Category mapping
 const CATEGORY_MAP: Record<string, string> = {
-  'clothing-fashion': 'Fashion & Apparel',
-  'electronics': 'Electronics',
-  'books': 'Books & Stationery',
-  'accessories': 'Accessories',
-  'home-garden': 'Home & Garden',
-  'sports-outdoors': 'Sports Equipment',
-  'beauty-health': 'Beauty & Health',
-  'flowers': 'Flowers',
-  'other': 'Other'
+  "clothing-fashion": "Fashion & Apparel",
+  electronics: "Electronics",
+  books: "Books & Stationery",
+  accessories: "Accessories",
+  "home-garden": "Home & Garden",
+  "sports-outdoors": "Sports Equipment",
+  "beauty-health": "Beauty & Health",
+  flowers: "Flowers",
+  other: "Other",
 };
 
 export default function AllStoresScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const { stores, loading, error } = useMiniStores();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const insets = useSafeAreaInsets();
   const headerColors = isDark
     ? [colors.background, `${colors.tint}CC`]
-    : ['#f9f7ff', colors.tint];
+    : ["#f9f7ff", colors.tint];
 
   // Get unique categories from stores
   const categories = useMemo(() => {
-    const uniqueCategories = new Set(stores.map(store => CATEGORY_MAP[store.categories] || store.categories));
-    return ['All', ...Array.from(uniqueCategories)];
+    const uniqueCategories = new Set(
+      stores.map((store) => CATEGORY_MAP[store.categories] || store.categories),
+    );
+    return ["All", ...Array.from(uniqueCategories)];
   }, [stores]);
 
   // Filter stores based on search and category
   const filteredStores = useMemo(() => {
-    return stores.filter(store => {
-      const matchesSearch = searchQuery.length === 0 || 
+    return stores.filter((store) => {
+      const matchesSearch =
+        searchQuery.length === 0 ||
         store.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (CATEGORY_MAP[store.categories] || store.categories).toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesCategory = selectedCategory === 'All' || 
-        (CATEGORY_MAP[store.categories] || store.categories) === selectedCategory;
-      
+        (CATEGORY_MAP[store.categories] || store.categories)
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase());
+
+      const matchesCategory =
+        selectedCategory === "All" ||
+        (CATEGORY_MAP[store.categories] || store.categories) ===
+          selectedCategory;
+
       return matchesSearch && matchesCategory;
     });
   }, [stores, searchQuery, selectedCategory]);
 
-  const renderStoreCard = ({ item }: { item: typeof stores[0] }) => (
+  const renderStoreCard = ({ item }: { item: (typeof stores)[0] }) => (
     <View style={styles.cardWrapper}>
       <StoreCard
         id={item._id}
@@ -73,8 +80,16 @@ export default function AllStoresScreen() {
         category={CATEGORY_MAP[item.categories] || item.categories}
         productsCount={item.productCount || 0}
         rating={item.rating || 0}
-        logo={(item.logo ? getImageUrl(item.logo, 100, 100) : 'https://via.placeholder.com/100') || ''}
-        banner={(item.coverImage ? getImageUrl(item.coverImage, 400, 150) : 'https://via.placeholder.com/400x150') || ''}
+        logo={
+          (item.logo
+            ? getImageUrl(item.logo, 100, 100)
+            : "https://via.placeholder.com/100") || ""
+        }
+        banner={
+          (item.coverImage
+            ? getImageUrl(item.coverImage, 400, 150)
+            : "https://via.placeholder.com/400x150") || ""
+        }
         slug={item.slug?.current}
         hideVisitButton
       />
@@ -83,7 +98,7 @@ export default function AllStoresScreen() {
 
   // Calculate card width based on screen width - 2 columns for mobile, more for tablets
   const getNumColumns = () => {
-    const screenWidth = Dimensions.get('window').width;
+    const screenWidth = Dimensions.get("window").width;
     if (screenWidth > 768) return 4; // Large tablets/desktop
     if (screenWidth > 600) return 3; // Tablets
     return 2; // Mobile: 2 columns
@@ -94,11 +109,15 @@ export default function AllStoresScreen() {
   // Show loading state
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.tint} />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading stores...</Text>
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            Loading stores...
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -107,21 +126,33 @@ export default function AllStoresScreen() {
   // Show error state
   if (error) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <View style={styles.errorContainer}>
-          <IconSymbol name="exclamationmark.bubble.fill" size={64} color="#ff4444" />
-          <Text style={[styles.errorTitle, { color: colors.text }]}>Failed to load stores</Text>
-          <Text style={[styles.errorText, { color: colors.textSecondary }]}>{error}</Text>
+          <IconSymbol
+            name="exclamationmark.bubble.fill"
+            size={64}
+            color="#ff4444"
+          />
+          <Text style={[styles.errorTitle, { color: colors.text }]}>
+            Failed to load stores
+          </Text>
+          <Text style={[styles.errorText, { color: colors.textSecondary }]}>
+            {error}
+          </Text>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-      
+
       {/* Header with Gradient */}
       <LinearGradient
         colors={headerColors as any}
@@ -130,7 +161,7 @@ export default function AllStoresScreen() {
         style={[styles.headerGradient, { paddingTop: insets.top + 12 }]}
       >
         <View style={styles.header}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.backButton}
             onPress={() => router.back()}
           >
@@ -138,7 +169,9 @@ export default function AllStoresScreen() {
           </TouchableOpacity>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>All Mini Stores</Text>
-            <Text style={styles.headerSubtitle}>{filteredStores.length} stores available</Text>
+            <Text style={styles.headerSubtitle}>
+              {filteredStores.length} stores available
+            </Text>
           </View>
           <View style={styles.placeholder} />
         </View>
@@ -149,12 +182,18 @@ export default function AllStoresScreen() {
             style={[
               styles.searchBar,
               {
-                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#fff',
-                borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(17,24,39,0.08)',
+                backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "#fff",
+                borderColor: isDark
+                  ? "rgba(255,255,255,0.18)"
+                  : "rgba(17,24,39,0.08)",
               },
             ]}
           >
-            <IconSymbol name="magnifyingglass" size={20} color={isDark ? colors.textSecondary : '#666'} />
+            <IconSymbol
+              name="magnifyingglass"
+              size={20}
+              color={isDark ? colors.textSecondary : "#666"}
+            />
             <TextInput
               style={[styles.searchInput, { color: colors.text }]}
               placeholder="Search stores..."
@@ -163,8 +202,12 @@ export default function AllStoresScreen() {
               placeholderTextColor={colors.textSecondary}
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Text style={[styles.clearButton, { color: colors.textSecondary }]}>✕</Text>
+              <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <Text
+                  style={[styles.clearButton, { color: colors.textSecondary }]}
+                >
+                  ✕
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -172,9 +215,17 @@ export default function AllStoresScreen() {
       </LinearGradient>
 
       {/* Category Filter */}
-      <View style={[styles.categorySection, { backgroundColor: colors.card, borderBottomColor: isDark ? colors.neutral : '#f0f0f0' }]}>
-        <ScrollView 
-          horizontal 
+      <View
+        style={[
+          styles.categorySection,
+          {
+            backgroundColor: colors.card,
+            borderBottomColor: isDark ? colors.neutral : "#f0f0f0",
+          },
+        ]}
+      >
+        <ScrollView
+          horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.categoriesContainer}
         >
@@ -184,15 +235,17 @@ export default function AllStoresScreen() {
               onPress={() => setSelectedCategory(item)}
               style={[
                 styles.categoryChip,
-                { backgroundColor: isDark ? colors.neutral : '#f5f5f5' },
-                selectedCategory === item && { backgroundColor: colors.tint }
+                { backgroundColor: isDark ? colors.neutral : "#f5f5f5" },
+                selectedCategory === item && { backgroundColor: colors.tint },
               ]}
             >
-              <Text style={[
-                styles.categoryText,
-                { color: isDark ? colors.textSecondary : '#666' },
-                selectedCategory === item && styles.categoryTextActive
-              ]}>
+              <Text
+                style={[
+                  styles.categoryText,
+                  { color: isDark ? colors.textSecondary : "#666" },
+                  selectedCategory === item && styles.categoryTextActive,
+                ]}
+              >
                 {item}
               </Text>
             </TouchableOpacity>
@@ -212,9 +265,17 @@ export default function AllStoresScreen() {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <IconSymbol name="storefront.fill" size={64} color={isDark ? colors.neutral : '#ccc'} />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>No stores found</Text>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Try adjusting your search or filters</Text>
+            <IconSymbol
+              name="storefront.fill"
+              size={64}
+              color={isDark ? colors.neutral : "#ccc"}
+            />
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              No stores found
+            </Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              Try adjusting your search or filters
+            </Text>
           </View>
         }
       />
@@ -228,8 +289,8 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   loadingText: {
     marginTop: 12,
@@ -237,19 +298,19 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 32,
   },
   errorTitle: {
     fontSize: 20,
-    fontWeight: '600',
+    fontWeight: "600",
     marginTop: 16,
   },
   errorText: {
     fontSize: 14,
     marginTop: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
   headerGradient: {
     paddingTop: 12,
@@ -259,9 +320,9 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 18,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 10,
     paddingVertical: 6,
     gap: 8,
@@ -269,23 +330,23 @@ const styles = StyleSheet.create({
   backButton: {
     width: 40,
     height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
     borderRadius: 12,
   },
   headerCenter: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: "center",
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#fff',
+    fontWeight: "800",
+    color: "#fff",
   },
   headerSubtitle: {
     fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.9)',
+    color: "rgba(255, 255, 255, 0.9)",
     marginTop: 2,
   },
   placeholder: {
@@ -296,15 +357,15 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
     gap: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    shadowColor: '#000',
+    borderColor: "rgba(255,255,255,0.2)",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 8,
@@ -313,11 +374,11 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   clearButton: {
     fontSize: 20,
-    fontWeight: '300',
+    fontWeight: "300",
   },
   categorySection: {
     paddingVertical: 14,
@@ -334,14 +395,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: "rgba(255,255,255,0.15)",
   },
   categoryText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   categoryTextActive: {
-    color: '#fff',
+    color: "#fff",
   },
   gridContent: {
     paddingHorizontal: 20,
@@ -349,28 +410,28 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   columnWrapper: {
-    justifyContent: 'space-between',
+    justifyContent: "space-between",
     marginBottom: 16,
     columnGap: 12,
   },
   cardWrapper: {
     flex: 1,
-    flexBasis: '48%',
-    maxWidth: '48%',
+    flexBasis: "48%",
+    maxWidth: "48%",
   },
   emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 80,
   },
   emptyTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: "800",
     marginTop: 20,
     marginBottom: 10,
   },
   emptyText: {
     fontSize: 15,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

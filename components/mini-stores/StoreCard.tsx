@@ -1,8 +1,8 @@
-import { ThemedText } from '@/components/themed-text';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useRouter } from 'expo-router';
-import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ThemedText } from "@/components/themed-text";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useRouter } from "expo-router";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 
 export interface StoreCardProps {
   id: string;
@@ -43,80 +43,118 @@ export function StoreCard({
   };
 
   return (
-    <TouchableOpacity 
-      style={[styles.card, { 
-        backgroundColor: colors.card,
-        shadowColor: theme === 'dark' ? '#000000' : '#000',
-        borderColor: colors.border,
-      }]} 
+    <TouchableOpacity
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          shadowColor: theme === "dark" ? "#000000" : "#000",
+          borderColor: colors.border,
+        },
+      ]}
       onPress={handlePress}
       activeOpacity={0.7}
     >
       {/* Store Banner */}
       <View style={styles.bannerContainer}>
         {banner ? (
-          <Image 
+          <Image
             source={{ uri: banner }}
             style={styles.bannerImage}
             resizeMode="cover"
           />
         ) : (
-          <View style={[styles.bannerPlaceholder, { backgroundColor: theme === 'dark' ? colors.neutral : '#E5E7EB' }]} />
+          <View
+            style={[
+              styles.bannerPlaceholder,
+              {
+                backgroundColor: theme === "dark" ? colors.neutral : "#E5E7EB",
+              },
+            ]}
+          />
         )}
-        
+
         {/* Logo Badge */}
-        <View style={[styles.logoContainer, { 
-          backgroundColor: colors.card,
-          borderColor: colors.card,
-        }]}>
+        <View
+          style={[
+            styles.logoContainer,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.card,
+            },
+          ]}
+        >
           {logo ? (
-            <Image 
+            <Image
               source={{ uri: logo }}
               style={styles.logoImage}
               resizeMode="cover"
             />
           ) : (
-            <View style={[styles.logoPlaceholder, { backgroundColor: colors.tint }]}>
+            <View
+              style={[styles.logoPlaceholder, { backgroundColor: colors.tint }]}
+            >
               <IconSymbol name="storefront.fill" size={24} color="#FFFFFF" />
             </View>
           )}
         </View>
       </View>
-      
+
       {/* Store Info */}
       <View style={styles.storeInfo}>
         <View style={styles.storeTextContainer}>
-          <ThemedText style={[styles.storeName, { color: colors.text }]} numberOfLines={1}>
+          <ThemedText
+            style={[styles.storeName, { color: colors.text }]}
+            numberOfLines={1}
+          >
             {name}
           </ThemedText>
-          <ThemedText style={[styles.storeCategory, { color: colors.textSecondary }]} numberOfLines={1}>
+          <ThemedText
+            style={[styles.storeCategory, { color: colors.textSecondary }]}
+            numberOfLines={1}
+          >
             {category}
           </ThemedText>
         </View>
-        
+
         {/* Rating Badge */}
-        <View style={[styles.ratingContainer, { 
-          backgroundColor: theme === 'dark' ? 'rgba(251, 191, 36, 0.15)' : 'rgba(251, 191, 36, 0.1)' 
-        }]}> 
+        <View
+          style={[
+            styles.ratingContainer,
+            {
+              backgroundColor:
+                theme === "dark"
+                  ? "rgba(251, 191, 36, 0.15)"
+                  : "rgba(251, 191, 36, 0.1)",
+            },
+          ]}
+        >
           <IconSymbol name="star.fill" size={12} color="#F59E0B" />
-          <ThemedText style={[styles.ratingText, { color: '#F59E0B' }]}>
+          <ThemedText style={[styles.ratingText, { color: "#F59E0B" }]}>
             {(rating ?? 0).toFixed(1)}
           </ThemedText>
         </View>
       </View>
-      
+
       {/* Store Footer */}
       <View style={[styles.storeFooter, { borderTopColor: colors.border }]}>
         <View style={styles.statsRow}>
           <IconSymbol name="tag.fill" size={13} color={colors.textSecondary} />
-          <ThemedText style={[styles.productsCount, { color: colors.textSecondary }]}>
-            {productsCount || 0} {productsCount === 1 ? 'product' : 'products'}
+          <ThemedText
+            style={[styles.productsCount, { color: colors.textSecondary }]}
+          >
+            {productsCount || 0} {productsCount === 1 ? "product" : "products"}
           </ThemedText>
         </View>
         {!hideVisitButton && (
-          <View style={[styles.visitButton, { 
-            backgroundColor: colors.tint
-          }]}>
+          <View
+            style={[
+              styles.visitButton,
+              {
+                backgroundColor: colors.tint,
+              },
+            ]}
+          >
             <ThemedText style={styles.visitText}>Visit</ThemedText>
             <IconSymbol name="chevron.right" size={12} color="#FFFFFF" />
           </View>
@@ -128,9 +166,9 @@ export function StoreCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: '100%',
+    width: "100%",
     borderRadius: 14,
-    overflow: 'hidden',
+    overflow: "hidden",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.1,
     shadowRadius: 6,
@@ -140,48 +178,48 @@ const styles = StyleSheet.create({
   },
   bannerContainer: {
     height: 88,
-    position: 'relative',
-    backgroundColor: '#E5E7EB',
+    position: "relative",
+    backgroundColor: "#E5E7EB",
   },
   bannerImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   bannerPlaceholder: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   logoContainer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: -24,
     left: 14,
     width: 52,
     height: 52,
     borderRadius: 14,
     borderWidth: 3,
-    overflow: 'hidden',
-    shadowColor: '#000',
+    overflow: "hidden",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 6,
     elevation: 5,
   },
   logoImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   logoPlaceholder: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
   },
   storeInfo: {
     padding: 14,
     paddingTop: 32,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     gap: 8,
   },
   storeTextContainer: {
@@ -190,35 +228,35 @@ const styles = StyleSheet.create({
   },
   storeName: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 2,
     letterSpacing: -0.2,
   },
   storeCategory: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   storeFooter: {
     padding: 14,
     paddingTop: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 10,
     borderTopWidth: 1,
   },
   statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   productsCount: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   ratingContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
@@ -226,11 +264,11 @@ const styles = StyleSheet.create({
   },
   ratingText: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   visitButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 11,
@@ -238,7 +276,7 @@ const styles = StyleSheet.create({
   },
   visitText: {
     fontSize: 11.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
 });

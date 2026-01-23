@@ -116,7 +116,7 @@ export default function MiniStoresScreen() {
       />
 
       <Animated.ScrollView
-        style={[styles.content, { backgroundColor: '#FFFFFF' }]}
+        style={[styles.content, { backgroundColor: "#FFFFFF" }]}
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[0]} // Category filter becomes sticky
         onScroll={onScroll}
@@ -230,7 +230,7 @@ export default function MiniStoresScreen() {
         <View
           style={[
             styles.startStoreSection,
-            { backgroundColor: '#FFFFFF', borderColor: colors.border },
+            { backgroundColor: "#FFFFFF", borderColor: colors.border },
           ]}
         >
           <View style={styles.startStoreContent}>
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 14,
     borderWidth: 1,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,

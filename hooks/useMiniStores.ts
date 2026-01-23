@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { sanityClient } from '../lib/sanity';
+import { useEffect, useState } from "react";
+import { sanityClient } from "../lib/sanity";
 
 export interface MiniStore {
   _id: string;
@@ -12,7 +12,7 @@ export interface MiniStore {
   categories: string;
   paymentOptions: string[];
   contactLink?: string;
-  subscriptionPlan: 'starter' | 'boosted' | 'premium';
+  subscriptionPlan: "starter" | "boosted" | "premium";
   bannerImages?: any[];
   owner: {
     _id: string;
@@ -112,8 +112,8 @@ export function useMiniStores() {
         setStores(data || []);
         setError(null);
       } catch (err) {
-        console.error('Error fetching stores:', err);
-        setError(err instanceof Error ? err.message : 'Failed to fetch stores');
+        console.error("Error fetching stores:", err);
+        setError(err instanceof Error ? err.message : "Failed to fetch stores");
       } finally {
         setLoading(false);
       }
@@ -125,7 +125,7 @@ export function useMiniStores() {
     subscription = sanityClient
       .listen(STORES_QUERY)
       .subscribe((update: any) => {
-        console.log('Store update received:', update);
+        console.log("Store update received:", update);
         fetchStores(); // Refetch when changes occur
       });
 
@@ -143,8 +143,8 @@ export function useMiniStores() {
       setStores(data || []);
       setError(null);
     } catch (err) {
-      console.error('Error refetching stores:', err);
-      setError(err instanceof Error ? err.message : 'Failed to refetch stores');
+      console.error("Error refetching stores:", err);
+      setError(err instanceof Error ? err.message : "Failed to refetch stores");
     } finally {
       setLoading(false);
     }
@@ -174,8 +174,8 @@ export function useMiniStore(storeId: string | null) {
         setStore(data);
         setError(null);
       } catch (err) {
-        console.error('Error fetching store:', err);
-        setError(err instanceof Error ? err.message : 'Failed to fetch store');
+        console.error("Error fetching store:", err);
+        setError(err instanceof Error ? err.message : "Failed to fetch store");
       } finally {
         setLoading(false);
       }
@@ -187,7 +187,7 @@ export function useMiniStore(storeId: string | null) {
     subscription = sanityClient
       .listen(SINGLE_STORE_QUERY, { storeId })
       .subscribe((update: any) => {
-        console.log('Single store update received:', update);
+        console.log("Single store update received:", update);
         fetchStore(); // Refetch when changes occur
       });
 
@@ -222,8 +222,8 @@ export function useMiniStoreBySlug(slug: string | null) {
         setStore(data);
         setError(null);
       } catch (err) {
-        console.error('Error fetching store by slug:', err);
-        setError(err instanceof Error ? err.message : 'Failed to fetch store');
+        console.error("Error fetching store by slug:", err);
+        setError(err instanceof Error ? err.message : "Failed to fetch store");
       } finally {
         setLoading(false);
       }
@@ -235,7 +235,7 @@ export function useMiniStoreBySlug(slug: string | null) {
     subscription = sanityClient
       .listen(STORE_BY_SLUG_QUERY, { slug })
       .subscribe((update: any) => {
-        console.log('Store update received:', update);
+        console.log("Store update received:", update);
         fetchStore(); // Refetch when changes occur
       });
 

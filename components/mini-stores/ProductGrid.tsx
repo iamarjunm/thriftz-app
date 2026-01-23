@@ -1,8 +1,8 @@
-import { useTheme } from '@/contexts/ThemeContext';
-import type { MiniStoreProduct } from '@/hooks/useMiniStoreProducts';
-import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { ProductCard } from './ProductCard';
+import { useTheme } from "@/contexts/ThemeContext";
+import type { MiniStoreProduct } from "@/hooks/useMiniStoreProducts";
+import { useMemo } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { ProductCard } from "./ProductCard";
 
 interface ProductGridProps {
   products: MiniStoreProduct[];
@@ -27,13 +27,18 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
       columnGap,
     };
   }, [width]);
-  
+
   return (
-    <View style={[styles.productsGrid, { 
-      backgroundColor: '#FFFFFF',
-      paddingHorizontal: layout.horizontalPadding,
-      justifyContent: 'flex-start',
-    }]}>
+    <View
+      style={[
+        styles.productsGrid,
+        {
+          backgroundColor: "#FFFFFF",
+          paddingHorizontal: layout.horizontalPadding,
+          justifyContent: "flex-start",
+        },
+      ]}
+    >
       {products.map((product, index) => {
         const isLastInRow = (index + 1) % layout.columns === 0;
         const isLastItem = index === products.length - 1;
@@ -62,8 +67,8 @@ export function ProductGrid({ products, onProductPress }: ProductGridProps) {
 
 const styles = StyleSheet.create({
   productsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     paddingTop: 6,
     paddingBottom: 10,
   },

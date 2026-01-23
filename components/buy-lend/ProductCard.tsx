@@ -1,18 +1,23 @@
-import { ThemedText } from '@/components/themed-text';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useWishlist } from '@/contexts/WishlistContext';
-import { getImageUrl } from '@/lib/sanity';
-import { Alert, Dimensions, Image, StyleSheet, TouchableOpacity, View, Share } from 'react-native';
-import { useRouter } from 'expo-router';
+import { ThemedText } from "@/components/themed-text";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { getImageUrl } from "@/lib/sanity";
+import {
+  Dimensions,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-const { width } = Dimensions.get('window');
+const { width } = Dimensions.get("window");
 
 export type Product = {
   id: string;
   title: string;
   price: number;
-  type: 'sell' | 'lend';
+  type: "sell" | "lend";
   condition: string;
   sellerName: string;
   sellerAvatar: string;
@@ -45,295 +50,242 @@ interface ProductCardProps {
 export function ProductCard({ product, onPress }: ProductCardProps) {
   const { colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const router = useRouter();
-  
-  // Theme styling based on mode
-  const theme = {
-    cardBg: isDark ? '#1A1A1A' : '#FFFFFF',
-    textPrimary: isDark ? '#FFFFFF' : '#000000',
-    textSecondary: isDark ? '#A1A1A1' : '#666666',
-    priceText: isDark ? '#FFFFFF' : '#000000',
-    discountGreen: '#28a745',
-    buttonBorder: isDark ? '#333' : '#EAEAEA',
-    primaryButton: '#5D3FD3',
-  };
 
   // Get the image URL
-  const imageUrl = product.images && product.images.length > 0 
-    ? getImageUrl(product.images[0], 400, 400)
-    : null;
+  const imageUrl =
+    product.images && product.images.length > 0
+      ? getImageUrl(product.images[0], 400, 400)
+      : null;
 
   // Get display price based on listing type
-  const displayPrice = product.listingType === 'sell' ? product.price : product.rentalRate?.amount;
-  const priceLabel = product.listingType === 'sell' ? '' : `/${product.rentalRate?.duration || 'day'}`;
-  
-  const inWishlist = isInWishlist(product._id || product.id);
+  const displayPrice =
+    product.listingType === "sell" ? product.price : product.rentalRate?.amount;
+  const priceLabel =
+    product.listingType === "sell"
+      ? ""
+      : `/${product.rentalRate?.duration || "day"}`;
 
-  const handleChat = () => {
-    // Navigate to chat with seller
-    router.push({
-      pathname: '/chat/[sellerId]',
-      params: { sellerId: product.sellerName || 'unknown' }
-    } as any);
-  };
+  const inWishlist = isInWishlist(product._id || product.id);
 
   const handleWishlistToggle = () => {
     toggleWishlist(product._id || product.id);
   };
 
-  const handleShare = async () => {
-    try {
-      const productUrl = `https://mujthriftz.in/product/${product._id}`;
-      const message = `Check out this product: ${product.title}\nPrice: ₹${product.price.toLocaleString('en-IN')}\n\n${productUrl}`;
-      
-      const result = await Share.share({
-        message: message,
-        url: productUrl,
-        title: product.title,
-      });
-      
-      if (result.action === Share.sharedAction) {
-        console.log('Product shared successfully');
-      }
-    } catch (error) {
-      console.error('Error sharing product:', error);
-      Alert.alert('Share Error', 'Unable to share product. Please try again.');
-    }
-  };
-
   return (
-    <View style={[styles.card, { backgroundColor: theme.cardBg }]}>
-      {/* Top Image Section */}
-      <TouchableOpacity style={styles.imageWrapper} onPress={onPress}>
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+      {/* Image Section */}
+      <View style={styles.imageContainer}>
         {imageUrl ? (
-          <Image 
-            source={{ uri: imageUrl }} 
+          <Image
+            source={{ uri: imageUrl }}
             style={styles.productImage}
             resizeMode="cover"
           />
         ) : (
-          <View style={[styles.imagePlaceholder, { backgroundColor: theme.buttonBorder }]}>
-            <IconSymbol name="bag.fill" size={32} color={isDark ? "#666666" : "#999999"} />
+          <View style={styles.imagePlaceholder}>
+            <IconSymbol name="bag.fill" size={32} color="#CCCCCC" />
           </View>
         )}
-        
-        {/* Floating Icons */}
-        <TouchableOpacity style={[styles.iconCircle, styles.leftIcon]} onPress={handleShare}>
-          <IconSymbol name="paperplane.fill" size={16} color="#666" />
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.iconCircle, styles.rightIcon]} onPress={handleWishlistToggle}>
-          <IconSymbol name="heart.fill" size={16} color={inWishlist ? "#FF6B9D" : "#666"} />
+
+        {/* Wishlist Icon */}
+        <TouchableOpacity
+          style={styles.wishlistIcon}
+          onPress={handleWishlistToggle}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <IconSymbol
+            name={inWishlist ? "heart.fill" : "heart"}
+            size={18}
+            color={inWishlist ? "#FF6B9D" : "#FFFFFF"}
+          />
         </TouchableOpacity>
 
-        {/* Rating Badge */}
-        {product.rating && (
-          <View style={styles.ratingBadge}>
-            <IconSymbol name="star.fill" size={14} color="#FFD700" />
-            <ThemedText style={styles.ratingText}>{product.rating.toFixed(1)}</ThemedText>
-          </View>
-        )}
-      </TouchableOpacity>
+        {/* Listing Type Badge */}
+        <View
+          style={[
+            styles.typeBadge,
+            {
+              backgroundColor:
+                product.listingType === "sell" ? "#10B981" : "#3B82F6",
+            },
+          ]}
+        >
+          <ThemedText style={styles.typeBadgeText}>
+            {product.listingType === "sell" ? "SELL" : "LEND"}
+          </ThemedText>
+        </View>
+      </View>
 
-      {/* Product Info Section */}
-      <View style={styles.infoContainer}>
-        {/* Title spans full width */}
-        <ThemedText style={[styles.title, { color: '#000', fontWeight: '800' }]} numberOfLines={2}>
+      {/* Content Section */}
+      <View style={styles.contentContainer}>
+        <ThemedText style={styles.title} numberOfLines={2}>
           {product.title}
         </ThemedText>
 
-        {/* Buttons at Bottom */}
-        <View style={styles.buttonRow}>
-          <TouchableOpacity 
-            style={[styles.secondaryButton, { borderColor: theme.buttonBorder }]} 
-            onPress={handleChat}
-          >
-            <IconSymbol name="message.fill" size={18} color={theme.textSecondary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={[styles.primaryButton, { 
-              backgroundColor: '#000',
-              borderWidth: 1,
-              borderColor: '#000'
-            }]}
-            onPress={onPress}
-          >
-            <ThemedText style={[styles.primaryButtonText, { color: '#FFF' }]}>
-              ₹{displayPrice?.toLocaleString('en-IN') || product.price.toLocaleString('en-IN')}
-              {priceLabel && (
-                <ThemedText style={[styles.priceLabel, { color: '#FFF' }]}>
-                  {priceLabel}
-                </ThemedText>
-              )}
+        {/* Condition & Location */}
+        <View style={styles.metaRow}>
+          <View style={styles.conditionBadge}>
+            <ThemedText style={styles.conditionText}>
+              {product.condition}
             </ThemedText>
-          </TouchableOpacity>
+          </View>
+          {product.location && (
+            <View style={styles.locationContainer}>
+              <IconSymbol name="location.fill" size={10} color="#9CA3AF" />
+              <ThemedText style={styles.locationText} numberOfLines={1}>
+                {product.location}
+              </ThemedText>
+            </View>
+          )}
+        </View>
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <View style={styles.priceContainer}>
+            <ThemedText style={styles.price}>
+              ₹
+              {displayPrice?.toLocaleString("en-IN") ||
+                product.price.toLocaleString("en-IN")}
+            </ThemedText>
+            {priceLabel && (
+              <ThemedText style={styles.priceLabel}>{priceLabel}</ThemedText>
+            )}
+          </View>
+          {product.rating && (
+            <View style={styles.ratingBadge}>
+              <IconSymbol name="star.fill" size={12} color="#FFC107" />
+              <ThemedText style={styles.ratingText}>
+                {product.rating.toFixed(1)}
+              </ThemedText>
+            </View>
+          )}
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    width: (width - 48) / 2, // Reduced spacing between cards
-    height: (width - 48) / 2 + 55, // Increased by 15px (was 40)
-    borderRadius: 20,
-    overflow: 'hidden',
-    padding: 8,
-    alignSelf: 'center',
-    // Shadow for iOS
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    // Shadow for Android
-    elevation: 3,
+    width: (width - 48) / 2,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    overflow: "hidden",
     marginBottom: 12,
   },
-  imageWrapper: {
-    width: '100%',
-    height: '65%', // Increased for better image visibility
-    borderRadius: 15,
-    backgroundColor: '#F7F8FA',
-    position: 'relative',
-    overflow: 'hidden',
+  imageContainer: {
+    width: "100%",
+    aspectRatio: 1,
+    backgroundColor: "#F3F4F6",
+    position: "relative",
   },
   productImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   imagePlaceholder: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F3F4F6",
   },
-  iconCircle: {
-    position: 'absolute',
-    top: 8,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#FFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    // Subtle shadow for icons
-    elevation: 1,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 1,
+  wishlistIcon: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.3)",
+    justifyContent: "center",
+    alignItems: "center",
   },
-  leftIcon: { left: 8 },
-  rightIcon: { right: 8 },
+  typeBadge: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  typeBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    letterSpacing: 0.5,
+  },
+  contentContainer: {
+    padding: 10,
+    gap: 6,
+  },
+  title: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#111827",
+    lineHeight: 18,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  conditionBadge: {
+    backgroundColor: "#F3F4F6",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  conditionText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#6B7280",
+    textTransform: "capitalize",
+  },
+  locationContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    flex: 1,
+  },
+  locationText: {
+    fontSize: 10,
+    color: "#9CA3AF",
+    fontWeight: "500",
+    flex: 1,
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  priceContainer: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 3,
+  },
+  price: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#111827",
+  },
+  priceLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#6B7280",
+  },
   ratingBadge: {
-    position: 'absolute',
-    bottom: 8,
-    right: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "#FEF3C7",
     paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-    elevation: 1,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 1,
+    paddingVertical: 3,
+    borderRadius: 6,
   },
   ratingText: {
     fontSize: 11,
-    fontWeight: '600',
-    marginLeft: 3,
-    color: '#333',
-  },
-  infoContainer: {
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    flex: 1,
-    paddingBottom: 15,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end', // Changed from 'flex-start' to 'flex-end' to match buttonRow alignment
-    marginBottom: 14, // Increased from 10 to give more space
-  },
-  titleContainer: {
-    flex: 1,
-    marginRight: 8,
-  },
-  title: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#000',
-    marginBottom: 5,
-  },
-  subTitle: {
-    fontSize: 8, // Reduced from 11
-    marginTop: 1,
-    color: '#666',
-  },
-  priceContainer: {
-    alignItems: 'flex-end',
-    minWidth: 60,
-  },
-  price: {
-    fontSize: 11, // Reduced from 14
-    fontWeight: 'bold',
-  },
-  priceLabel: {
-    fontSize: 8, // Reduced from 10
-    fontWeight: '500',
-  },
-  discount: {
-    fontSize: 8, // Reduced from 10
-    fontWeight: '600',
-  },
-  secondaryButton: {
-    flex: 1,
-    height: 36, // Slightly taller for better touch targets
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    color: '#5D3FD3',
-    fontWeight: '600',
-    fontSize: 11,
-  },
-  btnIcon: {
-    marginLeft: 4,
-  },
-  primaryButton: {
-    flex: 1,
-    height: 36, // Slightly taller for better touch targets
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontWeight: '600',
-    fontSize: 11,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 2,
-    marginBottom: 2,
-  },
-  priceButtonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    marginBottom: 14,
-  },
-  chatButtonContainer: {
-    alignSelf: 'center',
-    marginTop: 8,
+    fontWeight: "700",
+    color: "#92400E",
   },
 });
