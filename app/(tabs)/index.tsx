@@ -9,6 +9,7 @@ import {
     useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -23,6 +24,20 @@ import { MiniStoreCarousel } from "@/components/home/MiniStoreCarousel";
 import { PromoCarousel } from "@/components/home/PromoCarousel";
 import { WishlistPreview } from "@/components/home/WishlistPreview";
 import { HomeHeader } from "@/components/shared/HomeHeader";
+
+// Premium Brand Theme
+const BRAND_THEME = {
+  primary: '#2B0A3D',      // Deep royal purple
+  secondary: '#B98EFF',    // Soft lavender
+  accent: '#7C3AED',       // Medium purple
+  background: '#FFFFFF',   // White base
+  graphite: '#2D3748',      // Warm graphite
+  glassWhite: 'rgba(255, 255, 255, 0.8)',
+  glassBorder: 'rgba(255, 255, 255, 0.3)',
+  shadow: 'rgba(43, 10, 61, 0.1)',
+  shadowHigh: 'rgba(43, 10, 61, 0.2)',
+  glow: 'rgba(185, 142, 255, 0.3)',
+};
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -150,7 +165,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, { backgroundColor: BRAND_THEME.background }]}
       edges={["top"]}
     >
       <HomeHeader
@@ -175,7 +190,7 @@ export default function HomeScreen() {
         <PromoCarousel />
 
         <View style={styles.sectionRow}>
-          <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>
+          <ThemedText style={[styles.sectionTitle, { color: BRAND_THEME.primary }]}>
             Categories
           </ThemedText>
           <TouchableOpacity
@@ -185,7 +200,7 @@ export default function HomeScreen() {
             <IconSymbol
               name="chevron.right"
               size={18}
-              color={colors.textSecondary}
+              color={BRAND_THEME.secondary}
             />
           </TouchableOpacity>
         </View>
@@ -206,15 +221,15 @@ export default function HomeScreen() {
                 } as any)
               }
             >
-              <View style={[styles.categoryIcon, { backgroundColor: c.bg }]}>
+              <View style={[styles.categoryIcon, { backgroundColor: BRAND_THEME.glassWhite }]}>
                 <IconSymbol
                   name={c.icon as any}
                   size={22}
-                  color={colors.icon}
+                  color={BRAND_THEME.primary}
                 />
               </View>
               <ThemedText
-                style={[styles.categoryLabel, { color: colors.text }]}
+                style={[styles.categoryLabel, { color: BRAND_THEME.graphite }]}
               >
                 {c.label}
               </ThemedText>
@@ -241,7 +256,7 @@ export default function HomeScreen() {
 
       {/* Floating Action Button */}
       <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.tint }]}
+        style={[styles.fab, { backgroundColor: BRAND_THEME.primary }]}
         onPress={() => router.push({ pathname: "/create-listing" } as any)}
         activeOpacity={0.8}
       >
@@ -476,9 +491,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    letterSpacing: -0.2,
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.5,
+    fontFamily: 'Inter',
   },
   categoriesRow: {
     paddingHorizontal: 16,
@@ -487,20 +503,29 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   categoryItem: {
-    width: 76,
+    width: 80,
     alignItems: "center",
   },
   categoryIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: BRAND_THEME.glassBorder,
+    shadowColor: BRAND_THEME.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 6,
   },
   categoryLabel: {
     marginTop: 8,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
+    fontFamily: 'Inter',
   },
   featuredGrid: {
     flexDirection: "row",
@@ -778,10 +803,10 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    shadowColor: BRAND_THEME.shadowHigh,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 12,
   },
 });
