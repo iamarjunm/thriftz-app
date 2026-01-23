@@ -12,6 +12,7 @@ import {
   Alert,
   Image,
   ScrollView,
+  Share,
   StatusBar,
   StyleSheet,
   Text,
@@ -46,6 +47,28 @@ export default function BuyLendProductScreen() {
       .filter((item) => item && item._id !== product._id && item.category === product.category)
       .slice(0, 4);
   }, [product, allProducts]);
+
+  const handleShare = async () => {
+    if (!product) return;
+    
+    try {
+      const productUrl = `https://mujthriftz.in/product/buy-lend/${product.slug}`;
+      const message = `Check out this product: ${product.title}\nPrice: ₹${(product.price || 0).toLocaleString('en-IN')}\n\n${productUrl}`;
+      
+      const result = await Share.share({
+        message: message,
+        url: productUrl,
+        title: product.title,
+      });
+      
+      if (result.action === Share.sharedAction) {
+        console.log('Product shared successfully');
+      }
+    } catch (error) {
+      console.error('Error sharing product:', error);
+      Alert.alert('Share Error', 'Unable to share product. Please try again.');
+    }
+  };
 
   const bottomPadding = Math.max(insets.bottom, 18) + 100;
   const inWishlist = product ? isInWishlist(product._id) : false;
@@ -202,6 +225,17 @@ export default function BuyLendProductScreen() {
         >
           <IconSymbol name="chevron.left" size={22} color={colors.text} />
         </TouchableOpacity>
+        {/* Wishlist icon only */}
+        <TouchableOpacity
+          style={[styles.headerIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
+          onPress={() => toggleWishlist(product._id)}
+        >
+          <IconSymbol 
+            name={inWishlist ? "heart.fill" : "heart"} 
+            size={20} 
+            color={inWishlist ? colors.tint : colors.text} 
+          />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -231,7 +265,15 @@ export default function BuyLendProductScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.title, { color: colors.text }]}>{product.title}</Text>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, { color: colors.text, flex: 1 }]}>{product.title}</Text>
+            <TouchableOpacity 
+              style={[styles.shareButton, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
+              onPress={handleShare}
+            >
+              <IconSymbol name="paperplane.fill" size={16} color={colors.text} />
+            </TouchableOpacity>
+          </View>
           <View style={styles.metaRow}>
             {product.location && (
               <View style={[styles.metaPill, { backgroundColor: `${colors.tint}15` }]}> 
@@ -456,6 +498,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
+  headerRightIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   headerIcon: {
     width: 40,
     height: 40,
@@ -537,6 +584,20 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '800',
     lineHeight: 32,
+    marginBottom: 12,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  shareButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   metaRow: {
     flexDirection: 'row',

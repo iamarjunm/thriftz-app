@@ -23,6 +23,7 @@ export async function resetOnboarding() {
 /**
  * Check if onboarding has been completed
  */
+//fixes
 export async function hasCompletedOnboarding(): Promise<boolean> {
   try {
     const value = await AsyncStorage.getItem('@hasCompletedOnboarding');

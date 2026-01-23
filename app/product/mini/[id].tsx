@@ -9,8 +9,9 @@ import { useMiniStoreProduct, useMiniStoreProducts } from '@/hooks/useMiniStoreP
 import { getImageUrl } from '@/lib/sanity';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Share, Alert } from 'react-native';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function MiniProductScreen() {
@@ -40,6 +41,48 @@ export default function MiniProductScreen() {
       .filter(item => item._id !== product._id && item.category === product.category)
       .slice(0, 4);
   }, [product, products]);
+
+  // Products from the same store
+  const storeProducts = useMemo(() => {
+    if (!product) return [];
+    return products
+      .filter(item => item._id !== product._id && item.store?._id === product.store?._id)
+      .slice(0, 6);
+  }, [product, products]);
+
+  // Other products (different category, different store)
+  const otherProducts = useMemo(() => {
+    if (!product) return [];
+    return products
+      .filter(item => 
+        item._id !== product._id && 
+        item.category !== product.category && 
+        item.store?._id !== product.store?._id
+      )
+      .slice(0, 6);
+  }, [product, products]);
+
+  const handleShare = async () => {
+    if (!product) return;
+    
+    try {
+      const productUrl = `https://mujthriftz.in/product/mini/${product._id}`;
+      const message = `Check out this product: ${product.title}\nPrice: ₹${(product.discountedPrice || product.price).toLocaleString('en-IN')}\n\n${productUrl}`;
+      
+      const result = await Share.share({
+        message: message,
+        url: productUrl,
+        title: product.title,
+      });
+      
+      if (result.action === Share.sharedAction) {
+        console.log('Product shared successfully');
+      }
+    } catch (error) {
+      console.error('Error sharing product:', error);
+      Alert.alert('Share Error', 'Unable to share product. Please try again.');
+    }
+  };
 
   const contentBottomPadding = Math.max(insets.bottom, 18) + 120;
 
@@ -167,13 +210,21 @@ export default function MiniProductScreen() {
 
         <View style={styles.contentSection}>
           <View style={styles.titleRow}>
-            <Text style={[styles.productTitle, { color: colors.text }]}>{product.title}</Text>
-            {stats.averageRating > 0 && (
-              <View style={[styles.ratingPill, { backgroundColor: `${colors.tint}15` }]}>
-                <IconSymbol name="star.fill" size={14} color={colors.tint} />
-                <Text style={[styles.ratingText, { color: colors.tint }]}>{stats.averageRating.toFixed(1)}</Text>
-              </View>
-            )}
+            <Text style={[styles.productTitle, { color: colors.text, flex: 1 }]}>{product.title}</Text>
+            <View style={styles.titleActions}>
+              {stats.averageRating > 0 && (
+                <View style={[styles.ratingPill, { backgroundColor: `${colors.tint}15` }]}>
+                  <IconSymbol name="star.fill" size={14} color={colors.tint} />
+                  <Text style={[styles.ratingText, { color: colors.tint }]}>{stats.averageRating.toFixed(1)}</Text>
+                </View>
+              )}
+              <TouchableOpacity 
+                style={[styles.shareButton, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
+                onPress={handleShare}
+              >
+                <IconSymbol name="paperplane.fill" size={16} color={colors.text} />
+              </TouchableOpacity>
+            </View>
           </View>
           
           {/* Store Button - Linkable */}
@@ -383,12 +434,56 @@ export default function MiniProductScreen() {
           )}
         </View>
 
+        {/* More from same store */}
+        {storeProducts.length > 0 && product.store && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                More from {product.store.name}
+              </Text>
+              <TouchableOpacity 
+                onPress={() => router.push(`/store/${product.store?.slug?.current}`)}
+              >
+                <Text style={[styles.viewAllText, { color: colors.tint }]}>View all</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.productsRow}>
+              {storeProducts.map(item => (
+                <View key={item._id} style={styles.productCard}>
+                  <ProductCard
+                    product={item}
+                    onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: item._id } })}
+                  />
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* You might also like (same category) */}
         {suggestedProducts.length > 0 && (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>You might also like</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestedRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.productsRow}>
               {suggestedProducts.map(item => (
-                <View key={item._id} style={styles.suggestedCard}>
+                <View key={item._id} style={styles.productCard}>
+                  <ProductCard
+                    product={item}
+                    onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: item._id } })}
+                  />
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Other products */}
+        {otherProducts.length > 0 && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Other products you may like</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.productsRow}>
+              {otherProducts.map(item => (
+                <View key={item._id} style={styles.productCard}>
                   <ProductCard
                     product={item}
                     onPress={() => router.push({ pathname: '/product/mini/[id]', params: { id: item._id } })}
@@ -474,6 +569,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerRightIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  wishlistIconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   scrollContent: {
     paddingTop: 70,
   },
@@ -525,6 +632,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+    marginBottom: 8,
+  },
+  titleActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  shareButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   productTitle: {
     flex: 1,
@@ -664,21 +784,6 @@ const styles = StyleSheet.create({
   qualityTitle: {
     fontSize: 16,
     fontWeight: '700',
-  },
-  qualityText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  reviewStatsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
     marginTop: 4,
   },
   reviewStatsText: {
@@ -830,6 +935,24 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   suggestedCard: {
+    width: 200,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  productsRow: {
+    gap: 12,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  productCard: {
     width: 200,
   },
   bottomBar: {
