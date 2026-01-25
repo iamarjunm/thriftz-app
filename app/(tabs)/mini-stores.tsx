@@ -2,6 +2,7 @@ import { CategoryFilter } from "@/components/mini-stores/CategoryFilter";
 import { FeaturedStores } from "@/components/mini-stores/FeaturedStores";
 import { ProductGrid } from "@/components/mini-stores/ProductGrid";
 import { ProductSortBar } from "@/components/mini-stores/ProductSortBar";
+import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
 
 import { SortByType } from "@/components/mini-stores/types";
 import { useFilteredProducts } from "@/components/mini-stores/useFilteredProducts";
@@ -154,7 +155,7 @@ export default function MiniStoresScreen() {
         {/* Loading State */}
         {loading && !refreshing && (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.tint} />
+            <ThriftzLoader size="large" />
             <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
               Loading products...
             </Text>

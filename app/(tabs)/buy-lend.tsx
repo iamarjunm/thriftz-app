@@ -2,6 +2,7 @@ import { Product, ProductCard } from "@/components/buy-lend/ProductCard";
 import { HomeHeader } from "@/components/shared/HomeHeader";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { ProductListing, useProductListings } from "@/hooks/useProductListings";
@@ -440,7 +441,7 @@ export default function BuyLendScreen() {
       >
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.tint} />
+          <ThriftzLoader size="large" />
           <ThemedText
             style={[styles.loadingText, { color: colors.textSecondary }]}
           >

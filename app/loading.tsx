@@ -1,54 +1,54 @@
-import { useTheme } from "@/contexts/ThemeContext";
 import React, { useEffect, useRef } from "react";
 import { Animated, Dimensions, Image, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width, height } = Dimensions.get("window");
 
 export default function LoadingScreen() {
-  const { colors } = useTheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.9)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     // Fade in animation
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: 800,
+      duration: 600,
       useNativeDriver: true,
     }).start();
 
     // Scale animation
-    Animated.timing(scaleAnim, {
+    Animated.spring(scaleAnim, {
       toValue: 1,
-      duration: 1000,
+      friction: 4,
+      tension: 40,
       useNativeDriver: true,
     }).start();
 
-    // Continuous rotation animation
-    const rotateAnimation = Animated.loop(
-      Animated.timing(rotateAnim, {
-        toValue: 1,
-        duration: 2000,
-        useNativeDriver: true,
-      }),
+    // Pulse animation
+    const pulseAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.05,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
     );
-    rotateAnimation.start();
+    pulseAnimation.start();
 
     return () => {
-      rotateAnimation.stop();
+      pulseAnimation.stop();
     };
   }, []);
 
-  const rotateInterpolate = rotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "360deg"],
-  });
-
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+    <View
+      style={styles.container}
     >
       <View style={styles.content}>
         {/* Animated Logo */}
@@ -57,7 +57,9 @@ export default function LoadingScreen() {
             styles.logoContainer,
             {
               opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }],
+              transform: [
+                { scale: Animated.multiply(scaleAnim, pulseAnim) }
+              ],
             },
           ]}
         >
@@ -67,130 +69,30 @@ export default function LoadingScreen() {
             resizeMode="contain"
           />
         </Animated.View>
-
-        {/* Loading Text */}
-        <Animated.View style={[styles.textContainer, { opacity: fadeAnim }]}>
-          <Animated.Text
-            style={[
-              styles.loadingText,
-              {
-                color: colors.text,
-                transform: [{ scale: scaleAnim }],
-              },
-            ]}
-          >
-            Thriftz
-          </Animated.Text>
-          <Animated.Text
-            style={[
-              styles.subText,
-              {
-                color: colors.textSecondary,
-                opacity: fadeAnim,
-              },
-            ]}
-          >
-            Your Marketplace for Everything
-          </Animated.Text>
-        </Animated.View>
-
-        {/* Loading Dots */}
-        <Animated.View style={[styles.dotsContainer, { opacity: fadeAnim }]}>
-          {[0, 1, 2].map((index) => {
-            const dotAnim = useRef(new Animated.Value(0)).current;
-
-            useEffect(() => {
-              const animation = Animated.loop(
-                Animated.sequence([
-                  Animated.timing(dotAnim, {
-                    toValue: 1,
-                    duration: 600,
-                    useNativeDriver: true,
-                  }),
-                  Animated.timing(dotAnim, {
-                    toValue: 0,
-                    duration: 600,
-                    useNativeDriver: true,
-                  }),
-                ]),
-              );
-
-              // Start each dot with a delay
-              const timeout = setTimeout(() => {
-                animation.start();
-              }, index * 200);
-
-              return () => {
-                clearTimeout(timeout);
-                animation.stop();
-              };
-            }, []);
-
-            const dotScale = dotAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [1, 1.5],
-            });
-
-            return (
-              <Animated.View
-                key={index}
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor: colors.tint,
-                    transform: [{ scale: dotScale }],
-                  },
-                ]}
-              />
-            );
-          })}
-        </Animated.View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
   },
   content: {
     alignItems: "center",
-    gap: 40,
+    justifyContent: "center",
   },
   logoContainer: {
     alignItems: "center",
     justifyContent: "center",
   },
   logoImage: {
-    width: 150,
-    height: 150,
-  },
-  textContainer: {
-    alignItems: "center",
-    gap: 8,
-  },
-  loadingText: {
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -1,
-    textAlign: "center",
-  },
-  subText: {
-    fontSize: 16,
-    fontWeight: "500",
-    textAlign: "center",
-  },
-  dotsContainer: {
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "center",
-  },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: width * 0.5,
+    height: width * 0.5,
+    maxWidth: 250,
+    maxHeight: 250,
   },
 });

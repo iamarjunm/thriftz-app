@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { StoreCard } from "./StoreCard";
+import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
 
 // Category mapping
 const CATEGORY_MAP: Record<string, string> = {
@@ -76,7 +77,7 @@ export function FeaturedStores() {
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={colors.tint} />
+          <ThriftzLoader size="small" />
         </View>
       ) : !featuredStores.length ? (
         <View style={styles.emptyContainer}>

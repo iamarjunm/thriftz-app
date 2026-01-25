@@ -6,8 +6,7 @@ import { getImageUrl } from '@/lib/sanity';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
-    ActivityIndicator,
-    Dimensions,
+  Dimensions,
     FlatList,
     Image,
     SafeAreaView,
@@ -18,6 +17,7 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { ThriftzLoader } from '@/components/ui/ThriftzLoader';
 
 export default function BuyLendSearchScreen() {
   const router = useRouter();
@@ -277,7 +277,7 @@ export default function BuyLendSearchScreen() {
       {/* Results */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.tint} />
+          <ThriftzLoader size={72} />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading marketplace...</Text>
         </View>
       ) : (

@@ -36,12 +36,11 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
   const { totalUnread } = useUnreadMessages();
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
 
-  // Time-based greeting function
-  const getTimeBasedGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+  // Extract first name from display name
+  const getFirstName = (fullName: string | null | undefined): string => {
+    if (!fullName) return 'there';
+    const firstName = fullName.trim().split(' ')[0];
+    return firstName || 'there';
   };
 
   useEffect(() => {
@@ -79,17 +78,11 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
             )}
           </View>
           <View style={styles.profileText}>
-            <DecryptedText
-              text={`${getTimeBasedGreeting()}, ${user?.displayName || 'there'}`}
-              speed={80}
-              maxIterations={15}
-              characters="@#$%&*!?ABCD1234"
-              sequential={true}
-              useOriginalCharsOnly={false}
-              textStyle={styles.greetingTitle}
-            />
+            <ThemedText style={styles.greetingTitle}>
+              Hi, {getFirstName(user?.displayName)}
+            </ThemedText>
             <ThemedText style={styles.greetingSubtitle} numberOfLines={1}>
-              Let's explore campus treasures
+              What are you looking for?
             </ThemedText>
           </View>
         </Pressable>
@@ -147,8 +140,8 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 20,
-    paddingBottom: 16,
+    paddingTop: 16,
+    paddingBottom: 12,
     paddingHorizontal: 16,
     backgroundColor: BRAND_THEME.background,
   },
@@ -156,7 +149,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   profileChip: {
     flexDirection: 'row',
@@ -165,53 +158,54 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   avatarContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: BRAND_THEME.glassWhite,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: BRAND_THEME.glassBorder,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: BRAND_THEME.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#E5E7EB',
   },
   avatarFallback: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
   profileText: {
-    marginLeft: 14,
+    marginLeft: 12,
     flex: 1,
   },
   greetingTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
     fontFamily: 'Inter',
-    color: BRAND_THEME.primary,
+    color: '#000000',
     letterSpacing: -0.3,
-    lineHeight: 28,
+    lineHeight: 24,
   },
   greetingSubtitle: {
     marginTop: 2,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '500',
     fontFamily: 'Inter',
     color: BRAND_THEME.graphite,
-    lineHeight: 20,
+    opacity: 0.7,
+    lineHeight: 16,
   },
   headerActions: {
     flexDirection: 'row',
