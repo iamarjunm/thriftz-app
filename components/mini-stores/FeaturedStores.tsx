@@ -109,6 +109,8 @@ export function FeaturedStores() {
                     : undefined
                 }
                 slug={store.slug?.current}
+                hideVisitButton
+                hideProductCount
               />
             </View>
           ))}
@@ -120,41 +122,41 @@ export function FeaturedStores() {
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   title: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: "700",
   },
   seeAll: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
   },
   loadingContainer: {
-    paddingVertical: 40,
+    paddingVertical: 24,
     alignItems: "center",
   },
   emptyContainer: {
-    paddingVertical: 40,
+    paddingVertical: 24,
     alignItems: "center",
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: 14,
     color: "#9CA3AF",
   },
   storesContainer: {
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 4,
   },
   storeCardWrapper: {
-    width: 240,
-    marginRight: 16,
+    width: 180,
+    marginRight: 12,
   },
 });

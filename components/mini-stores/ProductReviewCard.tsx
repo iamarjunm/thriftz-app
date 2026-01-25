@@ -89,7 +89,7 @@ export function ProductReviewCard({ review, onHelpfulPress }: ProductReviewCardP
       {review.tags && review.tags.length > 0 && (
         <View style={styles.tagsContainer}>
           {review.tags.map((tag, index) => (
-            <View key={index} style={[styles.tag, { backgroundColor: isDark ? colors.card : '#F3F4F6' }]}>
+            <View key={index} style={[styles.tag, { backgroundColor: isDark ? colors.card : '#FFFFFF' }]}>
               <Text style={[styles.tagText, { color: colors.textSecondary }]}>{tag}</Text>
             </View>
           ))}

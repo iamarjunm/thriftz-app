@@ -194,7 +194,7 @@ export default function MiniStoresScreen() {
             <View
               style={[
                 styles.emptyIcon,
-                { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+                { backgroundColor: isDark ? colors.neutral : "#FFFFFF" },
               ]}
             >
               <IconSymbol name="bag.fill" size={48} color={colors.icon} />

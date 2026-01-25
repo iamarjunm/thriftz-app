@@ -1,4 +1,6 @@
 import { sanityClient } from '@/lib/sanity';
+import { useAuth } from '@/contexts/AuthContext';
+import { useUserCollege } from './useUserCollege';
 import { useCallback, useEffect, useState } from 'react';
 
 export type ProductListing = {
@@ -33,6 +35,14 @@ export type ProductListing = {
     profileImage?: any;
     email?: string;
     phone?: string;
+    college?: {
+      _id: string;
+      name: string;
+    };
+  };
+  college?: {
+    _id: string;
+    name: string;
   };
   location?: {
     lat: number;
@@ -44,7 +54,9 @@ export type ProductListing = {
   isBoosted: boolean;
 };
 
-const QUERY = `*[_type == "productListing" && isAvailable == true] | order(_createdAt desc) {
+const QUERY_TEMPLATE = (collegeId?: string) => `*[_type == "productListing" && isAvailable == true ${
+  collegeId ? `&& seller->college._ref == "${collegeId}"` : ''
+}] | order(_createdAt desc) {
   _id,
   _createdAt,
   _updatedAt,
@@ -66,7 +78,15 @@ const QUERY = `*[_type == "productListing" && isAvailable == true] | order(_crea
     fullName,
     profileImage,
     email,
-    phone
+    phone,
+    college->{
+      _id,
+      name
+    }
+  },
+  college->{
+    _id,
+    name
   },
   location,
   tags,
@@ -76,6 +96,7 @@ const QUERY = `*[_type == "productListing" && isAvailable == true] | order(_crea
 }`;
 
 export function useProductListings() {
+  const { college, loading: collegeLoading } = useUserCollege();
   const [products, setProducts] = useState<ProductListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +105,8 @@ export function useProductListings() {
     try {
       setLoading(true);
       setError(null);
-      const data = await sanityClient.fetch(QUERY);
+      const query = QUERY_TEMPLATE(college?._id);
+      const data = await sanityClient.fetch(query);
       setProducts(data || []);
     } catch (err) {
       console.error('Error fetching product listings:', err);
@@ -92,9 +114,10 @@ export function useProductListings() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [college?._id]);
 
   useEffect(() => {
+    // Fetch immediately - even if college is loading, the query will handle it
     fetchProducts();
   }, [fetchProducts]);
 
@@ -102,6 +125,7 @@ export function useProductListings() {
 }
 
 export function useProductBySlug(slug: string) {
+  const { college } = useUserCollege();
   const [product, setProduct] = useState<ProductListing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +140,9 @@ export function useProductBySlug(slug: string) {
       try {
         setLoading(true);
         setError(null);
-        const query = `*[_type == "productListing" && slug.current == $slug][0] {
+        const query = `*[_type == "productListing" && slug.current == $slug ${
+          college?._id ? `&& college._ref == "${college._id}"` : ''
+        }][0] {
           _id,
           _createdAt,
           _updatedAt,
@@ -140,6 +166,10 @@ export function useProductBySlug(slug: string) {
             email,
             phone
           },
+          college->{
+            _id,
+            name
+          },
           location,
           tags,
           isAvailable,
@@ -157,7 +187,7 @@ export function useProductBySlug(slug: string) {
     };
 
     fetchProduct();
-  }, [slug]);
+  }, [slug, college?._id]);
 
   return { product, loading, error };
 }

@@ -66,7 +66,7 @@ export function CartItem({ item, onIncrement, onDecrement, onRemove }: CartItemP
             <TouchableOpacity
               onPress={() => onDecrement(item.id)}
               disabled={item.quantity === 1}
-              style={[styles.qtyButton, { borderColor: colors.border, backgroundColor: isDark ? colors.neutral : '#F3F4F6' }, item.quantity === 1 && styles.disabledButton]}
+              style={[styles.qtyButton, { borderColor: colors.border, backgroundColor: isDark ? colors.neutral : '#FFFFFF' }, item.quantity === 1 && styles.disabledButton]}
             >
               <Text style={[styles.qtyButtonText, { color: colors.text }]}>-</Text>
             </TouchableOpacity>

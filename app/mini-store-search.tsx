@@ -4,7 +4,7 @@ import { useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
 import { useMiniStores } from '@/hooks/useMiniStores';
 import { getImageUrl } from '@/lib/sanity';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -473,8 +473,8 @@ const styles = StyleSheet.create({
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 20,
     marginRight: 8,
     borderWidth: 1,
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   filterChipText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     marginLeft: 4,
   },

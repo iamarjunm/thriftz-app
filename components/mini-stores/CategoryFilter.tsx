@@ -52,11 +52,11 @@ export function CategoryFilter({ categories, selectedCategory, onSelectCategory 
               </LinearGradient>
             ) : (
               <View style={[styles.category, { 
-                backgroundColor: colors.card,
+                backgroundColor: '#FFFFFF',
                 borderColor: colors.border,
               }]}>
                 <View style={[styles.iconContainerInactive, { 
-                  backgroundColor: theme === 'dark' ? colors.neutral : colors.card
+                  backgroundColor: theme === 'dark' ? colors.neutral : '#FFFFFF'
                 }]}>
                   <IconSymbol name={category.icon} size={20} color={colors.tint} />
                 </View>
@@ -75,53 +75,53 @@ export function CategoryFilter({ categories, selectedCategory, onSelectCategory 
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
   },
   category: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 2,
-    minWidth: 140,
+    minWidth: 120,
   },
   categoryActive: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 16,
-    minWidth: 140,
+    minWidth: 120,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 6,
   },
   iconContainer: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   iconContainerInactive: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   categoryText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '700',
   },
   categoryTextActive: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '700',
     color: '#FFFFFF',
   },

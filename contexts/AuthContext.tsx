@@ -15,7 +15,7 @@ interface AuthContextType {
   user: FirebaseUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string, phone?: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string, collegeId?: string, phone?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signUp = async (name: string, email: string, password: string, phone?: string) => {
+  const signUp = async (name: string, email: string, password: string, collegeId?: string, phone?: string) => {
     try {
       // Create Firebase auth account
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       
       // Background sync to Sanity - don't block on this
-      syncUserProfile(firebaseUser).catch(() => {});
+      syncUserProfile(firebaseUser, collegeId).catch(() => {});
     } catch (error: any) {
       console.error('Error signing up:', error);
       throw new Error(error.message || 'Failed to sign up');

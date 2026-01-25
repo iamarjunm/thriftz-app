@@ -79,7 +79,7 @@ export function HorizontalCards({ kind }: { kind: 'trending' | 'borrow' | 'buy_s
               {imageUrl ? (
                 <Image source={{ uri: imageUrl }} style={styles.productImage} resizeMode="cover" />
               ) : (
-                <View style={[styles.imagePlaceholder, { backgroundColor: colors.neutral }]}>
+                <View style={[styles.imagePlaceholder, { backgroundColor: '#FFFFFF' }]}>
                   <IconSymbol name="bag.fill" size={32} color={colors.border} />
                 </View>
               )}
@@ -118,7 +118,7 @@ export function HorizontalCards({ kind }: { kind: 'trending' | 'borrow' | 'buy_s
                 </ThemedText>
               </View>
               <View style={styles.sellerRow}>
-                <View style={[styles.sellerAvatar, { backgroundColor: colors.neutral }]}>
+                <View style={[styles.sellerAvatar, { backgroundColor: '#FFFFFF' }]}>
                   <IconSymbol name="person.fill" size={10} color={colors.textSecondary} />
                 </View>
                 <ThemedText style={[styles.sellerName, { color: colors.textSecondary }]} numberOfLines={1}>

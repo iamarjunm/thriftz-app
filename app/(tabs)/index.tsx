@@ -238,15 +238,15 @@ export default function HomeScreen() {
         </ScrollView>
 
         <MiniStoreCarousel
-          title="Featured products"
+          title="Featured listings"
           data={featuredProducts}
-          onSeeAll={() => router.push("/mini-stores")}
+          onSeeAll={() => router.push("/buy-lend-search")}
         />
 
         <MiniStoreCarousel
-          title="Featured Mini Stores"
+          title="Featured products"
           data={shuffledMiniStores.slice(0, 8)}
-          onSeeAll={() => router.push("/mini-stores")}
+          onSeeAll={() => router.push("/mini-store-search")}
         />
 
         <WishlistPreview />
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingTop: 8,
-    paddingBottom: 90,
+    paddingBottom: 20,
     gap: 12,
   },
   topHeader: {

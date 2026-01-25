@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { sanityClient } from "../lib/sanity";
+import { useUserCollege } from "./useUserCollege";
 
 export interface MiniStore {
   _id: string;
@@ -19,13 +20,19 @@ export interface MiniStore {
     name: string;
     email: string;
   };
+  college?: {
+    _id: string;
+    name: string;
+  };
   productCount?: number;
   rating?: number;
   totalReviews?: number;
   averageRating?: number;
 }
 
-const STORES_QUERY = `*[_type == "miniStore"] | order(_createdAt desc) {
+const STORES_QUERY_TEMPLATE = (collegeId?: string) => `*[_type == "miniStore" ${
+  collegeId ? `&& college._ref == "${collegeId}"` : ''
+}] | order(_createdAt desc) {
   _id,
   _createdAt,
   name,
@@ -42,6 +49,10 @@ const STORES_QUERY = `*[_type == "miniStore"] | order(_createdAt desc) {
     _id,
     name,
     email
+  },
+  college->{
+    _id,
+    name
   },
   "productCount": count(*[_type == "miniStoreProduct" && references(^._id) && (status == "active" || isActive == true)]),
   "totalReviews": count(*[_type == "miniStoreReview" && references(^._id) && isApproved == true]),
@@ -67,6 +78,10 @@ const SINGLE_STORE_QUERY = `*[_type == "miniStore" && _id == $storeId][0] {
     name,
     email
   },
+  college->{
+    _id,
+    name
+  },
   "productCount": count(*[_type == "miniStoreProduct" && references(^._id) && (status == "active" || isActive == true)]),
   "totalReviews": count(*[_type == "miniStoreReview" && references(^._id) && isApproved == true]),
   "averageRating": math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating),
@@ -91,6 +106,10 @@ const STORE_BY_SLUG_QUERY = `*[_type == "miniStore" && slug.current == $slug][0]
     name,
     email
   },
+  college->{
+    _id,
+    name
+  },
   "productCount": count(*[_type == "miniStoreProduct" && store._ref == ^._id && isActive == true]),
   "rating": 4.5,
   "totalReviews": count(*[_type == "miniStoreReview" && store._ref == ^._id && isApproved == true]),
@@ -98,6 +117,7 @@ const STORE_BY_SLUG_QUERY = `*[_type == "miniStore" && slug.current == $slug][0]
 }`;
 
 export function useMiniStores() {
+  const { college, loading: collegeLoading } = useUserCollege();
   const [stores, setStores] = useState<MiniStore[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +128,8 @@ export function useMiniStores() {
     const fetchStores = async () => {
       try {
         setLoading(true);
-        const data = await sanityClient.fetch(STORES_QUERY);
+        const query = STORES_QUERY_TEMPLATE(college?._id);
+        const data = await sanityClient.fetch(query);
         setStores(data || []);
         setError(null);
       } catch (err) {
@@ -122,24 +143,30 @@ export function useMiniStores() {
     fetchStores();
 
     // Set up real-time listener
+    const query = STORES_QUERY_TEMPLATE(college?._id);
     subscription = sanityClient
-      .listen(STORES_QUERY)
-      .subscribe((update: any) => {
-        console.log("Store update received:", update);
-        fetchStores(); // Refetch when changes occur
-      });
+      .listen(query)
+      .subscribe(
+        (update: any) => {
+          fetchStores(); // Refetch when changes occur
+        },
+        (err: any) => {
+          console.error("Listener error:", err);
+        }
+      );
 
     return () => {
       if (subscription) {
         subscription.unsubscribe();
       }
     };
-  }, []);
+  }, [college?._id]);
 
   const refetch = async () => {
     try {
       setLoading(true);
-      const data = await sanityClient.fetch(STORES_QUERY);
+      const query = STORES_QUERY_TEMPLATE(college?._id);
+      const data = await sanityClient.fetch(query);
       setStores(data || []);
       setError(null);
     } catch (err) {

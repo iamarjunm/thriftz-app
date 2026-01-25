@@ -1,4 +1,5 @@
 import { sanityClient } from '@/lib/sanity';
+import { useUserCollege } from './useUserCollege';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -46,9 +47,15 @@ export interface MiniStoreProduct {
     rating?: number;
     isVerified?: boolean;
   };
+  college?: {
+    _id: string;
+    name: string;
+  };
 }
 
-const QUERY = `*[_type == "miniStoreProduct" && isActive == true] | order(_createdAt desc) {
+const QUERY_TEMPLATE = (collegeId?: string) => `*[_type == "miniStoreProduct" && isActive == true ${
+  collegeId ? `&& store->college._ref == "${collegeId}"` : ''
+}] | order(_createdAt desc) {
   _id,
   _type,
   _createdAt,
@@ -73,27 +80,48 @@ const QUERY = `*[_type == "miniStoreProduct" && isActive == true] | order(_creat
     logo,
     rating,
     isVerified
+  },
+  college->{
+    _id,
+    name
   }
 }`;
 
 export function useMiniStoreProducts() {
+  const { college, loading: collegeLoading } = useUserCollege();
   const [products, setProducts] = useState<MiniStoreProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const query = QUERY_TEMPLATE(college?._id);
+      const data = await sanityClient.fetch<MiniStoreProduct[]>(query);
+      setProducts(data || []);
+    } catch (err) {
+      console.error('Error fetching mini store products:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
+    // Fetch immediately - even if college is loading, the query will handle it
     // Initial fetch
     fetchProducts();
 
     // Set up real-time listener (web only)
     // Sanity listen relies on browser EventSource/WebSocket behavior and can fail on React Native.
     const shouldUseRealtime = Platform.OS === 'web';
+    const query = QUERY_TEMPLATE(college?._id);
     const subscription = shouldUseRealtime
       ? sanityClient
-          .listen(QUERY)
+          .listen(query)
           .subscribe({
             next: (update) => {
-              console.log('Mini store products updated:', update);
               // Refetch when data changes
               fetchProducts();
             },
@@ -108,21 +136,7 @@ export function useMiniStoreProducts() {
     return () => {
       subscription?.unsubscribe();
     };
-  }, []);
-
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await sanityClient.fetch<MiniStoreProduct[]>(QUERY);
-      setProducts(data || []);
-    } catch (err) {
-      console.error('Error fetching mini store products:', err);
-      setError(err as Error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [college?._id]);
 
   const refetch = () => {
     fetchProducts();

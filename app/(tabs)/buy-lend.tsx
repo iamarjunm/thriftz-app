@@ -151,10 +151,10 @@ export default function BuyLendScreen() {
   };
 
   const gridLayout = useMemo(() => {
-    // Always show 2 cards per row on marketplace
-    const horizontalPadding = 16;
-    const columnGap = 16;
-    const columns = 2;
+    // Show 3 cards per row on marketplace
+    const horizontalPadding = 12;
+    const columnGap = 10;
+    const columns = 3;
 
     const availableWidth = width - horizontalPadding * 2;
     const cardWidth = (availableWidth - columnGap * (columns - 1)) / columns;
@@ -201,6 +201,7 @@ export default function BuyLendScreen() {
       <ProductCard
         product={productData}
         onPress={() => handleProductPress(product)}
+        compact={gridLayout.columns === 3}
       />
     );
   };
@@ -242,7 +243,7 @@ export default function BuyLendScreen() {
             <View
               style={[
                 styles.imagePlaceholder,
-                { backgroundColor: colors.neutral },
+                { backgroundColor: '#FFFFFF' },
               ]}
             >
               <IconSymbol name="bag.fill" size={24} color={colors.icon} />
@@ -404,7 +405,7 @@ export default function BuyLendScreen() {
 
           <View style={styles.sellerRow}>
             <View
-              style={[styles.sellerAvatar, { backgroundColor: colors.neutral }]}
+              style={[styles.sellerAvatar, { backgroundColor: '#FFFFFF' }]}
             >
               <IconSymbol
                 name="person.fill"
@@ -533,7 +534,7 @@ export default function BuyLendScreen() {
             <View
               style={[
                 styles.filtersContainer,
-                { backgroundColor: '#FFFFFF', borderBottomColor: '#F3F4F6' },
+                { backgroundColor: '#FFFFFF', borderBottomColor: '#E5E7EB' },
               ]}
             >
               <View style={styles.marketHeaderRow}>
@@ -923,7 +924,7 @@ export default function BuyLendScreen() {
             <View
               style={[
                 styles.emptyIcon,
-                { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+                { backgroundColor: isDark ? colors.neutral : "#FFFFFF" },
               ]}
             >
               <IconSymbol name="bag.fill" size={48} color={colors.icon} />

@@ -11,7 +11,7 @@ const syncingUsers = new Set<string>();
 const syncedUsers = new Map<string, number>(); // uid -> timestamp
 const SYNC_COOLDOWN = 5000; // 5 seconds cooldown between syncs for same user
 
-export async function syncUserProfile(user: FirebaseUser) {
+export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
   const uid = user.uid;
   const fullName = user.displayName || '';
   const email = user.email || '';
@@ -64,7 +64,7 @@ export async function syncUserProfile(user: FirebaseUser) {
       }
     } else {
       // Profile doesn't exist - create new one
-      const newProfileData = {
+      const newProfileData: any = {
         _type: 'userProfile',
         uid: uid,
         fullName: fullName || '',
@@ -78,6 +78,14 @@ export async function syncUserProfile(user: FirebaseUser) {
         lastListingReset: new Date().toISOString(),
         isAdmin: false,
       };
+
+      // Add college reference if provided
+      if (collegeId) {
+        newProfileData.college = {
+          _type: 'reference',
+          _ref: collegeId,
+        };
+      }
 
       await fetch(`${API_URL}/sanity/create`, {
         method: 'POST',

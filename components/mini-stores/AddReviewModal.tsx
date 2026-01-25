@@ -193,7 +193,7 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
                       { 
                         backgroundColor: selectedTags.includes(tag.value) 
                           ? colors.tint 
-                          : (isDark ? colors.neutral : '#F3F4F6'),
+                          : (isDark ? colors.neutral : '#FFFFFF'),
                         borderColor: selectedTags.includes(tag.value) ? colors.tint : colors.border
                       }
                     ]}

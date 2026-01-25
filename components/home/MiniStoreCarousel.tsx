@@ -88,7 +88,7 @@ export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
                   {imageUrl ? (
                     <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
                   ) : (
-                    <View style={[styles.imagePlaceholder, { backgroundColor: colors.neutral }]} />
+                    <View style={[styles.imagePlaceholder, { backgroundColor: '#FFFFFF' }]} />
                   )}
                 </View>
                 <ThemedText style={[styles.price, { color: colors.tint }]}>₹{price}</ThemedText>
@@ -110,17 +110,17 @@ export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
 
 const styles = StyleSheet.create({
   section: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
   },
   carouselContainer: {

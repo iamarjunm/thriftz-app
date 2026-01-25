@@ -140,7 +140,7 @@ export function AddProductReviewModal({
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           {/* Product Info */}
-          <View style={[styles.productInfo, { backgroundColor: isDark ? colors.neutral : '#F9FAFB' }]}>
+          <View style={[styles.productInfo, { backgroundColor: isDark ? colors.neutral : '#FFFFFF' }]}>
             <Text style={[styles.productName, { color: colors.text }]}>{productName}</Text>
             <Text style={[styles.storeName, { color: colors.textSecondary }]}>from {storeName}</Text>
           </View>
@@ -214,7 +214,7 @@ export function AddProductReviewModal({
                   style={[
                     styles.tagChip,
                     {
-                      backgroundColor: selectedTags.includes(tag) ? `${colors.tint}15` : (isDark ? colors.neutral : '#F3F4F6'),
+                      backgroundColor: selectedTags.includes(tag) ? `${colors.tint}15` : (isDark ? colors.neutral : '#FFFFFF'),
                       borderColor: selectedTags.includes(tag) ? colors.tint : 'transparent',
                     },
                   ]}
@@ -235,7 +235,7 @@ export function AddProductReviewModal({
           </View>
 
           {/* Note */}
-          <View style={[styles.note, { backgroundColor: isDark ? colors.neutral : '#F0F9FF' }]}>
+          <View style={[styles.note, { backgroundColor: isDark ? colors.neutral : '#FFFFFF' }]}>
             <IconSymbol name="info.circle.fill" size={16} color={colors.tint} />
             <Text style={[styles.noteText, { color: colors.textSecondary }]}>
               Your review will be visible once approved by our team.

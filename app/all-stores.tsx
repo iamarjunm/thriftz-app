@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.15)",
   },
   categoryText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
   },
   categoryTextActive: {

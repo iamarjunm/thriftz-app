@@ -15,6 +15,7 @@ export interface StoreCardProps {
   slug?: string;
   onPress?: () => void;
   hideVisitButton?: boolean;
+  hideProductCount?: boolean;
 }
 
 export function StoreCard({
@@ -28,6 +29,7 @@ export function StoreCard({
   slug,
   onPress,
   hideVisitButton = false,
+  hideProductCount = false,
 }: StoreCardProps) {
   const router = useRouter();
   const { theme, colors } = useTheme();
@@ -138,14 +140,16 @@ export function StoreCard({
 
       {/* Store Footer */}
       <View style={[styles.storeFooter, { borderTopColor: colors.border }]}>
-        <View style={styles.statsRow}>
-          <IconSymbol name="tag.fill" size={13} color={colors.textSecondary} />
-          <ThemedText
-            style={[styles.productsCount, { color: colors.textSecondary }]}
-          >
-            {productsCount || 0} {productsCount === 1 ? "product" : "products"}
-          </ThemedText>
-        </View>
+        {!hideProductCount && (
+          <View style={styles.statsRow}>
+            <IconSymbol name="tag.fill" size={13} color={colors.textSecondary} />
+            <ThemedText
+              style={[styles.productsCount, { color: colors.textSecondary }]}
+            >
+              {productsCount || 0} {productsCount === 1 ? "product" : "products"}
+            </ThemedText>
+          </View>
+        )}
         {!hideVisitButton && (
           <View
             style={[

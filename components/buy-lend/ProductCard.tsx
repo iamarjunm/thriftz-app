@@ -45,9 +45,10 @@ interface ProductCardProps {
   product: Product;
   onPress?: () => void;
   cardWidth?: number;
+  compact?: boolean;
 }
 
-export function ProductCard({ product, onPress }: ProductCardProps) {
+export function ProductCard({ product, onPress, compact = false }: ProductCardProps) {
   const { colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
@@ -71,10 +72,22 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
     toggleWishlist(product._id || product.id);
   };
 
+  const compactCardWidth = (width - 48) / 3;
+  
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity 
+      style={[
+        styles.card, 
+        compact && { width: compactCardWidth }
+      ]} 
+      onPress={onPress} 
+      activeOpacity={0.7}
+    >
       {/* Image Section */}
-      <View style={styles.imageContainer}>
+      <View style={[
+        styles.imageContainer,
+        compact && styles.compactImageContainer
+      ]}>
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
@@ -117,8 +130,19 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
       </View>
 
       {/* Content Section */}
-      <View style={styles.contentContainer}>
-        <ThemedText style={styles.title} numberOfLines={2}>
+      <View
+        style={[
+          styles.contentContainer,
+          compact && styles.compactContentContainer
+        ]}
+      >
+        <ThemedText 
+          style={[
+            styles.title,
+            compact && styles.compactTitle
+          ]} 
+          numberOfLines={2}
+        >
           {product.title}
         </ThemedText>
 
@@ -142,7 +166,10 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
         {/* Footer */}
         <View style={styles.footer}>
           <View style={styles.priceContainer}>
-            <ThemedText style={styles.price}>
+            <ThemedText style={[
+              styles.price,
+              compact && styles.compactPrice
+            ]}>
               ₹
               {displayPrice?.toLocaleString("en-IN") ||
                 product.price.toLocaleString("en-IN")}
@@ -176,8 +203,11 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: "100%",
     aspectRatio: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#FFFFFF",
     position: "relative",
+  },
+  compactImageContainer: {
+    aspectRatio: 1.1,
   },
   productImage: {
     width: "100%",
@@ -188,7 +218,7 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#FFFFFF",
   },
   wishlistIcon: {
     position: "absolute",
@@ -219,11 +249,19 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 6,
   },
+  compactContentContainer: {
+    padding: 8,
+    gap: 4,
+  },
   title: {
     fontSize: 13,
     fontWeight: "700",
     color: "#111827",
     lineHeight: 18,
+  },
+  compactTitle: {
+    fontSize: 12,
+    lineHeight: 16,
   },
   metaRow: {
     flexDirection: "row",
@@ -231,7 +269,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   conditionBadge: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -268,6 +306,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "800",
     color: "#111827",
+  },
+  compactPrice: {
+    fontSize: 14,
   },
   priceLabel: {
     fontSize: 11,

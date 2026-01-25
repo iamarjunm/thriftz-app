@@ -40,7 +40,7 @@ export function ProductSortBar({
         style={[
           styles.sortBar,
           {
-            backgroundColor: colors.background,
+            backgroundColor: '#FFFFFF',
             borderBottomColor: colors.border,
           },
         ]}
@@ -50,7 +50,7 @@ export function ProductSortBar({
           style={[
             styles.dropdownButton,
             {
-              backgroundColor: theme === "dark" ? colors.neutral : "#F9FAFB",
+              backgroundColor: '#FFFFFF',
               borderColor: colors.border,
             },
           ]}
@@ -139,22 +139,22 @@ export function ProductSortBar({
 
 const styles = StyleSheet.create({
   sortBar: {
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
   },
   dropdownButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     alignSelf: "flex-start",
   },
   dropdownButtonText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
   },
   modalOverlay: {
@@ -173,15 +173,15 @@ const styles = StyleSheet.create({
   dropdownOption: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   dropdownOptionActive: {
     borderBottomWidth: 0,
   },
   dropdownOptionText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "500",
     flex: 1,
   },

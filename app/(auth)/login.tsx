@@ -1,6 +1,7 @@
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
+import { sanityClient } from '@/lib/sanity';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -26,14 +27,73 @@ export default function LoginScreen() {
       return;
     }
 
-    const fullEmail = `${email}@muj.manipal.edu`;
-
     setLoading(true);
     try {
-      await signIn(fullEmail, password);
+      // Check if email is a full email or just username
+      let loginEmail = email;
+      
+      if (!email.includes('@')) {
+        // Email is just a username, need to find college and construct full email
+        const collegeQuery = `*[_type == "college" && emailDomain == $emailDomain][0] {
+          _id,
+          name,
+          emailDomain
+        }`;
+        
+        // Extract domain from username (assuming format: username@example.com or just username)
+        // If no @, we need to check all colleges and find which one the user belongs to
+        // For now, we'll fetch all colleges and try to find a match
+        const allCollegesQuery = `*[_type == "college" && isActive == true] {
+          _id,
+          name,
+          emailDomain
+        }`;
+        
+        const colleges = await sanityClient.fetch(allCollegesQuery);
+        
+        if (colleges.length === 0) {
+          Alert.alert('Error', 'No colleges found');
+          setLoading(false);
+          return;
+        }
+        
+        // Try each college's email domain
+        let collegeFound = false;
+        let foundCollege = null;
+        
+        for (const college of colleges) {
+          loginEmail = `${email}${college.emailDomain}`;
+          try {
+            // Try to sign in with this email
+            await signIn(loginEmail, password);
+            collegeFound = true;
+            foundCollege = college;
+            break;
+          } catch (error) {
+            // Continue to next college
+            continue;
+          }
+        }
+        
+        if (!collegeFound) {
+          Alert.alert('Login Failed', 'Invalid email or password');
+          setLoading(false);
+          return;
+        }
+      } else {
+        // Email is already full email format
+        try {
+          await signIn(loginEmail, password);
+        } catch (error) {
+          Alert.alert('Login Failed', error instanceof Error ? error.message : 'Invalid email or password');
+          setLoading(false);
+          return;
+        }
+      }
+      
       router.replace('/(tabs)');
     } catch (error) {
-      Alert.alert('Login Failed', 'Invalid email or password');
+      Alert.alert('Login Failed', error instanceof Error ? error.message : 'Please try again');
     } finally {
       setLoading(false);
     }
@@ -58,19 +118,16 @@ export default function LoginScreen() {
         {/* Email Input */}
         <View style={styles.inputContainer}>
           <ThemedText style={styles.label}>Email</ThemedText>
-          <View style={styles.emailInputContainer}>
-            <TextInput
-              style={styles.emailInput}
-              placeholder="username"
-              placeholderTextColor="#999"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              editable={!loading}
-            />
-            <ThemedText style={styles.emailSuffix}>@muj.manipal.edu</ThemedText>
-          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your full email or username"
+            placeholderTextColor="#999"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            editable={!loading}
+          />
         </View>
 
         {/* Password Input */}
@@ -132,25 +189,25 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: 16,
   },
   logoContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: '#f5f5f5',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: 10,
   },
   title: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '700',
     color: '#000',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#666',
   },
   emailInputContainer: {
@@ -173,45 +230,45 @@ const styles = StyleSheet.create({
     color: '#666',
   },
   inputContainer: {
-    marginBottom: 14,
+    marginBottom: 8,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
-    marginBottom: 6,
+    marginBottom: 4,
     color: '#333',
   },
   input: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 6,
     backgroundColor: '#f8f8f8',
-    fontSize: 15,
+    fontSize: 13,
     color: '#000',
     borderWidth: 1,
     borderColor: '#e0e0e0',
   },
   forgotPassword: {
     alignSelf: 'flex-end',
-    marginBottom: 20,
+    marginBottom: 12,
   },
   forgotPasswordText: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#000',
     fontWeight: '500',
   },
   loginButton: {
-    paddingVertical: 14,
-    borderRadius: 8,
+    paddingVertical: 12,
+    borderRadius: 6,
     backgroundColor: '#000',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 8,
   },
   loginButtonDisabled: {
     opacity: 0.6,
   },
   loginButtonText: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '600',
     color: '#fff',
   },
@@ -221,11 +278,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   signupText: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#666',
   },
   signupLink: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#000',
     fontWeight: '600'
   },
