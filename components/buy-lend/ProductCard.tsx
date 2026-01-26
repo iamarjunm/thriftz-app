@@ -4,11 +4,11 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getImageUrl } from "@/lib/sanity";
 import {
-  Dimensions,
-  Image,
-  StyleSheet,
-  TouchableOpacity,
-  View,
+    Dimensions,
+    Image,
+    StyleSheet,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -113,20 +113,6 @@ export function ProductCard({
           />
         </TouchableOpacity>
 
-        {/* Listing Type Badge */}
-        <View
-          style={[
-            styles.typeBadge,
-            {
-              backgroundColor:
-                product.listingType === "sell" ? "#10B981" : "#3B82F6",
-            },
-          ]}
-        >
-          <ThemedText style={styles.typeBadgeText}>
-            {product.listingType === "sell" ? "SELL" : "LEND"}
-          </ThemedText>
-        </View>
       </View>
 
       {/* Content Section */}
@@ -224,20 +210,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.3)",
     justifyContent: "center",
     alignItems: "center",
-  },
-  typeBadge: {
-    position: "absolute",
-    top: 10,
-    left: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  typeBadgeText: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#FFFFFF",
-    letterSpacing: 0.5,
   },
   contentContainer: {
     padding: 10,
