@@ -37,7 +37,7 @@ export default function LoadingScreen() {
           duration: 1000,
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     pulseAnimation.start();
 
@@ -47,9 +47,7 @@ export default function LoadingScreen() {
   }, []);
 
   return (
-    <View
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <View style={styles.content}>
         {/* Animated Logo */}
         <Animated.View
@@ -57,9 +55,7 @@ export default function LoadingScreen() {
             styles.logoContainer,
             {
               opacity: fadeAnim,
-              transform: [
-                { scale: Animated.multiply(scaleAnim, pulseAnim) }
-              ],
+              transform: [{ scale: Animated.multiply(scaleAnim, pulseAnim) }],
             },
           ]}
         >

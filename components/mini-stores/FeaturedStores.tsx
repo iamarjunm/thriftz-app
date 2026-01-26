@@ -1,18 +1,17 @@
+import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useMiniStores } from "@/hooks/useMiniStores";
 import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import { StoreCard } from "./StoreCard";
-import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
 
 // Category mapping
 const CATEGORY_MAP: Record<string, string> = {

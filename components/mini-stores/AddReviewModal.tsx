@@ -1,9 +1,20 @@
-import { View, Text, StyleSheet, Modal, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useState } from 'react';
-import { submitMiniStoreReview } from '@/hooks/useMiniStoreReviews';
-import { useAuth } from '@/contexts/AuthContext';
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { submitMiniStoreReview } from "@/hooks/useMiniStoreReviews";
+import { useState } from "react";
+import {
+    Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 interface AddReviewModalProps {
   visible: boolean;
@@ -13,43 +24,48 @@ interface AddReviewModalProps {
 }
 
 const REVIEW_TAGS = [
-  { label: 'Great Service', value: 'great-service' },
-  { label: 'Fast Delivery', value: 'fast-delivery' },
-  { label: 'Quality Products', value: 'quality-products' },
-  { label: 'Good Value', value: 'good-value' },
-  { label: 'Friendly Staff', value: 'friendly-staff' },
-  { label: 'Easy Communication', value: 'easy-communication' },
-  { label: 'Reliable', value: 'reliable' },
-  { label: 'Recommended', value: 'recommended' },
+  { label: "Great Service", value: "great-service" },
+  { label: "Fast Delivery", value: "fast-delivery" },
+  { label: "Quality Products", value: "quality-products" },
+  { label: "Good Value", value: "good-value" },
+  { label: "Friendly Staff", value: "friendly-staff" },
+  { label: "Easy Communication", value: "easy-communication" },
+  { label: "Reliable", value: "reliable" },
+  { label: "Recommended", value: "recommended" },
 ];
 
-export function AddReviewModal({ visible, onClose, storeId, storeName }: AddReviewModalProps) {
+export function AddReviewModal({
+  visible,
+  onClose,
+  storeId,
+  storeName,
+}: AddReviewModalProps) {
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
   const [rating, setRating] = useState(0);
-  const [title, setTitle] = useState('');
-  const [comment, setComment] = useState('');
+  const [title, setTitle] = useState("");
+  const [comment, setComment] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
     if (!user) {
-      Alert.alert('Login Required', 'Please login to submit a review');
+      Alert.alert("Login Required", "Please login to submit a review");
       return;
     }
 
     if (rating === 0) {
-      Alert.alert('Rating Required', 'Please select a rating');
+      Alert.alert("Rating Required", "Please select a rating");
       return;
     }
 
     if (!title.trim()) {
-      Alert.alert('Title Required', 'Please enter a review title');
+      Alert.alert("Title Required", "Please enter a review title");
       return;
     }
 
     if (!comment.trim()) {
-      Alert.alert('Comment Required', 'Please enter your review');
+      Alert.alert("Comment Required", "Please enter your review");
       return;
     }
 
@@ -58,8 +74,8 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
     const result = await submitMiniStoreReview({
       storeId,
       reviewer: {
-        name: user.displayName || user.email || 'Anonymous',
-        email: user.email || '',
+        name: user.displayName || user.email || "Anonymous",
+        email: user.email || "",
         userId: user.uid,
       },
       rating,
@@ -71,24 +87,24 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
     setSubmitting(false);
 
     if (result.success) {
-      Alert.alert('Success', 'Your review has been submitted!');
+      Alert.alert("Success", "Your review has been submitted!");
       handleClose();
     } else {
-      Alert.alert('Error', 'Failed to submit review. Please try again.');
+      Alert.alert("Error", "Failed to submit review. Please try again.");
     }
   };
 
   const handleClose = () => {
     setRating(0);
-    setTitle('');
-    setComment('');
+    setTitle("");
+    setComment("");
     setSelectedTags([]);
     onClose();
   };
 
   const toggleTag = (tag: string) => {
     if (selectedTags.includes(tag)) {
-      setSelectedTags(selectedTags.filter(t => t !== tag));
+      setSelectedTags(selectedTags.filter((t) => t !== tag));
     } else {
       setSelectedTags([...selectedTags, tag]);
     }
@@ -101,12 +117,19 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
       transparent={true}
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.modalOverlay}
       >
-        <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.modalContainer,
+            { backgroundColor: colors.background },
+          ]}
+        >
+          <View
+            style={[styles.modalHeader, { borderBottomColor: colors.border }]}
+          >
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               Write a Review
             </Text>
@@ -115,14 +138,19 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.modalContent}
+            showsVerticalScrollIndicator={false}
+          >
             <Text style={[styles.storeName, { color: colors.textSecondary }]}>
               {storeName}
             </Text>
 
             {/* Rating */}
             <View style={styles.section}>
-              <Text style={[styles.label, { color: colors.text }]}>Rating *</Text>
+              <Text style={[styles.label, { color: colors.text }]}>
+                Rating *
+              </Text>
               <View style={styles.starsContainer}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <TouchableOpacity
@@ -133,7 +161,7 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
                     <IconSymbol
                       name="star.fill"
                       size={36}
-                      color={star <= rating ? '#F59E0B' : colors.border}
+                      color={star <= rating ? "#F59E0B" : colors.border}
                     />
                   </TouchableOpacity>
                 ))}
@@ -142,13 +170,18 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
 
             {/* Title */}
             <View style={styles.section}>
-              <Text style={[styles.label, { color: colors.text }]}>Title *</Text>
+              <Text style={[styles.label, { color: colors.text }]}>
+                Title *
+              </Text>
               <TextInput
-                style={[styles.input, { 
-                  backgroundColor: isDark ? colors.neutral : '#F9FAFB',
-                  color: colors.text,
-                  borderColor: colors.border
-                }]}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: isDark ? colors.neutral : "#F9FAFB",
+                    color: colors.text,
+                    borderColor: colors.border,
+                  },
+                ]}
                 placeholder="Summarize your experience"
                 placeholderTextColor={colors.textSecondary}
                 value={title}
@@ -159,13 +192,18 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
 
             {/* Comment */}
             <View style={styles.section}>
-              <Text style={[styles.label, { color: colors.text }]}>Your Review *</Text>
+              <Text style={[styles.label, { color: colors.text }]}>
+                Your Review *
+              </Text>
               <TextInput
-                style={[styles.textArea, { 
-                  backgroundColor: isDark ? colors.neutral : '#F9FAFB',
-                  color: colors.text,
-                  borderColor: colors.border
-                }]}
+                style={[
+                  styles.textArea,
+                  {
+                    backgroundColor: isDark ? colors.neutral : "#F9FAFB",
+                    color: colors.text,
+                    borderColor: colors.border,
+                  },
+                ]}
                 placeholder="Tell us about your experience with this store..."
                 placeholderTextColor={colors.textSecondary}
                 value={comment}
@@ -175,14 +213,18 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
                 numberOfLines={6}
                 textAlignVertical="top"
               />
-              <Text style={[styles.characterCount, { color: colors.textSecondary }]}>
+              <Text
+                style={[styles.characterCount, { color: colors.textSecondary }]}
+              >
                 {comment.length}/1000
               </Text>
             </View>
 
             {/* Tags */}
             <View style={styles.section}>
-              <Text style={[styles.label, { color: colors.text }]}>Tags (Optional)</Text>
+              <Text style={[styles.label, { color: colors.text }]}>
+                Tags (Optional)
+              </Text>
               <View style={styles.tagsContainer}>
                 {REVIEW_TAGS.map((tag) => (
                   <TouchableOpacity
@@ -190,18 +232,28 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
                     onPress={() => toggleTag(tag.value)}
                     style={[
                       styles.tag,
-                      { 
-                        backgroundColor: selectedTags.includes(tag.value) 
-                          ? colors.tint 
-                          : (isDark ? colors.neutral : '#FFFFFF'),
-                        borderColor: selectedTags.includes(tag.value) ? colors.tint : colors.border
-                      }
+                      {
+                        backgroundColor: selectedTags.includes(tag.value)
+                          ? colors.tint
+                          : isDark
+                            ? colors.neutral
+                            : "#FFFFFF",
+                        borderColor: selectedTags.includes(tag.value)
+                          ? colors.tint
+                          : colors.border,
+                      },
                     ]}
                   >
-                    <Text style={[
-                      styles.tagText, 
-                      { color: selectedTags.includes(tag.value) ? '#fff' : colors.text }
-                    ]}>
+                    <Text
+                      style={[
+                        styles.tagText,
+                        {
+                          color: selectedTags.includes(tag.value)
+                            ? "#fff"
+                            : colors.text,
+                        },
+                      ]}
+                    >
                       {tag.label}
                     </Text>
                   </TouchableOpacity>
@@ -216,7 +268,9 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
               onPress={handleClose}
               disabled={submitting}
             >
-              <Text style={[styles.cancelButtonText, { color: colors.text }]}>Cancel</Text>
+              <Text style={[styles.cancelButtonText, { color: colors.text }]}>
+                Cancel
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.submitButton, { backgroundColor: colors.tint }]}
@@ -224,7 +278,7 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
               disabled={submitting}
             >
               <Text style={styles.submitButtonText}>
-                {submitting ? 'Submitting...' : 'Submit Review'}
+                {submitting ? "Submitting..." : "Submit Review"}
               </Text>
             </TouchableOpacity>
           </View>
@@ -237,24 +291,24 @@ export function AddReviewModal({ visible, onClose, storeId, storeName }: AddRevi
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "flex-end",
   },
   modalContainer: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: '90%',
+    maxHeight: "90%",
   },
   modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     padding: 20,
     borderBottomWidth: 1,
   },
   modalTitle: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   closeButton: {
     padding: 4,
@@ -271,11 +325,11 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 12,
   },
   starsContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
   },
   starButton: {
@@ -296,12 +350,12 @@ const styles = StyleSheet.create({
   },
   characterCount: {
     fontSize: 12,
-    textAlign: 'right',
+    textAlign: "right",
     marginTop: 6,
   },
   tagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   tag: {
@@ -312,10 +366,10 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   modalFooter: {
-    flexDirection: 'row',
+    flexDirection: "row",
     padding: 20,
     gap: 12,
     borderTopWidth: 1,
@@ -325,21 +379,21 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
     borderWidth: 1,
-    alignItems: 'center',
+    alignItems: "center",
   },
   cancelButtonText: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   submitButton: {
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   submitButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

@@ -1,19 +1,19 @@
-import { useState } from 'react';
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { submitMiniStoreProductReview } from "@/hooks/useMiniStoreProductReviews";
+import { useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useAuth } from '@/contexts/AuthContext';
-import { submitMiniStoreProductReview } from '@/hooks/useMiniStoreProductReviews';
+    ActivityIndicator,
+    Alert,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 interface AddProductReviewModalProps {
   visible: boolean;
@@ -26,12 +26,12 @@ interface AddProductReviewModalProps {
 }
 
 const REVIEW_TAGS = [
-  'Great Quality',
-  'Fast Delivery',
-  'Value for Money',
-  'As Described',
-  'Would Buy Again',
-  'Good Packaging',
+  "Great Quality",
+  "Fast Delivery",
+  "Value for Money",
+  "As Described",
+  "Would Buy Again",
+  "Good Packaging",
 ];
 
 export function AddProductReviewModal({
@@ -47,38 +47,41 @@ export function AddProductReviewModal({
   const { user } = useAuth();
 
   const [rating, setRating] = useState(0);
-  const [title, setTitle] = useState('');
-  const [comment, setComment] = useState('');
+  const [title, setTitle] = useState("");
+  const [comment, setComment] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleClose = () => {
     setRating(0);
-    setTitle('');
-    setComment('');
+    setTitle("");
+    setComment("");
     setSelectedTags([]);
     onClose();
   };
 
   const handleTagToggle = (tag: string) => {
-    setSelectedTags(prev =>
-      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
     );
   };
 
   const handleSubmit = async () => {
     if (!user) {
-      Alert.alert('Sign in required', 'Please sign in to submit a review.');
+      Alert.alert("Sign in required", "Please sign in to submit a review.");
       return;
     }
 
     if (rating === 0) {
-      Alert.alert('Rating required', 'Please select a rating before submitting.');
+      Alert.alert(
+        "Rating required",
+        "Please select a rating before submitting.",
+      );
       return;
     }
 
     if (comment.trim().length < 10) {
-      Alert.alert('Comment too short', 'Please write at least 10 characters.');
+      Alert.alert("Comment too short", "Please write at least 10 characters.");
       return;
     }
 
@@ -90,8 +93,8 @@ export function AddProductReviewModal({
         title: title.trim(),
         comment: comment.trim(),
         reviewer: {
-          name: user.displayName || user.email || 'Anonymous',
-          email: user.email || '',
+          name: user.displayName || user.email || "Anonymous",
+          email: user.email || "",
           userId: user.uid,
           profileImage: user.photoURL || undefined,
         },
@@ -100,81 +103,135 @@ export function AddProductReviewModal({
 
       if (result.success) {
         Alert.alert(
-          'Review submitted!',
-          'Thank you for your review. It will be visible once approved by our team.',
+          "Review submitted!",
+          "Thank you for your review. It will be visible once approved by our team.",
           [
             {
-              text: 'OK',
+              text: "OK",
               onPress: () => {
                 handleClose();
                 onSuccess?.();
               },
             },
-          ]
+          ],
         );
       } else {
-        Alert.alert('Error', result.error || 'Failed to submit review. Please try again.');
+        Alert.alert(
+          "Error",
+          result.error || "Failed to submit review. Please try again.",
+        );
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to submit review. Please try again.');
+      Alert.alert("Error", "Failed to submit review. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={handleClose}
+    >
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={handleClose} disabled={isSubmitting}>
             <IconSymbol name="chevron.left" size={24} color={colors.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Write a Review</Text>
-          <TouchableOpacity onPress={handleSubmit} disabled={isSubmitting || rating === 0 || comment.trim().length < 10}>
-            <Text style={[styles.submitText, { color: rating === 0 || comment.trim().length < 10 ? colors.textSecondary : colors.tint }]}>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>
+            Write a Review
+          </Text>
+          <TouchableOpacity
+            onPress={handleSubmit}
+            disabled={
+              isSubmitting || rating === 0 || comment.trim().length < 10
+            }
+          >
+            <Text
+              style={[
+                styles.submitText,
+                {
+                  color:
+                    rating === 0 || comment.trim().length < 10
+                      ? colors.textSecondary
+                      : colors.tint,
+                },
+              ]}
+            >
               Submit
             </Text>
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+        >
           {/* Product Info */}
-          <View style={[styles.productInfo, { backgroundColor: isDark ? colors.neutral : '#FFFFFF' }]}>
-            <Text style={[styles.productName, { color: colors.text }]}>{productName}</Text>
-            <Text style={[styles.storeName, { color: colors.textSecondary }]}>from {storeName}</Text>
+          <View
+            style={[
+              styles.productInfo,
+              { backgroundColor: isDark ? colors.neutral : "#FFFFFF" },
+            ]}
+          >
+            <Text style={[styles.productName, { color: colors.text }]}>
+              {productName}
+            </Text>
+            <Text style={[styles.storeName, { color: colors.textSecondary }]}>
+              from {storeName}
+            </Text>
           </View>
 
           {/* Rating */}
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Your Rating *</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Your Rating *
+            </Text>
             <View style={styles.ratingRow}>
-              {[1, 2, 3, 4, 5].map(star => (
-                <TouchableOpacity key={star} onPress={() => setRating(star)} disabled={isSubmitting}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <TouchableOpacity
+                  key={star}
+                  onPress={() => setRating(star)}
+                  disabled={isSubmitting}
+                >
                   <IconSymbol
                     name="star.fill"
                     size={40}
-                    color={star <= rating ? '#F59E0B' : colors.border}
+                    color={star <= rating ? "#F59E0B" : colors.border}
                   />
                 </TouchableOpacity>
               ))}
             </View>
             {rating > 0 && (
-              <Text style={[styles.ratingLabel, { color: colors.textSecondary }]}>
-                {rating === 1 && 'Poor'}
-                {rating === 2 && 'Fair'}
-                {rating === 3 && 'Good'}
-                {rating === 4 && 'Very Good'}
-                {rating === 5 && 'Excellent'}
+              <Text
+                style={[styles.ratingLabel, { color: colors.textSecondary }]}
+              >
+                {rating === 1 && "Poor"}
+                {rating === 2 && "Fair"}
+                {rating === 3 && "Good"}
+                {rating === 4 && "Very Good"}
+                {rating === 5 && "Excellent"}
               </Text>
             )}
           </View>
 
           {/* Title */}
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Title (Optional)</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Title (Optional)
+            </Text>
             <TextInput
-              style={[styles.input, { backgroundColor: isDark ? colors.neutral : colors.card, color: colors.text, borderColor: colors.border }]}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: isDark ? colors.neutral : colors.card,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
               placeholder="Sum up your review in one line"
               placeholderTextColor={colors.textSecondary}
               value={title}
@@ -186,9 +243,18 @@ export function AddProductReviewModal({
 
           {/* Comment */}
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Your Review *</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Your Review *
+            </Text>
             <TextInput
-              style={[styles.textArea, { backgroundColor: isDark ? colors.neutral : colors.card, color: colors.text, borderColor: colors.border }]}
+              style={[
+                styles.textArea,
+                {
+                  backgroundColor: isDark ? colors.neutral : colors.card,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
               placeholder="Share your experience with this product..."
               placeholderTextColor={colors.textSecondary}
               value={comment}
@@ -206,16 +272,24 @@ export function AddProductReviewModal({
 
           {/* Tags */}
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Tags (Optional)</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Tags (Optional)
+            </Text>
             <View style={styles.tagsGrid}>
-              {REVIEW_TAGS.map(tag => (
+              {REVIEW_TAGS.map((tag) => (
                 <TouchableOpacity
                   key={tag}
                   style={[
                     styles.tagChip,
                     {
-                      backgroundColor: selectedTags.includes(tag) ? `${colors.tint}15` : (isDark ? colors.neutral : '#FFFFFF'),
-                      borderColor: selectedTags.includes(tag) ? colors.tint : 'transparent',
+                      backgroundColor: selectedTags.includes(tag)
+                        ? `${colors.tint}15`
+                        : isDark
+                          ? colors.neutral
+                          : "#FFFFFF",
+                      borderColor: selectedTags.includes(tag)
+                        ? colors.tint
+                        : "transparent",
                     },
                   ]}
                   onPress={() => handleTagToggle(tag)}
@@ -224,7 +298,11 @@ export function AddProductReviewModal({
                   <Text
                     style={[
                       styles.tagChipText,
-                      { color: selectedTags.includes(tag) ? colors.tint : colors.text },
+                      {
+                        color: selectedTags.includes(tag)
+                          ? colors.tint
+                          : colors.text,
+                      },
                     ]}
                   >
                     {tag}
@@ -235,7 +313,12 @@ export function AddProductReviewModal({
           </View>
 
           {/* Note */}
-          <View style={[styles.note, { backgroundColor: isDark ? colors.neutral : '#FFFFFF' }]}>
+          <View
+            style={[
+              styles.note,
+              { backgroundColor: isDark ? colors.neutral : "#FFFFFF" },
+            ]}
+          >
             <IconSymbol name="info.circle.fill" size={16} color={colors.tint} />
             <Text style={[styles.noteText, { color: colors.textSecondary }]}>
               Your review will be visible once approved by our team.
@@ -259,20 +342,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   submitText: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   content: {
     padding: 16,
@@ -284,7 +367,7 @@ const styles = StyleSheet.create({
   },
   productName: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 4,
   },
   storeName: {
@@ -295,11 +378,11 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 12,
   },
   ratingRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
     marginBottom: 8,
   },
@@ -324,12 +407,12 @@ const styles = StyleSheet.create({
   },
   charCount: {
     fontSize: 12,
-    textAlign: 'right',
+    textAlign: "right",
     marginTop: 6,
   },
   tagsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 10,
   },
   tagChip: {
@@ -340,11 +423,11 @@ const styles = StyleSheet.create({
   },
   tagChipText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   note: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: 10,
     padding: 12,
     borderRadius: 12,
@@ -356,13 +439,13 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   loadingOverlay: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
   },
 });

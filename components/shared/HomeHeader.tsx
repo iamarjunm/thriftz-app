@@ -1,27 +1,31 @@
-import { ThemedText } from '@/components/themed-text';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import DecryptedText from '@/components/ui/DecryptedText';
-import { useAuth } from '@/contexts/AuthContext';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
-import { getUserProfile } from '@/lib/sanity';
-import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ThemedText } from "@/components/themed-text";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useUnreadMessages } from "@/contexts/UnreadMessagesContext";
+import { getUserProfile } from "@/lib/sanity";
+import { useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import {
+    Image,
+    Pressable,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 // Premium Brand Theme
 const BRAND_THEME = {
-  primary: '#2B0A3D',      // Deep royal purple
-  secondary: '#B98EFF',    // Soft lavender
-  accent: '#7C3AED',       // Medium purple
-  background: '#FFFFFF',   // White base
-  graphite: '#2D3748',      // Warm graphite
-  glassWhite: 'rgba(255, 255, 255, 0.8)',
-  glassBorder: 'rgba(255, 255, 255, 0.3)',
-  shadow: 'rgba(43, 10, 61, 0.1)',
-  shadowHigh: 'rgba(43, 10, 61, 0.2)',
-  glow: 'rgba(185, 142, 255, 0.3)',
+  primary: "#2B0A3D", // Deep royal purple
+  secondary: "#B98EFF", // Soft lavender
+  accent: "#7C3AED", // Medium purple
+  background: "#FFFFFF", // White base
+  graphite: "#2D3748", // Warm graphite
+  glassWhite: "rgba(255, 255, 255, 0.8)",
+  glassBorder: "rgba(255, 255, 255, 0.3)",
+  shadow: "rgba(43, 10, 61, 0.1)",
+  shadowHigh: "rgba(43, 10, 61, 0.2)",
+  glow: "rgba(185, 142, 255, 0.3)",
 };
 
 type HomeHeaderProps = {
@@ -29,7 +33,10 @@ type HomeHeaderProps = {
   searchPlaceholder?: string;
 };
 
-export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords..' }: HomeHeaderProps) {
+export function HomeHeader({
+  onSearchPress,
+  searchPlaceholder = "Search keywords..",
+}: HomeHeaderProps) {
   const router = useRouter();
   const { user } = useAuth();
   const { colors } = useTheme();
@@ -38,9 +45,9 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
 
   // Extract first name from display name
   const getFirstName = (fullName: string | null | undefined): string => {
-    if (!fullName) return 'there';
-    const firstName = fullName.trim().split(' ')[0];
-    return firstName || 'there';
+    if (!fullName) return "there";
+    const firstName = fullName.trim().split(" ")[0];
+    return firstName || "there";
   };
 
   useEffect(() => {
@@ -52,7 +59,9 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
     getUserProfile(String(user.uid))
       .then((p: any) => {
         if (!mounted) return;
-        setProfileImageUrl(p?.profileImageUrl ? String(p.profileImageUrl) : null);
+        setProfileImageUrl(
+          p?.profileImageUrl ? String(p.profileImageUrl) : null,
+        );
       })
       .catch(() => {
         if (!mounted) return;
@@ -67,13 +76,20 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
     <View style={styles.container}>
       {/* Glassmorphism Header */}
       <View style={styles.glassmorphismHeader}>
-        <Pressable style={styles.profileChip} onPress={() => router.push('/profile')}>
+        <Pressable
+          style={styles.profileChip}
+          onPress={() => router.push("/profile")}
+        >
           <View style={styles.avatarContainer}>
             {profileImageUrl ? (
               <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
             ) : (
               <View style={styles.avatarFallback}>
-                <IconSymbol name="person.fill" size={22} color={BRAND_THEME.primary} />
+                <IconSymbol
+                  name="person.fill"
+                  size={22}
+                  color={BRAND_THEME.primary}
+                />
               </View>
             )}
           </View>
@@ -88,17 +104,21 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
         </Pressable>
 
         <View style={styles.headerActions}>
-          <TouchableOpacity 
-            activeOpacity={0.8} 
+          <TouchableOpacity
+            activeOpacity={0.8}
             style={styles.headerIconBtn}
-            onPress={() => router.push('/search')}
+            onPress={() => router.push("/search")}
           >
-            <IconSymbol name="magnifyingglass" size={20} color={BRAND_THEME.graphite} />
+            <IconSymbol
+              name="magnifyingglass"
+              size={20}
+              color={BRAND_THEME.graphite}
+            />
           </TouchableOpacity>
-          <TouchableOpacity 
-            activeOpacity={0.8} 
+          <TouchableOpacity
+            activeOpacity={0.8}
             style={styles.headerIconBtn}
-            onPress={() => router.push('/wishlist')}
+            onPress={() => router.push("/wishlist")}
           >
             <IconSymbol name="heart" size={20} color={BRAND_THEME.graphite} />
           </TouchableOpacity>
@@ -107,12 +127,16 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
 
       {/* Premium Search Bar with Glassmorphism */}
       <View style={styles.searchContainer}>
-        <TouchableOpacity 
-          activeOpacity={0.8} 
+        <TouchableOpacity
+          activeOpacity={0.8}
           style={styles.searchBar}
-          onPress={onSearchPress || (() => router.push('/search'))}
+          onPress={onSearchPress || (() => router.push("/search"))}
         >
-          <IconSymbol name="magnifyingglass" size={20} color={BRAND_THEME.graphite} />
+          <IconSymbol
+            name="magnifyingglass"
+            size={20}
+            color={BRAND_THEME.graphite}
+          />
           <ThemedText style={styles.searchPlaceholder}>
             {searchPlaceholder}
           </ThemedText>
@@ -122,13 +146,17 @@ export function HomeHeader({ onSearchPress, searchPlaceholder = 'Search keywords
         <TouchableOpacity
           activeOpacity={0.8}
           style={styles.chatBtn}
-          onPress={() => router.push('/messages')}
+          onPress={() => router.push("/messages")}
         >
-          <IconSymbol name="message.fill" size={20} color={BRAND_THEME.graphite} />
+          <IconSymbol
+            name="message.fill"
+            size={20}
+            color={BRAND_THEME.graphite}
+          />
           {totalUnread > 0 && (
             <View style={styles.chatBadge}>
               <ThemedText style={styles.chatBadgeText}>
-                {totalUnread > 99 ? '99+' : String(totalUnread)}
+                {totalUnread > 99 ? "99+" : String(totalUnread)}
               </ThemedText>
             </View>
           )}
@@ -146,14 +174,14 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_THEME.background,
   },
   glassmorphismHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 12,
   },
   profileChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     flex: 1,
     marginRight: 16,
   },
@@ -164,8 +192,8 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_THEME.glassWhite,
     borderWidth: 2,
     borderColor: BRAND_THEME.glassBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     shadowColor: BRAND_THEME.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -176,15 +204,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: "#E5E7EB",
   },
   avatarFallback: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
   },
   profileText: {
     marginLeft: 12,
@@ -192,24 +220,24 @@ const styles = StyleSheet.create({
   },
   greetingTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    fontFamily: 'Inter',
-    color: '#000000',
+    fontWeight: "700",
+    fontFamily: "Inter",
+    color: "#000000",
     letterSpacing: -0.3,
     lineHeight: 24,
   },
   greetingSubtitle: {
     marginTop: 2,
     fontSize: 12,
-    fontWeight: '500',
-    fontFamily: 'Inter',
+    fontWeight: "500",
+    fontFamily: "Inter",
     color: BRAND_THEME.graphite,
     opacity: 0.7,
     lineHeight: 16,
   },
   headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   headerIconBtn: {
@@ -219,8 +247,8 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_THEME.glassWhite,
     borderWidth: 1,
     borderColor: BRAND_THEME.glassBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     shadowColor: BRAND_THEME.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -228,14 +256,14 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   searchBar: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 18,
     borderRadius: 30,
@@ -252,8 +280,8 @@ const styles = StyleSheet.create({
   searchPlaceholder: {
     fontSize: 16,
     flex: 1,
-    fontFamily: 'Inter',
-    fontWeight: '500',
+    fontFamily: "Inter",
+    fontWeight: "500",
     color: BRAND_THEME.graphite,
     lineHeight: 22,
   },
@@ -264,9 +292,9 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_THEME.glassWhite,
     borderWidth: 1,
     borderColor: BRAND_THEME.glassBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
     shadowColor: BRAND_THEME.shadowHigh,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.2,
@@ -274,7 +302,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   chatBadge: {
-    position: 'absolute',
+    position: "absolute",
     top: 8,
     right: 8,
     minWidth: 20,
@@ -282,14 +310,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: BRAND_THEME.primary,
     paddingHorizontal: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   chatBadgeText: {
     color: BRAND_THEME.background,
     fontSize: 11,
-    fontWeight: '700',
-    fontFamily: 'Inter',
+    fontWeight: "700",
+    fontFamily: "Inter",
     lineHeight: 14,
   },
 });

@@ -48,7 +48,11 @@ interface ProductCardProps {
   compact?: boolean;
 }
 
-export function ProductCard({ product, onPress, compact = false }: ProductCardProps) {
+export function ProductCard({
+  product,
+  onPress,
+  compact = false,
+}: ProductCardProps) {
   const { colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
@@ -73,21 +77,17 @@ export function ProductCard({ product, onPress, compact = false }: ProductCardPr
   };
 
   const compactCardWidth = (width - 48) / 3;
-  
+
   return (
-    <TouchableOpacity 
-      style={[
-        styles.card, 
-        compact && { width: compactCardWidth }
-      ]} 
-      onPress={onPress} 
+    <TouchableOpacity
+      style={[styles.card, compact && { width: compactCardWidth }]}
+      onPress={onPress}
       activeOpacity={0.7}
     >
       {/* Image Section */}
-      <View style={[
-        styles.imageContainer,
-        compact && styles.compactImageContainer
-      ]}>
+      <View
+        style={[styles.imageContainer, compact && styles.compactImageContainer]}
+      >
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
@@ -133,14 +133,11 @@ export function ProductCard({ product, onPress, compact = false }: ProductCardPr
       <View
         style={[
           styles.contentContainer,
-          compact && styles.compactContentContainer
+          compact && styles.compactContentContainer,
         ]}
       >
-        <ThemedText 
-          style={[
-            styles.title,
-            compact && styles.compactTitle
-          ]} 
+        <ThemedText
+          style={[styles.title, compact && styles.compactTitle]}
           numberOfLines={2}
         >
           {product.title}
@@ -166,10 +163,7 @@ export function ProductCard({ product, onPress, compact = false }: ProductCardPr
         {/* Footer */}
         <View style={styles.footer}>
           <View style={styles.priceContainer}>
-            <ThemedText style={[
-              styles.price,
-              compact && styles.compactPrice
-            ]}>
+            <ThemedText style={[styles.price, compact && styles.compactPrice]}>
               ₹
               {displayPrice?.toLocaleString("en-IN") ||
                 product.price.toLocaleString("en-IN")}

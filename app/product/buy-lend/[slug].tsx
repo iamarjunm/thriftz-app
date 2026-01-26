@@ -1,32 +1,38 @@
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useWishlist } from '@/contexts/WishlistContext';
-import { useTheme } from '@/contexts/ThemeContext';
-import { useProductBySlug, useProductListings } from '@/hooks/useProductListings';
-import { auth } from '@/lib/firebase';
-import { getImageUrl } from '@/lib/sanity';
-import Constants from 'expo-constants';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+    useProductBySlug,
+    useProductListings,
+} from "@/hooks/useProductListings";
+import { auth } from "@/lib/firebase";
+import { getImageUrl } from "@/lib/sanity";
+import Constants from "expo-constants";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useMemo, useState } from "react";
+import {
+    ActivityIndicator,
+    Alert,
+    Image,
+    ScrollView,
+    Share,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import {
+    SafeAreaView,
+    useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 const CONDITION_MAP = {
-  new: { label: 'Brand New', color: '#10B981' },
-  'like-new': { label: 'Like New', color: '#3B82F6' },
-  good: { label: 'Good', color: '#F59E0B' },
-  fair: { label: 'Fair', color: '#F97316' },
-  poor: { label: 'Poor', color: '#EF4444' },
+  new: { label: "Brand New", color: "#10B981" },
+  "like-new": { label: "Like New", color: "#3B82F6" },
+  good: { label: "Good", color: "#F59E0B" },
+  fair: { label: "Fair", color: "#F97316" },
+  poor: { label: "Poor", color: "#EF4444" },
 } as const;
 
 export default function BuyLendProductScreen() {
@@ -38,35 +44,40 @@ export default function BuyLendProductScreen() {
 
   const [startingChat, setStartingChat] = useState(false);
 
-  const { product, loading, error } = useProductBySlug(slug || '');
+  const { product, loading, error } = useProductBySlug(slug || "");
   const { products: allProducts } = useProductListings();
 
   const suggestedProducts = useMemo(() => {
     if (!product) return [];
     return allProducts
-      .filter((item) => item && item._id !== product._id && item.category === product.category)
+      .filter(
+        (item) =>
+          item &&
+          item._id !== product._id &&
+          item.category === product.category,
+      )
       .slice(0, 4);
   }, [product, allProducts]);
 
   const handleShare = async () => {
     if (!product) return;
-    
+
     try {
       const productUrl = `https://mujthriftz.in/product/buy-lend/${product.slug}`;
-      const message = `Check out this product: ${product.title}\nPrice: ₹${(product.price || 0).toLocaleString('en-IN')}\n\n${productUrl}`;
-      
+      const message = `Check out this product: ${product.title}\nPrice: ₹${(product.price || 0).toLocaleString("en-IN")}\n\n${productUrl}`;
+
       const result = await Share.share({
         message: message,
         url: productUrl,
         title: product.title,
       });
-      
+
       if (result.action === Share.sharedAction) {
-        console.log('Product shared successfully');
+        console.log("Product shared successfully");
       }
     } catch (error) {
-      console.error('Error sharing product:', error);
-      Alert.alert('Share Error', 'Unable to share product. Please try again.');
+      console.error("Error sharing product:", error);
+      Alert.alert("Share Error", "Unable to share product. Please try again.");
     }
   };
 
@@ -79,8 +90,8 @@ export default function BuyLendProductScreen() {
     const diffInMs = now.getTime() - date.getTime();
     const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
 
-    if (diffInDays === 0) return 'today';
-    if (diffInDays === 1) return 'yesterday';
+    if (diffInDays === 0) return "today";
+    if (diffInDays === 1) return "yesterday";
     if (diffInDays < 7) return `${diffInDays} days ago`;
     if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
     return `${Math.floor(diffInDays / 30)} months ago`;
@@ -88,39 +99,39 @@ export default function BuyLendProductScreen() {
 
   const apiBaseUrl = () => {
     const url = Constants.expoConfig?.extra?.apiUrl;
-    if (!url || typeof url !== 'string') return null;
-    return url.replace(/\/$/, '');
+    if (!url || typeof url !== "string") return null;
+    return url.replace(/\/$/, "");
   };
 
   const startChatWithSeller = async () => {
     if (!product) return;
 
     if (product.isAnonymous) {
-      Alert.alert('Unavailable', 'You cannot message anonymous listings.');
+      Alert.alert("Unavailable", "You cannot message anonymous listings.");
       return;
     }
 
-    const sellerUid = product.seller?.uid ? String(product.seller.uid) : '';
+    const sellerUid = product.seller?.uid ? String(product.seller.uid) : "";
     if (!sellerUid) {
-      Alert.alert('Unavailable', 'Seller account is missing.');
+      Alert.alert("Unavailable", "Seller account is missing.");
       return;
     }
 
     const user = auth.currentUser;
     if (!user?.uid) {
-      Alert.alert('Sign in required', 'Please sign in to message the seller.');
-      router.push('/(auth)/login');
+      Alert.alert("Sign in required", "Please sign in to message the seller.");
+      router.push("/(auth)/login");
       return;
     }
 
     if (String(user.uid) === sellerUid) {
-      Alert.alert('Notice', 'This is your own listing.');
+      Alert.alert("Notice", "This is your own listing.");
       return;
     }
 
     const base = apiBaseUrl();
     if (!base) {
-      Alert.alert('Configuration error', 'API URL is missing.');
+      Alert.alert("Configuration error", "API URL is missing.");
       return;
     }
 
@@ -128,32 +139,32 @@ export default function BuyLendProductScreen() {
     try {
       const token = await user.getIdToken();
       const res = await fetch(`${base}/create-conversation`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           participants: [String(user.uid), sellerUid],
           productId: product._id,
-          type: 'product',
+          type: "product",
         }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.conversationId) {
-        throw new Error(json?.error || 'Failed to start chat');
+        throw new Error(json?.error || "Failed to start chat");
       }
 
       // Navigate to messages screen first (which will reload), then to the chat
-      router.push('/(tabs)/messages');
+      router.push("/(tabs)/messages");
       setTimeout(() => {
         router.push({
-          pathname: '/chat/[conversationId]',
+          pathname: "/chat/[conversationId]",
           params: { conversationId: String(json.conversationId) },
         } as any);
       }, 500);
     } catch (e: any) {
-      Alert.alert('Chat', e?.message || 'Could not start chat');
+      Alert.alert("Chat", e?.message || "Could not start chat");
     } finally {
       setStartingChat(false);
     }
@@ -161,11 +172,15 @@ export default function BuyLendProductScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
+        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.tint} />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading product...</Text>
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            Loading product...
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -173,17 +188,34 @@ export default function BuyLendProductScreen() {
 
   if (error || !product) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
+        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <View style={styles.emptyState}>
-          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}> 
-            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
+          <View
+            style={[
+              styles.emptyIcon,
+              { backgroundColor: isDark ? colors.neutral : "#FEE2E2" },
+            ]}
+          >
+            <IconSymbol
+              name="exclamationmark.bubble.fill"
+              size={40}
+              color="#EF4444"
+            />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>Listing unavailable</Text>
-          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-            {error || 'This product listing might have been removed or is no longer available.'}
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>
+            Listing unavailable
           </Text>
-          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            {error ||
+              "This product listing might have been removed or is no longer available."}
+          </Text>
+          <TouchableOpacity
+            style={[styles.backButton, { backgroundColor: colors.tint }]}
+            onPress={() => router.back()}
+          >
             <Text style={styles.backButtonText}>Go back</Text>
           </TouchableOpacity>
         </View>
@@ -191,17 +223,41 @@ export default function BuyLendProductScreen() {
     );
   }
 
-  if (!product.images || !Array.isArray(product.images) || product.images.length === 0 || !product.condition || !product.listingType) {
+  if (
+    !product.images ||
+    !Array.isArray(product.images) ||
+    product.images.length === 0 ||
+    !product.condition ||
+    !product.listingType
+  ) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
+        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <View style={styles.emptyState}>
-          <View style={[styles.emptyIcon, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}> 
-            <IconSymbol name="exclamationmark.bubble.fill" size={40} color="#EF4444" />
+          <View
+            style={[
+              styles.emptyIcon,
+              { backgroundColor: isDark ? colors.neutral : "#FEE2E2" },
+            ]}
+          >
+            <IconSymbol
+              name="exclamationmark.bubble.fill"
+              size={40}
+              color="#EF4444"
+            />
           </View>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>Incomplete data</Text>
-          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>This product listing has incomplete information.</Text>
-          <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.tint }]} onPress={() => router.back()}>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>
+            Incomplete data
+          </Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            This product listing has incomplete information.
+          </Text>
+          <TouchableOpacity
+            style={[styles.backButton, { backgroundColor: colors.tint }]}
+            onPress={() => router.back()}
+          >
             <Text style={styles.backButtonText}>Go back</Text>
           </TouchableOpacity>
         </View>
@@ -209,49 +265,82 @@ export default function BuyLendProductScreen() {
     );
   }
 
-  const isRental = product.listingType === 'lend';
-  const conditionInfo = CONDITION_MAP[product.condition as keyof typeof CONDITION_MAP] || CONDITION_MAP.good;
+  const isRental = product.listingType === "lend";
+  const conditionInfo =
+    CONDITION_MAP[product.condition as keyof typeof CONDITION_MAP] ||
+    CONDITION_MAP.good;
   const displayPrice = isRental ? product.rentalRate?.amount : product.price;
   const imageUrl = getImageUrl(product.images[0], 800, 800);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <View style={styles.header}>
         <TouchableOpacity
-          style={[styles.headerIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
+          style={[
+            styles.headerIcon,
+            { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+          ]}
           onPress={() => router.back()}
         >
           <IconSymbol name="chevron.left" size={22} color={colors.text} />
         </TouchableOpacity>
         {/* Wishlist icon only */}
         <TouchableOpacity
-          style={[styles.headerIcon, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
+          style={[
+            styles.headerIcon,
+            { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+          ]}
           onPress={() => toggleWishlist(product._id)}
         >
-          <IconSymbol 
-            name={inWishlist ? "heart.fill" : "heart"} 
-            size={20} 
-            color={inWishlist ? colors.tint : colors.text} 
+          <IconSymbol
+            name={inWishlist ? "heart.fill" : "heart"}
+            size={20}
+            color={inWishlist ? colors.tint : colors.text}
           />
         </TouchableOpacity>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: bottomPadding },
+        ]}
       >
-        <View style={[styles.mediaContainer, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}> 
+        <View
+          style={[
+            styles.mediaContainer,
+            { backgroundColor: isDark ? colors.neutral : "#F5F5F5" },
+          ]}
+        >
           {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={styles.productImage} resizeMode="cover" />
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.productImage}
+              resizeMode="cover"
+            />
           ) : (
             <View style={styles.mediaPlaceholder}>
-              <IconSymbol name="bag.fill" size={56} color={isDark ? colors.border : '#D1D5DB'} />
+              <IconSymbol
+                name="bag.fill"
+                size={56}
+                color={isDark ? colors.border : "#D1D5DB"}
+              />
             </View>
           )}
-          <View style={[styles.typeBadge, { backgroundColor: isRental ? '#2563EB' : colors.tint }]}> 
-            <Text style={styles.typeBadgeText}>{isRental ? 'FOR RENT' : 'FOR SALE'}</Text>
+          <View
+            style={[
+              styles.typeBadge,
+              { backgroundColor: isRental ? "#2563EB" : colors.tint },
+            ]}
+          >
+            <Text style={styles.typeBadgeText}>
+              {isRental ? "FOR RENT" : "FOR SALE"}
+            </Text>
           </View>
           {product.isBoosted && (
             <View style={styles.boostedBadge}>
@@ -259,144 +348,300 @@ export default function BuyLendProductScreen() {
               <Text style={styles.boostedText}>Boosted</Text>
             </View>
           )}
-          <TouchableOpacity style={styles.wishlistIconButton} onPress={() => toggleWishlist(product._id)} activeOpacity={0.8}>
-            <IconSymbol name={inWishlist ? 'heart.fill' : 'heart'} size={20} color={colors.tint} />
+          <TouchableOpacity
+            style={styles.wishlistIconButton}
+            onPress={() => toggleWishlist(product._id)}
+            activeOpacity={0.8}
+          >
+            <IconSymbol
+              name={inWishlist ? "heart.fill" : "heart"}
+              size={20}
+              color={colors.tint}
+            />
           </TouchableOpacity>
         </View>
 
         <View style={styles.section}>
           <View style={styles.titleRow}>
-            <Text style={[styles.title, { color: colors.text, flex: 1 }]}>{product.title}</Text>
-            <TouchableOpacity 
-              style={[styles.shareButton, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}
+            <Text style={[styles.title, { color: colors.text, flex: 1 }]}>
+              {product.title}
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.shareButton,
+                { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+              ]}
               onPress={handleShare}
             >
-              <IconSymbol name="paperplane.fill" size={16} color={colors.text} />
+              <IconSymbol
+                name="paperplane.fill"
+                size={16}
+                color={colors.text}
+              />
             </TouchableOpacity>
           </View>
           <View style={styles.metaRow}>
             {product.location && (
-              <View style={[styles.metaPill, { backgroundColor: `${colors.tint}15` }]}> 
-                <IconSymbol name="location.fill" size={14} color={colors.tint} />
+              <View
+                style={[
+                  styles.metaPill,
+                  { backgroundColor: `${colors.tint}15` },
+                ]}
+              >
+                <IconSymbol
+                  name="location.fill"
+                  size={14}
+                  color={colors.tint}
+                />
                 <Text style={[styles.metaText, { color: colors.tint }]}>
-                  {product.location.lat.toFixed(2)}, {product.location.lng.toFixed(2)}
+                  {product.location.lat.toFixed(2)},{" "}
+                  {product.location.lng.toFixed(2)}
                 </Text>
               </View>
             )}
-            <View style={[styles.metaPill, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}> 
+            <View
+              style={[
+                styles.metaPill,
+                { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+              ]}
+            >
               <IconSymbol name="clock" size={14} color={colors.textSecondary} />
-              <Text style={[styles.metaText, { color: colors.textSecondary }]}>{formatTimeAgo(product._createdAt)}</Text>
+              <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                {formatTimeAgo(product._createdAt)}
+              </Text>
             </View>
           </View>
 
           <View style={styles.priceBlock}>
-            <Text style={[styles.price, { color: colors.tint }]}>₹{displayPrice?.toLocaleString('en-IN')}</Text>
+            <Text style={[styles.price, { color: colors.tint }]}>
+              ₹{displayPrice?.toLocaleString("en-IN")}
+            </Text>
             {isRental && product.rentalRate && (
-              <Text style={[styles.period, { color: colors.textSecondary }]}>/{product.rentalRate.duration}</Text>
+              <Text style={[styles.period, { color: colors.textSecondary }]}>
+                /{product.rentalRate.duration}
+              </Text>
             )}
           </View>
 
           <View style={styles.tagRow}>
-            <View style={[styles.tag, { backgroundColor: `${conditionInfo.color}15` }]}> 
-              <Text style={[styles.tagText, { color: conditionInfo.color }]}>{conditionInfo.label}</Text>
+            <View
+              style={[
+                styles.tag,
+                { backgroundColor: `${conditionInfo.color}15` },
+              ]}
+            >
+              <Text style={[styles.tagText, { color: conditionInfo.color }]}>
+                {conditionInfo.label}
+              </Text>
             </View>
             {product.category && (
-              <View style={[styles.tag, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}> 
+              <View
+                style={[
+                  styles.tag,
+                  { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+                ]}
+              >
                 <Text style={[styles.tagText, { color: colors.textSecondary }]}>
-                  {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
+                  {product.category.charAt(0).toUpperCase() +
+                    product.category.slice(1)}
                 </Text>
               </View>
             )}
           </View>
 
           {isRental && product.rentalRate?.deposit && (
-            <View style={[styles.rentalInfo, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}> 
+            <View
+              style={[
+                styles.rentalInfo,
+                {
+                  backgroundColor: isDark ? colors.neutral : colors.card,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
               <IconSymbol name="shield.fill" size={20} color={colors.tint} />
               <View style={styles.rentalInfoText}>
-                <Text style={[styles.rentalInfoLabel, { color: colors.textSecondary }]}>Security deposit</Text>
-                <Text style={[styles.rentalInfoValue, { color: colors.text }]}>₹{product.rentalRate.deposit.toLocaleString('en-IN')}</Text>
+                <Text
+                  style={[
+                    styles.rentalInfoLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Security deposit
+                </Text>
+                <Text style={[styles.rentalInfoValue, { color: colors.text }]}>
+                  ₹{product.rentalRate.deposit.toLocaleString("en-IN")}
+                </Text>
               </View>
             </View>
           )}
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Description</Text>
-          <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>{product.description}</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Description
+          </Text>
+          <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
+            {product.description}
+          </Text>
         </View>
 
-        {product.productAge && (product.productAge.years || product.productAge.months) && (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Product Age</Text>
-            <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
-              {(() => {
-                const parts = [];
-                if (product.productAge.years) {
-                  parts.push(`${product.productAge.years} year${product.productAge.years > 1 ? 's' : ''}`);
-                }
-                if (product.productAge.months) {
-                  parts.push(`${product.productAge.months} month${product.productAge.months > 1 ? 's' : ''}`);
-                }
-                return parts.join(' and ');
-              })()}
-            </Text>
-          </View>
-        )}
+        {product.productAge &&
+          (product.productAge.years || product.productAge.months) && (
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Product Age
+              </Text>
+              <Text
+                style={[styles.sectionBody, { color: colors.textSecondary }]}
+              >
+                {(() => {
+                  const parts = [];
+                  if (product.productAge.years) {
+                    parts.push(
+                      `${product.productAge.years} year${product.productAge.years > 1 ? "s" : ""}`,
+                    );
+                  }
+                  if (product.productAge.months) {
+                    parts.push(
+                      `${product.productAge.months} month${product.productAge.months > 1 ? "s" : ""}`,
+                    );
+                  }
+                  return parts.join(" and ");
+                })()}
+              </Text>
+            </View>
+          )}
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Seller information</Text>
-          <View style={[styles.sellerCard, { backgroundColor: isDark ? colors.neutral : colors.card, borderColor: colors.border }]}> 
-            <View style={[styles.sellerAvatar, { backgroundColor: `${colors.tint}26` }]}> 
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Seller information
+          </Text>
+          <View
+            style={[
+              styles.sellerCard,
+              {
+                backgroundColor: isDark ? colors.neutral : colors.card,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.sellerAvatar,
+                { backgroundColor: `${colors.tint}26` },
+              ]}
+            >
               <Text style={[styles.sellerAvatarText, { color: colors.tint }]}>
-                {product.isAnonymous ? (product.anonymousName || 'Anonymous')[0] : product.seller?.fullName?.[0] || 'U'}
+                {product.isAnonymous
+                  ? (product.anonymousName || "Anonymous")[0]
+                  : product.seller?.fullName?.[0] || "U"}
               </Text>
             </View>
             <View style={styles.sellerMeta}>
               <Text style={[styles.sellerName, { color: colors.text }]}>
-                {product.isAnonymous ? product.anonymousName || 'Anonymous' : product.seller?.fullName || 'Unknown User'}
+                {product.isAnonymous
+                  ? product.anonymousName || "Anonymous"
+                  : product.seller?.fullName || "Unknown User"}
               </Text>
-              <Text style={[styles.sellerSub, { color: colors.textSecondary }]}>Active {formatTimeAgo(product._createdAt)}</Text>
+              <Text style={[styles.sellerSub, { color: colors.textSecondary }]}>
+                Active {formatTimeAgo(product._createdAt)}
+              </Text>
             </View>
             {!product.isAnonymous && product.seller?._id && (
               <TouchableOpacity
                 style={[styles.viewProfile, { borderColor: colors.border }]}
-                onPress={() => router.push({ pathname: '/profile/[id]', params: { id: product.seller._id } } as any)}
+                onPress={() =>
+                  router.push({
+                    pathname: "/profile/[id]",
+                    params: { id: product.seller._id },
+                  } as any)
+                }
               >
-                <Text style={[styles.viewProfileText, { color: colors.textSecondary }]}>View profile</Text>
+                <Text
+                  style={[
+                    styles.viewProfileText,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  View profile
+                </Text>
               </TouchableOpacity>
             )}
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Listing details</Text>
-          <View style={[styles.detailGrid, { borderColor: colors.border }]}> 
-            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
-              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Type</Text>
-              <Text style={[styles.detailValue, { color: colors.text }]}>{isRental ? 'Rental listing' : 'Buy outright'}</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Listing details
+          </Text>
+          <View style={[styles.detailGrid, { borderColor: colors.border }]}>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text
+                style={[styles.detailLabel, { color: colors.textSecondary }]}
+              >
+                Type
+              </Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
+                {isRental ? "Rental listing" : "Buy outright"}
+              </Text>
             </View>
-            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
-              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Category</Text>
-              <Text style={[styles.detailValue, { color: colors.text }]}>{product.category.charAt(0).toUpperCase() + product.category.slice(1)}</Text>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text
+                style={[styles.detailLabel, { color: colors.textSecondary }]}
+              >
+                Category
+              </Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
+                {product.category.charAt(0).toUpperCase() +
+                  product.category.slice(1)}
+              </Text>
             </View>
-            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
-              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Condition</Text>
-              <Text style={[styles.detailValue, { color: colors.text }]}>{conditionInfo.label}</Text>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text
+                style={[styles.detailLabel, { color: colors.textSecondary }]}
+              >
+                Condition
+              </Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
+                {conditionInfo.label}
+              </Text>
             </View>
-            <View style={[styles.detailItem, { borderColor: colors.border }]}> 
-              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Boosted</Text>
-              <Text style={[styles.detailValue, { color: colors.text }]}>{product.isBoosted ? 'Yes' : 'No'}</Text>
+            <View style={[styles.detailItem, { borderColor: colors.border }]}>
+              <Text
+                style={[styles.detailLabel, { color: colors.textSecondary }]}
+              >
+                Boosted
+              </Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
+                {product.isBoosted ? "Yes" : "No"}
+              </Text>
             </View>
           </View>
         </View>
 
         {product.tags && product.tags.length > 0 && (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Tags</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Tags
+            </Text>
             <View style={styles.tagsContainer}>
               {product.tags.map((tag, index) => (
-                <View key={index} style={[styles.tagChip, { backgroundColor: isDark ? colors.neutral : '#F3F4F6' }]}> 
-                  <Text style={[styles.tagChipText, { color: colors.textSecondary }]}>{tag}</Text>
+                <View
+                  key={index}
+                  style={[
+                    styles.tagChip,
+                    { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.tagChipText,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    {tag}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -405,30 +650,72 @@ export default function BuyLendProductScreen() {
 
         {suggestedProducts.length > 0 ? (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>More like this</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestedRow}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              More like this
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.suggestedRow}
+            >
               {suggestedProducts.map((item) => {
-                const itemImageUrl = item.images && item.images.length > 0 ? getImageUrl(item.images[0], 400, 400) : null;
-                const itemPrice = item.listingType === 'sell' ? item.price : item.rentalRate?.amount;
+                const itemImageUrl =
+                  item.images && item.images.length > 0
+                    ? getImageUrl(item.images[0], 400, 400)
+                    : null;
+                const itemPrice =
+                  item.listingType === "sell"
+                    ? item.price
+                    : item.rentalRate?.amount;
 
                 return (
                   <TouchableOpacity
                     key={item._id}
-                    style={[styles.suggestedCard, { backgroundColor: colors.card }]}
-                    onPress={() => router.push({ pathname: '/product/buy-lend/[slug]', params: { slug: item.slug.current } })}
+                    style={[
+                      styles.suggestedCard,
+                      { backgroundColor: colors.card },
+                    ]}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/product/buy-lend/[slug]",
+                        params: { slug: item.slug.current },
+                      })
+                    }
                   >
-                    <View style={[styles.suggestedImage, { backgroundColor: isDark ? colors.neutral : '#F5F5F5' }]}> 
+                    <View
+                      style={[
+                        styles.suggestedImage,
+                        {
+                          backgroundColor: isDark ? colors.neutral : "#F5F5F5",
+                        },
+                      ]}
+                    >
                       {itemImageUrl ? (
-                        <Image source={{ uri: itemImageUrl }} style={styles.suggestedImageFill} resizeMode="cover" />
+                        <Image
+                          source={{ uri: itemImageUrl }}
+                          style={styles.suggestedImageFill}
+                          resizeMode="cover"
+                        />
                       ) : (
-                        <IconSymbol name="bag.fill" size={24} color={colors.border} />
+                        <IconSymbol
+                          name="bag.fill"
+                          size={24}
+                          color={colors.border}
+                        />
                       )}
                     </View>
                     <View style={styles.suggestedInfo}>
-                      <Text style={[styles.suggestedTitle, { color: colors.text }]} numberOfLines={2}>
+                      <Text
+                        style={[styles.suggestedTitle, { color: colors.text }]}
+                        numberOfLines={2}
+                      >
                         {item.title}
                       </Text>
-                      <Text style={[styles.suggestedPrice, { color: colors.tint }]}>₹{itemPrice?.toLocaleString('en-IN')}</Text>
+                      <Text
+                        style={[styles.suggestedPrice, { color: colors.tint }]}
+                      >
+                        ₹{itemPrice?.toLocaleString("en-IN")}
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -451,11 +738,18 @@ export default function BuyLendProductScreen() {
         <TouchableOpacity
           style={[
             styles.footerAction,
-            { borderColor: colors.border, backgroundColor: inWishlist ? `${colors.tint}12` : 'transparent' },
+            {
+              borderColor: colors.border,
+              backgroundColor: inWishlist ? `${colors.tint}12` : "transparent",
+            },
           ]}
           onPress={() => toggleWishlist(product._id)}
         >
-          <IconSymbol name={inWishlist ? 'heart.fill' : 'heart'} size={20} color={colors.tint} />
+          <IconSymbol
+            name={inWishlist ? "heart.fill" : "heart"}
+            size={20}
+            color={colors.tint}
+          />
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.footerPrimary, { backgroundColor: colors.tint }]}
@@ -479,48 +773,48 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     gap: 12,
   },
   loadingText: {
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   header: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     zIndex: 10,
     paddingHorizontal: 16,
     paddingTop: 56,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   headerRightIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   headerIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   wishlistIconButton: {
-    position: 'absolute',
+    position: "absolute",
     top: 16,
     right: 16,
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
+    backgroundColor: "rgba(255, 255, 255, 0.95)",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -532,21 +826,21 @@ const styles = StyleSheet.create({
   mediaContainer: {
     marginHorizontal: 16,
     borderRadius: 20,
-    overflow: 'hidden',
+    overflow: "hidden",
     marginBottom: 20,
-    position: 'relative',
+    position: "relative",
   },
   productImage: {
-    width: '100%',
+    width: "100%",
     height: 300,
   },
   mediaPlaceholder: {
     height: 300,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   typeBadge: {
-    position: 'absolute',
+    position: "absolute",
     top: 16,
     left: 16,
     paddingHorizontal: 12,
@@ -554,25 +848,25 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   typeBadgeText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    color: "#FFFFFF",
+    fontWeight: "700",
     fontSize: 12,
   },
   boostedBadge: {
-    position: 'absolute',
+    position: "absolute",
     top: 16,
     right: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
   },
   boostedText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
+    color: "#FFFFFF",
+    fontWeight: "600",
     fontSize: 12,
   },
   section: {
@@ -582,31 +876,31 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: "800",
     lineHeight: 32,
     marginBottom: 12,
   },
   titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 12,
   },
   shareButton: {
     width: 32,
     height: 32,
     borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   metaRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 10,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   metaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -614,26 +908,26 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   priceBlock: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: "row",
+    alignItems: "flex-end",
     gap: 6,
   },
   price: {
     fontSize: 32,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   period: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 4,
   },
   tagRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   tag: {
     paddingHorizontal: 12,
@@ -642,11 +936,11 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   rentalInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     padding: 16,
     borderRadius: 16,
@@ -661,19 +955,19 @@ const styles = StyleSheet.create({
   },
   rentalInfoValue: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   sectionBody: {
     fontSize: 15,
     lineHeight: 22,
   },
   sellerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderRadius: 16,
     borderWidth: 1,
     padding: 16,
@@ -683,19 +977,19 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   sellerAvatarText: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   sellerMeta: {
     flex: 1,
   },
   sellerName: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 2,
   },
   sellerSub: {
@@ -709,17 +1003,17 @@ const styles = StyleSheet.create({
   },
   viewProfileText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   detailGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     borderWidth: 1,
     borderRadius: 18,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   detailItem: {
-    width: '50%',
+    width: "50%",
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
@@ -727,18 +1021,18 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 11,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
     letterSpacing: 0.8,
     marginBottom: 6,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   detailValue: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   tagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   tagChip: {
@@ -748,7 +1042,7 @@ const styles = StyleSheet.create({
   },
   tagChipText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   suggestedRow: {
     gap: 16,
@@ -758,17 +1052,17 @@ const styles = StyleSheet.create({
   suggestedCard: {
     width: 160,
     borderRadius: 16,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   suggestedImage: {
-    width: '100%',
+    width: "100%",
     height: 180,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   suggestedImageFill: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   suggestedInfo: {
     padding: 12,
@@ -776,24 +1070,24 @@ const styles = StyleSheet.create({
   },
   suggestedTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     lineHeight: 18,
   },
   suggestedPrice: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   footer: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
     paddingHorizontal: 20,
     paddingTop: 16,
     borderTopWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 16,
   },
   footerAction: {
@@ -801,25 +1095,25 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 16,
     borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   footerPrimary: {
     flex: 1,
     paddingVertical: 16,
     borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   footerPrimaryText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   emptyState: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     padding: 32,
     gap: 16,
   },
@@ -827,17 +1121,17 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 8,
   },
   emptyTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   emptySubtitle: {
     fontSize: 15,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 22,
   },
   backButton: {
@@ -847,8 +1141,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   backButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    color: "#FFFFFF",
+    fontWeight: "700",
     fontSize: 16,
   },
 });

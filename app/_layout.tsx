@@ -1,22 +1,29 @@
 // app/_layout.tsx
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack, router, useSegments } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
-import 'react-native-reanimated';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+    DarkTheme,
+    DefaultTheme,
+    ThemeProvider,
+} from "@react-navigation/native";
+import { Stack, router, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { Text } from "react-native";
+import "react-native-reanimated";
 
-import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { CartProvider } from '@/contexts/CartContext';
-import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
-import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext';
-import { WishlistProvider } from '@/contexts/WishlistContext';
-import LoadingScreen from './loading';
+import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { CartProvider } from "@/contexts/CartContext";
+import {
+    ThemeProvider as CustomThemeProvider,
+    useTheme,
+} from "@/contexts/ThemeContext";
+import { UnreadMessagesProvider } from "@/contexts/UnreadMessagesContext";
+import { WishlistProvider } from "@/contexts/WishlistContext";
+import LoadingScreen from "./loading";
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  anchor: "(tabs)",
 };
 
 function RootLayoutNav() {
@@ -30,10 +37,12 @@ function RootLayoutNav() {
   useEffect(() => {
     const checkOnboardingStatus = async () => {
       try {
-        const hasCompletedOnboarding = await AsyncStorage.getItem('@hasCompletedOnboarding');
-        setShowOnboarding(hasCompletedOnboarding !== 'true');
+        const hasCompletedOnboarding = await AsyncStorage.getItem(
+          "@hasCompletedOnboarding",
+        );
+        setShowOnboarding(hasCompletedOnboarding !== "true");
       } catch (error) {
-        console.error('Error checking onboarding status:', error);
+        console.error("Error checking onboarding status:", error);
         setShowOnboarding(true);
       } finally {
         setIsReady(true);
@@ -51,14 +60,14 @@ function RootLayoutNav() {
       return;
     }
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const inAuthGroup = segments[0] === "(auth)";
 
     if (!user && !inAuthGroup) {
       // Redirect to login if not authenticated
-      router.replace('/(auth)/login');
+      router.replace("/(auth)/login");
     } else if (user && inAuthGroup) {
       // Redirect to tabs if authenticated and in auth group
-      router.replace('/(tabs)');
+      router.replace("/(tabs)");
     }
   }, [user, loading, segments, isReady, showOnboarding]);
 
@@ -68,7 +77,14 @@ function RootLayoutNav() {
     TextAny.defaultProps = TextAny.defaultProps || {};
     const existingStyle = TextAny.defaultProps.style;
     // Prepend theme color so component-level styles can override when needed
-    TextAny.defaultProps.style = [{ color: colors.text }, ...(Array.isArray(existingStyle) ? existingStyle : existingStyle ? [existingStyle] : [])];
+    TextAny.defaultProps.style = [
+      { color: colors.text },
+      ...(Array.isArray(existingStyle)
+        ? existingStyle
+        : existingStyle
+          ? [existingStyle]
+          : []),
+    ];
   }, [colors.text]);
 
   // Show loading screen while checking auth and onboarding status
@@ -82,7 +98,7 @@ function RootLayoutNav() {
   }
 
   // Enforce brand colors in navigation theme (safe access to base themes)
-  const baseNavTheme = theme === 'dark' ? DarkTheme : DefaultTheme;
+  const baseNavTheme = theme === "dark" ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...baseNavTheme,
     colors: {
@@ -101,9 +117,12 @@ function RootLayoutNav() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+        <Stack.Screen
+          name="modal"
+          options={{ presentation: "modal", title: "Modal" }}
+        />
       </Stack>
-      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={theme === "dark" ? "light" : "dark"} />
     </ThemeProvider>
   );
 }

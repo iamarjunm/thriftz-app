@@ -1,21 +1,21 @@
-import { ThemedText } from '@/components/themed-text';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useAuth } from '@/contexts/AuthContext';
-import { sanityClient } from '@/lib/sanity';
-import { Link, router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { ThemedText } from "@/components/themed-text";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
+import { sanityClient } from "@/lib/sanity";
+import { Link, router } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    StyleSheet,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 interface College {
   _id: string;
@@ -25,10 +25,10 @@ interface College {
 }
 
 export default function SignupScreen() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [selectedCollege, setSelectedCollege] = useState<College | null>(null);
   const [colleges, setColleges] = useState<College[]>([]);
   const [showCollegeModal, setShowCollegeModal] = useState(false);
@@ -49,8 +49,8 @@ export default function SignupScreen() {
         const data = await sanityClient.fetch(query);
         setColleges(data || []);
       } catch (err) {
-        console.error('Error fetching colleges:', err);
-        Alert.alert('Error', 'Failed to load colleges');
+        console.error("Error fetching colleges:", err);
+        Alert.alert("Error", "Failed to load colleges");
       } finally {
         setLoadingColleges(false);
       }
@@ -58,30 +58,33 @@ export default function SignupScreen() {
     fetchColleges();
   }, []);
 
-  const validateEmailDomain = useCallback((emailInput: string, college: College): boolean => {
-    const fullEmail = `${emailInput}${college.emailDomain}`;
-    // Basic validation - check if email ends with the college domain
-    return emailInput.length > 0 && college.emailDomain.startsWith('@');
-  }, []);
+  const validateEmailDomain = useCallback(
+    (emailInput: string, college: College): boolean => {
+      const fullEmail = `${emailInput}${college.emailDomain}`;
+      // Basic validation - check if email ends with the college domain
+      return emailInput.length > 0 && college.emailDomain.startsWith("@");
+    },
+    [],
+  );
 
   const handleSignup = async () => {
     if (!name || !email || !password || !confirmPassword || !selectedCollege) {
-      Alert.alert('Error', 'Please fill in all fields and select a college');
+      Alert.alert("Error", "Please fill in all fields and select a college");
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      Alert.alert("Error", "Passwords do not match");
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      Alert.alert("Error", "Password must be at least 6 characters");
       return;
     }
 
     if (!validateEmailDomain(email, selectedCollege)) {
-      Alert.alert('Error', 'Please enter a valid email for your college');
+      Alert.alert("Error", "Please enter a valid email for your college");
       return;
     }
 
@@ -90,18 +93,20 @@ export default function SignupScreen() {
     setLoading(true);
     try {
       await signUp(name, fullEmail, password, selectedCollege._id);
-      router.replace('/(tabs)');
+      router.replace("/(tabs)");
     } catch (error) {
-      Alert.alert('Signup Failed', error instanceof Error ? error.message : 'Please try again');
+      Alert.alert(
+        "Signup Failed",
+        error instanceof Error ? error.message : "Please try again",
+      );
     } finally {
       setLoading(false);
     }
   };
 
-
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}
     >
       <View style={styles.content}>
@@ -118,14 +123,29 @@ export default function SignupScreen() {
         <View style={styles.inputContainer}>
           <ThemedText style={styles.label}>Select Your College *</ThemedText>
           <TouchableOpacity
-            style={[styles.collegeButton, !selectedCollege && styles.collegeButtonEmpty]}
+            style={[
+              styles.collegeButton,
+              !selectedCollege && styles.collegeButtonEmpty,
+            ]}
             onPress={() => setShowCollegeModal(true)}
             disabled={loading || loadingColleges}
           >
-            <ThemedText style={selectedCollege ? styles.collegeButtonText : styles.collegeButtonPlaceholder}>
-              {selectedCollege ? selectedCollege.name : 'Tap to select your college'}
+            <ThemedText
+              style={
+                selectedCollege
+                  ? styles.collegeButtonText
+                  : styles.collegeButtonPlaceholder
+              }
+            >
+              {selectedCollege
+                ? selectedCollege.name
+                : "Tap to select your college"}
             </ThemedText>
-            <IconSymbol size={20} name="chevron.down" color={selectedCollege ? '#000' : '#999'} />
+            <IconSymbol
+              size={20}
+              name="chevron.down"
+              color={selectedCollege ? "#000" : "#999"}
+            />
           </TouchableOpacity>
         </View>
 
@@ -158,7 +178,7 @@ export default function SignupScreen() {
               editable={!loading}
             />
             <ThemedText style={styles.emailSuffix}>
-              {selectedCollege ? selectedCollege.emailDomain : '@college.edu'}
+              {selectedCollege ? selectedCollege.emailDomain : "@college.edu"}
             </ThemedText>
           </View>
         </View>
@@ -193,7 +213,10 @@ export default function SignupScreen() {
 
         {/* Signup Button */}
         <TouchableOpacity
-          style={[styles.signupButton, (loading || !selectedCollege) && styles.signupButtonDisabled]}
+          style={[
+            styles.signupButton,
+            (loading || !selectedCollege) && styles.signupButtonDisabled,
+          ]}
           onPress={handleSignup}
           disabled={loading || !selectedCollege}
           activeOpacity={0.8}
@@ -201,17 +224,19 @@ export default function SignupScreen() {
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <ThemedText style={styles.signupButtonText}>Create Account</ThemedText>
+            <ThemedText style={styles.signupButtonText}>
+              Create Account
+            </ThemedText>
           )}
         </TouchableOpacity>
 
         {/* Terms */}
         <ThemedText style={styles.termsText}>
-          By signing up, you agree to our{' '}
+          By signing up, you agree to our{" "}
           <Link href="/(auth)/terms" asChild>
             <ThemedText style={styles.termsLink}>Terms</ThemedText>
-          </Link>
-          {' '}and{' '}
+          </Link>{" "}
+          and{" "}
           <Link href="/(auth)/privacy" asChild>
             <ThemedText style={styles.termsLink}>Privacy</ThemedText>
           </Link>
@@ -238,7 +263,9 @@ export default function SignupScreen() {
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <ThemedText style={styles.modalTitle}>Select Your College</ThemedText>
+              <ThemedText style={styles.modalTitle}>
+                Select Your College
+              </ThemedText>
               <TouchableOpacity
                 onPress={() => setShowCollegeModal(false)}
                 style={styles.modalCloseButton}
@@ -259,7 +286,8 @@ export default function SignupScreen() {
                   <TouchableOpacity
                     style={[
                       styles.collegeItem,
-                      selectedCollege?._id === item._id && styles.collegeItemSelected,
+                      selectedCollege?._id === item._id &&
+                        styles.collegeItemSelected,
                     ]}
                     onPress={() => {
                       setSelectedCollege(item);
@@ -267,11 +295,19 @@ export default function SignupScreen() {
                     }}
                   >
                     <View style={styles.collegeItemContent}>
-                      <ThemedText style={styles.collegeItemName}>{item.name}</ThemedText>
-                      <ThemedText style={styles.collegeItemDomain}>{item.emailDomain}</ThemedText>
+                      <ThemedText style={styles.collegeItemName}>
+                        {item.name}
+                      </ThemedText>
+                      <ThemedText style={styles.collegeItemDomain}>
+                        {item.emailDomain}
+                      </ThemedText>
                     </View>
                     {selectedCollege?._id === item._id && (
-                      <IconSymbol size={20} name="checkmark.circle.fill" color="#000" />
+                      <IconSymbol
+                        size={20}
+                        name="checkmark.circle.fill"
+                        color="#000"
+                      />
                     )}
                   </TouchableOpacity>
                 )}
@@ -288,103 +324,103 @@ export default function SignupScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   content: {
     flex: 1,
     paddingHorizontal: 32,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   header: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 16,
   },
   logoContainer: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#f5f5f5',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#f5f5f5",
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 10,
   },
   title: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#000',
+    fontWeight: "700",
+    color: "#000",
     marginBottom: 2,
   },
   subtitle: {
     fontSize: 12,
-    color: '#666',
+    color: "#666",
   },
   inputContainer: {
     marginBottom: 8,
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 4,
-    color: '#333',
+    color: "#333",
   },
   collegeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 6,
-    backgroundColor: '#f8f8f8',
+    backgroundColor: "#f8f8f8",
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: "#e0e0e0",
   },
   collegeButtonEmpty: {
-    borderColor: '#ddd',
+    borderColor: "#ddd",
   },
   collegeButtonText: {
     fontSize: 13,
-    color: '#000',
+    color: "#000",
     flex: 1,
   },
   collegeButtonPlaceholder: {
     fontSize: 13,
-    color: '#999',
+    color: "#999",
     flex: 1,
   },
   emailInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8f8f8',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f8f8f8",
     borderRadius: 8,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: "#e0e0e0",
   },
   emailInput: {
     flex: 1,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#000',
+    color: "#000",
   },
   emailSuffix: {
     fontSize: 14,
-    color: '#666',
+    color: "#666",
   },
   input: {
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: '#f8f8f8',
+    backgroundColor: "#f8f8f8",
     fontSize: 15,
-    color: '#000',
+    color: "#000",
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: "#e0e0e0",
   },
   signupButton: {
     paddingVertical: 12,
     borderRadius: 6,
-    backgroundColor: '#000',
-    alignItems: 'center',
+    backgroundColor: "#000",
+    alignItems: "center",
     marginTop: 4,
     marginBottom: 8,
   },
@@ -393,91 +429,91 @@ const styles = StyleSheet.create({
   },
   signupButtonText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#fff',
+    fontWeight: "600",
+    color: "#fff",
   },
   termsText: {
     fontSize: 11,
-    color: '#666',
-    textAlign: 'center',
+    color: "#666",
+    textAlign: "center",
     marginBottom: 8,
   },
   termsLink: {
-    color: '#000',
-    fontWeight: '500',
+    color: "#000",
+    fontWeight: "500",
   },
   loginContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
   },
   loginText: {
     fontSize: 12,
-    color: '#666',
+    color: "#666",
   },
   loginLink: {
     fontSize: 12,
-    color: '#000',
-    fontWeight: '600',
+    color: "#000",
+    fontWeight: "600",
   },
   // Modal styles
   modalContainer: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
-    maxHeight: '80%',
+    maxHeight: "80%",
     paddingTop: 16,
   },
   modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: "#f0f0f0",
   },
   modalTitle: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#000',
+    fontWeight: "600",
+    color: "#000",
   },
   modalCloseButton: {
     padding: 4,
   },
   loadingContainer: {
     height: 200,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   collegeItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#f5f5f5',
+    borderBottomColor: "#f5f5f5",
   },
   collegeItemSelected: {
-    backgroundColor: '#f9f9f9',
+    backgroundColor: "#f9f9f9",
   },
   collegeItemContent: {
     flex: 1,
   },
   collegeItemName: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#000',
+    fontWeight: "600",
+    color: "#000",
     marginBottom: 2,
   },
   collegeItemDomain: {
     fontSize: 11,
-    color: '#999',
+    color: "#999",
   },
 });

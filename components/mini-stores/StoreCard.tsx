@@ -142,11 +142,16 @@ export function StoreCard({
       <View style={[styles.storeFooter, { borderTopColor: colors.border }]}>
         {!hideProductCount && (
           <View style={styles.statsRow}>
-            <IconSymbol name="tag.fill" size={13} color={colors.textSecondary} />
+            <IconSymbol
+              name="tag.fill"
+              size={13}
+              color={colors.textSecondary}
+            />
             <ThemedText
               style={[styles.productsCount, { color: colors.textSecondary }]}
             >
-              {productsCount || 0} {productsCount === 1 ? "product" : "products"}
+              {productsCount || 0}{" "}
+              {productsCount === 1 ? "product" : "products"}
             </ThemedText>
           </View>
         )}

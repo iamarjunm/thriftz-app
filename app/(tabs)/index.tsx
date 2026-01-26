@@ -9,7 +9,6 @@ import {
     useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { LinearGradient } from 'expo-linear-gradient';
 
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -27,16 +26,16 @@ import { HomeHeader } from "@/components/shared/HomeHeader";
 
 // Premium Brand Theme
 const BRAND_THEME = {
-  primary: '#2B0A3D',      // Deep royal purple
-  secondary: '#B98EFF',    // Soft lavender
-  accent: '#7C3AED',       // Medium purple
-  background: '#FFFFFF',   // White base
-  graphite: '#2D3748',      // Warm graphite
-  glassWhite: 'rgba(255, 255, 255, 0.8)',
-  glassBorder: 'rgba(255, 255, 255, 0.3)',
-  shadow: 'rgba(43, 10, 61, 0.1)',
-  shadowHigh: 'rgba(43, 10, 61, 0.2)',
-  glow: 'rgba(185, 142, 255, 0.3)',
+  primary: "#2B0A3D", // Deep royal purple
+  secondary: "#B98EFF", // Soft lavender
+  accent: "#7C3AED", // Medium purple
+  background: "#FFFFFF", // White base
+  graphite: "#2D3748", // Warm graphite
+  glassWhite: "rgba(255, 255, 255, 0.8)",
+  glassBorder: "rgba(255, 255, 255, 0.3)",
+  shadow: "rgba(43, 10, 61, 0.1)",
+  shadowHigh: "rgba(43, 10, 61, 0.2)",
+  glow: "rgba(185, 142, 255, 0.3)",
 };
 
 export default function HomeScreen() {
@@ -190,7 +189,9 @@ export default function HomeScreen() {
         <PromoCarousel />
 
         <View style={styles.sectionRow}>
-          <ThemedText style={[styles.sectionTitle, { color: BRAND_THEME.primary }]}>
+          <ThemedText
+            style={[styles.sectionTitle, { color: BRAND_THEME.primary }]}
+          >
             Categories
           </ThemedText>
           <TouchableOpacity
@@ -221,7 +222,12 @@ export default function HomeScreen() {
                 } as any)
               }
             >
-              <View style={[styles.categoryIcon, { backgroundColor: BRAND_THEME.glassWhite }]}>
+              <View
+                style={[
+                  styles.categoryIcon,
+                  { backgroundColor: BRAND_THEME.glassWhite },
+                ]}
+              >
                 <IconSymbol
                   name={c.icon as any}
                   size={22}
@@ -494,7 +500,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "700",
     letterSpacing: -0.5,
-    fontFamily: 'Inter',
+    fontFamily: "Inter",
   },
   categoriesRow: {
     paddingHorizontal: 16,
@@ -525,7 +531,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 12,
     fontWeight: "600",
-    fontFamily: 'Inter',
+    fontFamily: "Inter",
   },
   featuredGrid: {
     flexDirection: "row",

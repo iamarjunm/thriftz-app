@@ -11,7 +11,6 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Animated,
   Image,
   Modal,
@@ -22,7 +21,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
-  View,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -242,10 +241,7 @@ export default function BuyLendScreen() {
             />
           ) : (
             <View
-              style={[
-                styles.imagePlaceholder,
-                { backgroundColor: '#FFFFFF' },
-              ]}
+              style={[styles.imagePlaceholder, { backgroundColor: "#FFFFFF" }]}
             >
               <IconSymbol name="bag.fill" size={24} color={colors.icon} />
             </View>
@@ -405,9 +401,7 @@ export default function BuyLendScreen() {
           </ThemedText>
 
           <View style={styles.sellerRow}>
-            <View
-              style={[styles.sellerAvatar, { backgroundColor: '#FFFFFF' }]}
-            >
+            <View style={[styles.sellerAvatar, { backgroundColor: "#FFFFFF" }]}>
               <IconSymbol
                 name="person.fill"
                 size={12}
@@ -492,7 +486,7 @@ export default function BuyLendScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: '#FFFFFF' }]}
+      style={[styles.container, { backgroundColor: "#FFFFFF" }]}
       edges={["top"]}
     >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
@@ -535,7 +529,7 @@ export default function BuyLendScreen() {
             <View
               style={[
                 styles.filtersContainer,
-                { backgroundColor: '#FFFFFF', borderBottomColor: '#E5E7EB' },
+                { backgroundColor: "#FFFFFF", borderBottomColor: "#E5E7EB" },
               ]}
             >
               <View style={styles.marketHeaderRow}>

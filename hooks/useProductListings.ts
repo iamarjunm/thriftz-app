@@ -1,7 +1,6 @@
-import { sanityClient } from '@/lib/sanity';
-import { useAuth } from '@/contexts/AuthContext';
-import { useUserCollege } from './useUserCollege';
-import { useCallback, useEffect, useState } from 'react';
+import { sanityClient } from "@/lib/sanity";
+import { useCallback, useEffect, useState } from "react";
+import { useUserCollege } from "./useUserCollege";
 
 export type ProductListing = {
   _id: string;
@@ -13,12 +12,12 @@ export type ProductListing = {
   };
   description: string;
   category: string;
-  condition: 'new' | 'like-new' | 'good' | 'fair' | 'poor';
-  listingType: 'sell' | 'lend';
+  condition: "new" | "like-new" | "good" | "fair" | "poor";
+  listingType: "sell" | "lend";
   price?: number;
   rentalRate?: {
     amount: number;
-    duration: 'hour' | 'day' | 'week' | 'month';
+    duration: "hour" | "day" | "week" | "month";
     deposit?: number;
   };
   productAge?: {
@@ -54,8 +53,10 @@ export type ProductListing = {
   isBoosted: boolean;
 };
 
-const QUERY_TEMPLATE = (collegeId?: string) => `*[_type == "productListing" && isAvailable == true ${
-  collegeId ? `&& seller->college._ref == "${collegeId}"` : ''
+const QUERY_TEMPLATE = (
+  collegeId?: string,
+) => `*[_type == "productListing" && isAvailable == true ${
+  collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
 }] | order(_createdAt desc) {
   _id,
   _createdAt,
@@ -109,8 +110,8 @@ export function useProductListings() {
       const data = await sanityClient.fetch(query);
       setProducts(data || []);
     } catch (err) {
-      console.error('Error fetching product listings:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load products');
+      console.error("Error fetching product listings:", err);
+      setError(err instanceof Error ? err.message : "Failed to load products");
     } finally {
       setLoading(false);
     }
@@ -141,7 +142,7 @@ export function useProductBySlug(slug: string) {
         setLoading(true);
         setError(null);
         const query = `*[_type == "productListing" && slug.current == $slug ${
-          college?._id ? `&& college._ref == "${college._id}"` : ''
+          college?._id ? `&& college._ref == "${college._id}"` : ""
         }][0] {
           _id,
           _createdAt,
@@ -179,8 +180,8 @@ export function useProductBySlug(slug: string) {
         const data = await sanityClient.fetch(query, { slug });
         setProduct(data);
       } catch (err) {
-        console.error('Error fetching product:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load product');
+        console.error("Error fetching product:", err);
+        setError(err instanceof Error ? err.message : "Failed to load product");
       } finally {
         setLoading(false);
       }

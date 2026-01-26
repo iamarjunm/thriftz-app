@@ -1,18 +1,27 @@
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useAuth } from '@/contexts/AuthContext';
-import { useTheme } from '@/contexts/ThemeContext';
-import { sanityClient } from '@/lib/sanity';
-import { useFocusEffect } from '@react-navigation/native';
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { sanityClient } from "@/lib/sanity";
+import { useFocusEffect } from "@react-navigation/native";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Alert,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type Listing = {
   _id: string;
   title: string;
-  listingType: 'sell' | 'lend';
+  listingType: "sell" | "lend";
   price?: number;
   rentalRate?: { amount?: number; duration?: string };
   isAvailable?: boolean;
@@ -68,7 +77,7 @@ export default function MyListingsScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchListings().catch(() => {});
-    }, [fetchListings])
+    }, [fetchListings]),
   );
 
   const onRefresh = useCallback(async () => {
@@ -79,40 +88,54 @@ export default function MyListingsScreen() {
 
   const deleteListing = useCallback(async (listing: Listing) => {
     Alert.alert(
-      'Delete Listing',
-      'Are you sure you want to delete this listing?',
+      "Delete Listing",
+      "Are you sure you want to delete this listing?",
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: 'Delete',
-          style: 'destructive',
+          text: "Delete",
+          style: "destructive",
           onPress: async () => {
             try {
               await sanityClient.delete(listing._id);
-              setItems(prev => prev.filter(item => item._id !== listing._id));
+              setItems((prev) =>
+                prev.filter((item) => item._id !== listing._id),
+              );
             } catch (e: any) {
-              Alert.alert('Failed', e?.message || 'Could not delete listing');
+              Alert.alert("Failed", e?.message || "Could not delete listing");
             }
           },
         },
-      ]
+      ],
     );
   }, []);
 
-  const navigateToMarket = useCallback((listing: Listing) => {
-    router.push(`/buy-lend?listing=${listing._id}`);
-  }, [router]);
+  const navigateToMarket = useCallback(
+    (listing: Listing) => {
+      router.push(`/buy-lend?listing=${listing._id}`);
+    },
+    [router],
+  );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.card }]}> 
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: colors.border, backgroundColor: colors.card },
+        ]}
+      >
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: colors.background }]}
           onPress={() => router.back()}
         >
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>My Listings</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>
+          My Listings
+        </Text>
         <View style={styles.headerPlaceholder} />
       </View>
 
@@ -123,51 +146,108 @@ export default function MyListingsScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.content}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tint} colors={[colors.tint]} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.tint}
+              colors={[colors.tint]}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           {!user ? (
             <View style={styles.center}>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>Sign in to view listings</Text>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Your product listings will appear here.</Text>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                Sign in to view listings
+              </Text>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Your product listings will appear here.
+              </Text>
             </View>
           ) : items.length === 0 ? (
             <View style={styles.center}>
               <IconSymbol name="tag.fill" size={52} color={colors.border} />
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>No listings yet</Text>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Create a listing from the Buy/Lend tab.</Text>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                No listings yet
+              </Text>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Create a listing from the Buy/Lend tab.
+              </Text>
             </View>
           ) : (
             items.map((it) => {
-              const isSell = it.listingType === 'sell';
+              const isSell = it.listingType === "sell";
               const price = isSell ? it.price : it.rentalRate?.amount;
-              const suffix = isSell ? '' : `/${it.rentalRate?.duration || ''}`;
+              const suffix = isSell ? "" : `/${it.rentalRate?.duration || ""}`;
               return (
-                <View key={it._id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <TouchableOpacity 
+                <View
+                  key={it._id}
+                  style={[
+                    styles.card,
+                    {
+                      backgroundColor: colors.card,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <TouchableOpacity
                     style={{ flex: 1, marginRight: 12 }}
                     onPress={() => navigateToMarket(it)}
                   >
                     <View style={styles.rowWithAvatar}>
                       {profileImageUrl ? (
-                        <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
+                        <Image
+                          source={{ uri: profileImageUrl }}
+                          style={styles.avatar}
+                        />
                       ) : (
-                        <View style={[styles.avatarPlaceholder, { backgroundColor: colors.neutral }]}>
-                          <IconSymbol name="person.fill" size={14} color={colors.border} />
+                        <View
+                          style={[
+                            styles.avatarPlaceholder,
+                            { backgroundColor: colors.neutral },
+                          ]}
+                        >
+                          <IconSymbol
+                            name="person.fill"
+                            size={14}
+                            color={colors.border}
+                          />
                         </View>
                       )}
-                      <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{it.title}</Text>
+                      <Text
+                        style={[styles.title, { color: colors.text }]}
+                        numberOfLines={2}
+                      >
+                        {it.title}
+                      </Text>
                     </View>
-                    <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                      {isSell ? 'For Sale' : 'For Rent'} • ₹{Number(price || 0).toLocaleString('en-IN')}{suffix}
+                    <Text
+                      style={[styles.meta, { color: colors.textSecondary }]}
+                    >
+                      {isSell ? "For Sale" : "For Rent"} • ₹
+                      {Number(price || 0).toLocaleString("en-IN")}
+                      {suffix}
                     </Text>
-                    <Text style={[styles.meta, { color: it.isAvailable ? colors.success : colors.danger }]}>
-                      {it.isAvailable ? 'Available' : 'Unavailable'}
+                    <Text
+                      style={[
+                        styles.meta,
+                        {
+                          color: it.isAvailable
+                            ? colors.success
+                            : colors.danger,
+                        },
+                      ]}
+                    >
+                      {it.isAvailable ? "Available" : "Unavailable"}
                     </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.deleteButton, { backgroundColor: colors.danger }]}
+                    style={[
+                      styles.deleteButton,
+                      { backgroundColor: colors.danger },
+                    ]}
                     onPress={() => deleteListing(it)}
                   >
                     <IconSymbol name="trash.fill" size={16} color="#FFFFFF" />
@@ -186,9 +266,9 @@ export default function MyListingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
@@ -197,32 +277,43 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  headerTitle: { fontSize: 20, fontWeight: '700' },
+  headerTitle: { fontSize: 20, fontWeight: "700" },
   headerPlaceholder: { width: 40 },
   content: { padding: 16, gap: 12 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 },
-  emptyTitle: { fontSize: 18, fontWeight: '800' },
-  emptyText: { fontSize: 13, textAlign: 'center' },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+    gap: 10,
+  },
+  emptyTitle: { fontSize: 18, fontWeight: "800" },
+  emptyText: { fontSize: 13, textAlign: "center" },
   card: { borderWidth: 1, borderRadius: 16, padding: 14 },
-  rowWithAvatar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  rowWithAvatar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
   avatar: { width: 24, height: 24, borderRadius: 12 },
   avatarPlaceholder: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  title: { fontSize: 16, fontWeight: '600', flex: 1 },
+  title: { fontSize: 16, fontWeight: "600", flex: 1 },
   meta: { fontSize: 13, marginBottom: 2 },
   deleteButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

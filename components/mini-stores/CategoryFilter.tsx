@@ -1,8 +1,14 @@
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import type { Category } from '@/hooks/useMiniStoreCategories';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useTheme } from "@/contexts/ThemeContext";
+import type { Category } from "@/hooks/useMiniStoreCategories";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 interface CategoryFilterProps {
   categories: Category[];
@@ -10,9 +16,13 @@ interface CategoryFilterProps {
   onSelectCategory: (categoryId: string) => void;
 }
 
-export function CategoryFilter({ categories, selectedCategory, onSelectCategory }: CategoryFilterProps) {
+export function CategoryFilter({
+  categories,
+  selectedCategory,
+  onSelectCategory,
+}: CategoryFilterProps) {
   const { theme, colors } = useTheme();
-  
+
   return (
     <ScrollView
       horizontal
@@ -21,7 +31,7 @@ export function CategoryFilter({ categories, selectedCategory, onSelectCategory 
     >
       {categories.map((category) => {
         const isSelected = selectedCategory === category.id;
-        
+
         return (
           <TouchableOpacity
             key={category.id}
@@ -30,39 +40,69 @@ export function CategoryFilter({ categories, selectedCategory, onSelectCategory 
           >
             {isSelected ? (
               <LinearGradient
-                colors={theme === 'dark' 
-                  ? [colors.tint, colors.accent] 
-                  : [colors.tint, colors.accent]
+                colors={
+                  theme === "dark"
+                    ? [colors.tint, colors.accent]
+                    : [colors.tint, colors.accent]
                 }
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={[styles.categoryActive, { shadowColor: colors.tint }]}
               >
-                <View style={[styles.iconContainer, { 
-                  backgroundColor: theme === 'dark' 
-                    ? 'rgba(255, 255, 255, 0.15)' 
-                    : 'rgba(255, 255, 255, 0.25)' 
-                }]}>
+                <View
+                  style={[
+                    styles.iconContainer,
+                    {
+                      backgroundColor:
+                        theme === "dark"
+                          ? "rgba(255, 255, 255, 0.15)"
+                          : "rgba(255, 255, 255, 0.25)",
+                    },
+                  ]}
+                >
                   <IconSymbol name={category.icon} size={20} color="#FFFFFF" />
                 </View>
                 <View>
                   <Text style={styles.categoryTextActive}>{category.name}</Text>
-                  <Text style={styles.countTextActive}>{category.count} items</Text>
+                  <Text style={styles.countTextActive}>
+                    {category.count} items
+                  </Text>
                 </View>
               </LinearGradient>
             ) : (
-              <View style={[styles.category, { 
-                backgroundColor: '#FFFFFF',
-                borderColor: colors.border,
-              }]}>
-                <View style={[styles.iconContainerInactive, { 
-                  backgroundColor: theme === 'dark' ? colors.neutral : '#FFFFFF'
-                }]}>
-                  <IconSymbol name={category.icon} size={20} color={colors.tint} />
+              <View
+                style={[
+                  styles.category,
+                  {
+                    backgroundColor: "#FFFFFF",
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.iconContainerInactive,
+                    {
+                      backgroundColor:
+                        theme === "dark" ? colors.neutral : "#FFFFFF",
+                    },
+                  ]}
+                >
+                  <IconSymbol
+                    name={category.icon}
+                    size={20}
+                    color={colors.tint}
+                  />
                 </View>
                 <View>
-                  <Text style={[styles.categoryText, { color: colors.text }]}>{category.name}</Text>
-                  <Text style={[styles.countText, { color: colors.textSecondary }]}>{category.count} items</Text>
+                  <Text style={[styles.categoryText, { color: colors.text }]}>
+                    {category.name}
+                  </Text>
+                  <Text
+                    style={[styles.countText, { color: colors.textSecondary }]}
+                  >
+                    {category.count} items
+                  </Text>
                 </View>
               </View>
             )}
@@ -80,8 +120,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   category: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -90,8 +130,8 @@ const styles = StyleSheet.create({
     minWidth: 120,
   },
   categoryActive: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -106,24 +146,24 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   iconContainerInactive: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   categoryText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   categoryTextActive: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
   countText: {
     fontSize: 11,
@@ -131,7 +171,7 @@ const styles = StyleSheet.create({
   },
   countTextActive: {
     fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: "rgba(255, 255, 255, 0.8)",
     marginTop: 2,
   },
 });

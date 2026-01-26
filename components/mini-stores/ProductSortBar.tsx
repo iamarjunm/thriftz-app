@@ -40,7 +40,7 @@ export function ProductSortBar({
         style={[
           styles.sortBar,
           {
-            backgroundColor: '#FFFFFF',
+            backgroundColor: "#FFFFFF",
             borderBottomColor: colors.border,
           },
         ]}
@@ -50,7 +50,7 @@ export function ProductSortBar({
           style={[
             styles.dropdownButton,
             {
-              backgroundColor: '#FFFFFF',
+              backgroundColor: "#FFFFFF",
               borderColor: colors.border,
             },
           ]}

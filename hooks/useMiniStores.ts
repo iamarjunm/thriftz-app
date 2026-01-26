@@ -31,7 +31,7 @@ export interface MiniStore {
 }
 
 const STORES_QUERY_TEMPLATE = (collegeId?: string) => `*[_type == "miniStore" ${
-  collegeId ? `&& college._ref == "${collegeId}"` : ''
+  collegeId ? `&& college._ref == "${collegeId}"` : ""
 }] | order(_createdAt desc) {
   _id,
   _createdAt,
@@ -144,16 +144,14 @@ export function useMiniStores() {
 
     // Set up real-time listener
     const query = STORES_QUERY_TEMPLATE(college?._id);
-    subscription = sanityClient
-      .listen(query)
-      .subscribe(
-        (update: any) => {
-          fetchStores(); // Refetch when changes occur
-        },
-        (err: any) => {
-          console.error("Listener error:", err);
-        }
-      );
+    subscription = sanityClient.listen(query).subscribe(
+      (update: any) => {
+        fetchStores(); // Refetch when changes occur
+      },
+      (err: any) => {
+        console.error("Listener error:", err);
+      },
+    );
 
     return () => {
       if (subscription) {

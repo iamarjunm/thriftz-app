@@ -1,11 +1,17 @@
-import { ThemedText } from '@/components/themed-text';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { getImageUrl } from '@/lib/sanity';
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ThemedText } from "@/components/themed-text";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useTheme } from "@/contexts/ThemeContext";
+import { getImageUrl } from "@/lib/sanity";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import React, { useRef, useState } from "react";
+import {
+    Animated,
+    Pressable,
+    StyleSheet,
+    View,
+    useWindowDimensions,
+} from "react-native";
 
 interface Props {
   title: string;
@@ -40,17 +46,30 @@ export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>{title}</ThemedText>
+        <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>
+          {title}
+        </ThemedText>
         {onSeeAll && (
           <Pressable onPress={onSeeAll}>
-            <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
+            <IconSymbol
+              name="chevron.right"
+              size={18}
+              color={colors.textSecondary}
+            />
           </Pressable>
         )}
       </View>
 
       <View style={styles.carouselContainer}>
         {currentIndex > 0 && (
-          <Pressable style={[styles.navButton, styles.prevButton, { backgroundColor: colors.card }]} onPress={handlePrev}>
+          <Pressable
+            style={[
+              styles.navButton,
+              styles.prevButton,
+              { backgroundColor: colors.card },
+            ]}
+            onPress={handlePrev}
+          >
             <IconSymbol name="chevron.left" size={16} color={colors.text} />
           </Pressable>
         )}
@@ -60,46 +79,81 @@ export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
-            { width: data.length * (itemWidth + gap) - gap }
+            { width: data.length * (itemWidth + gap) - gap },
           ]}
           onScroll={Animated.event(
             [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-            { useNativeDriver: false }
+            { useNativeDriver: false },
           )}
           scrollEventThrottle={16}
         >
           {data.map((item, index) => {
-            const imageUrl = item.images && item.images.length > 0 ? getImageUrl(item.images[0], 300, 300) : null;
+            const imageUrl =
+              item.images && item.images.length > 0
+                ? getImageUrl(item.images[0], 300, 300)
+                : null;
             const price = item.discountedPrice || item.price;
-            
+
             return (
               <Pressable
                 key={item._id}
-                style={[styles.item, { backgroundColor: colors.card, borderColor: colors.border }]}
+                style={[
+                  styles.item,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
                 onPress={() => {
-                  if (item._type === 'miniStoreProduct') {
-                    router.push({ pathname: '/product/mini/[id]', params: { id: item._id } });
+                  if (item._type === "miniStoreProduct") {
+                    router.push({
+                      pathname: "/product/mini/[id]",
+                      params: { id: item._id },
+                    });
                   } else {
-                    router.push({ pathname: '/buy-lend', params: { id: item._id } });
+                    router.push({
+                      pathname: "/buy-lend",
+                      params: { id: item._id },
+                    });
                   }
                 }}
               >
                 <View style={styles.imageContainer}>
                   {imageUrl ? (
-                    <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
+                    <Image
+                      source={{ uri: imageUrl }}
+                      style={styles.image}
+                      resizeMode="cover"
+                    />
                   ) : (
-                    <View style={[styles.imagePlaceholder, { backgroundColor: '#FFFFFF' }]} />
+                    <View
+                      style={[
+                        styles.imagePlaceholder,
+                        { backgroundColor: "#FFFFFF" },
+                      ]}
+                    />
                   )}
                 </View>
-                <ThemedText style={[styles.price, { color: colors.tint }]}>₹{price}</ThemedText>
-                <ThemedText style={[styles.name, { color: colors.text }]} numberOfLines={2}>{item.title}</ThemedText>
+                <ThemedText style={[styles.price, { color: colors.tint }]}>
+                  ₹{price}
+                </ThemedText>
+                <ThemedText
+                  style={[styles.name, { color: colors.text }]}
+                  numberOfLines={2}
+                >
+                  {item.title}
+                </ThemedText>
               </Pressable>
             );
           })}
         </Animated.ScrollView>
 
         {currentIndex < data.length - 1 && (
-          <Pressable style={[styles.navButton, styles.nextButton, { backgroundColor: colors.card }]} onPress={handleNext}>
+          <Pressable
+            style={[
+              styles.navButton,
+              styles.nextButton,
+              { backgroundColor: colors.card },
+            ]}
+            onPress={handleNext}
+          >
             <IconSymbol name="chevron.right" size={16} color={colors.text} />
           </Pressable>
         )}
@@ -113,22 +167,22 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     marginBottom: 8,
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   carouselContainer: {
-    position: 'relative',
+    position: "relative",
   },
   scrollContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   item: {
     width: 140,
@@ -139,24 +193,24 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   imageContainer: {
-    width: '100%',
+    width: "100%",
     height: 120,
     borderRadius: 8,
-    overflow: 'hidden',
+    overflow: "hidden",
     marginBottom: 8,
   },
   image: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   imagePlaceholder: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#E5E7EB',
+    width: "100%",
+    height: "100%",
+    backgroundColor: "#E5E7EB",
   },
   price: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 4,
   },
   name: {
@@ -164,16 +218,16 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   navButton: {
-    position: 'absolute',
-    top: '50%',
+    position: "absolute",
+    top: "50%",
     marginTop: -20,
     width: 40,
     height: 40,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     zIndex: 2,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,

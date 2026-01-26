@@ -1,21 +1,26 @@
-import { auth } from '@/lib/firebase';
-import { syncUserProfile } from '@/utils/syncUserProfile';
+import { auth } from "@/lib/firebase";
+import { syncUserProfile } from "@/utils/syncUserProfile";
 import {
-  createUserWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  User as FirebaseUser,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  updateProfile
-} from 'firebase/auth';
-import React, { createContext, useContext, useEffect, useState } from 'react';
-
+    createUserWithEmailAndPassword,
+    signOut as firebaseSignOut,
+    User as FirebaseUser,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    updateProfile,
+} from "firebase/auth";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
 interface AuthContextType {
   user: FirebaseUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string, collegeId?: string, phone?: string) => Promise<void>;
+  signUp: (
+    name: string,
+    email: string,
+    password: string,
+    collegeId?: string,
+    phone?: string,
+  ) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -25,18 +30,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-
-
   useEffect(() => {
     // Listen to Firebase auth state changes
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       setLoading(false);
-      
+
       // Background sync with Sanity
       if (firebaseUser) {
         syncUserProfile(firebaseUser).catch(() => {
-          console.log('Profile sync failed, but user is still authenticated');
+          console.log("Profile sync failed, but user is still authenticated");
         });
       }
     });
@@ -46,34 +49,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
       // No need to sync profile here as it's handled by the auth state change listener
       // which will be triggered automatically after successful sign-in
     } catch (error: any) {
-      console.error('Error signing in:', error);
-      throw new Error(error.message || 'Failed to sign in');
+      console.error("Error signing in:", error);
+      throw new Error(error.message || "Failed to sign in");
     }
   };
 
-  const signUp = async (name: string, email: string, password: string, collegeId?: string, phone?: string) => {
+  const signUp = async (
+    name: string,
+    email: string,
+    password: string,
+    collegeId?: string,
+    phone?: string,
+  ) => {
     try {
       // Create Firebase auth account
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
       const firebaseUser = userCredential.user;
-      
+
       // Update Firebase profile with display name
       await updateProfile(firebaseUser, {
         displayName: name,
       });
-      
+
       // Background sync to Sanity - don't block on this
       syncUserProfile(firebaseUser, collegeId).catch(() => {});
     } catch (error: any) {
-      console.error('Error signing up:', error);
-      throw new Error(error.message || 'Failed to sign up');
+      console.error("Error signing up:", error);
+      throw new Error(error.message || "Failed to sign up");
     }
   };
-
 
   const signOut = async () => {
     try {
@@ -81,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await firebaseSignOut(auth);
       setUser(null);
     } catch (error) {
-      console.error('Error signing out:', error);
+      console.error("Error signing out:", error);
       throw error;
     }
   };
@@ -100,7 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 }

@@ -1,6 +1,6 @@
-import { sanityClient } from '@/lib/sanity';
-import { useAuth } from '@/contexts/AuthContext';
-import { useEffect, useState } from 'react';
+import { useAuth } from "@/contexts/AuthContext";
+import { sanityClient } from "@/lib/sanity";
+import { useEffect, useState } from "react";
 
 export interface UserCollege {
   _id: string;
@@ -37,8 +37,8 @@ export function useUserCollege() {
         const result = await sanityClient.fetch(query, { uid: user.uid });
         setCollege(result?.college || null);
       } catch (err) {
-        console.error('Error fetching user college:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load college');
+        console.error("Error fetching user college:", err);
+        setError(err instanceof Error ? err.message : "Failed to load college");
       } finally {
         setLoading(false);
       }
