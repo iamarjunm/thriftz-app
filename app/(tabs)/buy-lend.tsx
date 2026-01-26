@@ -11,18 +11,17 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Animated,
-  Image,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
+    Animated,
+    Image,
+    Modal,
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    TouchableOpacity,
+    useWindowDimensions,
+    View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -338,19 +337,6 @@ export default function BuyLendScreen() {
               <IconSymbol name="bag.fill" size={22} color={colors.icon} />
             </View>
           )}
-          <View
-            style={[
-              styles.listTypeBadge,
-              {
-                backgroundColor:
-                  product.listingType === "sell" ? colors.tint : "#3B82F6",
-              },
-            ]}
-          >
-            <ThemedText style={styles.typeBadgeText}>
-              {product.listingType === "sell" ? "SELL" : "RENT"}
-            </ThemedText>
-          </View>
         </View>
 
         <View style={styles.listInfo}>
@@ -1208,20 +1194,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     padding: 4,
   },
-  typeBadge: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 5,
-  },
-  typeBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.3,
-  },
   wishlistButton: {
     position: "absolute",
     bottom: 6,
@@ -1282,14 +1254,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  listTypeBadge: {
-    position: "absolute",
-    left: 6,
-    top: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
   },
   listInfo: {
     flex: 1,
