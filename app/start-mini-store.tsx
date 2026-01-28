@@ -6,7 +6,8 @@ import { Alert, Linking, Platform, StyleSheet, Text, TouchableOpacity, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const SUPPORT_EMAIL = 'contact@mujthriftz.in';
-const WHATSAPP_E164 = '+919999999999';
+const WHATSAPP_E164 = '+917204185491';
+const INSTAGRAM_HANDLE = 'muj_thriftz';
 
 export default function StartMiniStoreScreen() {
   const router = useRouter();
@@ -33,6 +34,16 @@ export default function StartMiniStoreScreen() {
     const can = await Linking.canOpenURL(url);
     if (!can) {
       Alert.alert('WhatsApp not available', 'Please install WhatsApp or contact us via email.');
+      return;
+    }
+    Linking.openURL(url);
+  }, []);
+
+  const openInstagram = useCallback(async () => {
+    const url = `https://www.instagram.com/${INSTAGRAM_HANDLE}`;
+    const can = await Linking.canOpenURL(url);
+    if (!can) {
+      Alert.alert('Instagram not available', `Please visit instagram.com/${INSTAGRAM_HANDLE}`);
       return;
     }
     Linking.openURL(url);
@@ -66,7 +77,18 @@ export default function StartMiniStoreScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.actionTitle, { color: colors.text }]}>Chat on WhatsApp</Text>
-              <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>{WHATSAPP_E164}</Text>
+              <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>+91 7204185491</Text>
+            </View>
+            <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={[styles.action, { borderColor: colors.border }]} onPress={openInstagram} activeOpacity={0.85}>
+            <View style={[styles.actionIcon, { backgroundColor: '#E4405F15' }]}>
+              <IconSymbol name="heart.fill" size={18} color="#E4405F" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.actionTitle, { color: colors.text }]}>Follow on Instagram</Text>
+              <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>@muj_thriftz</Text>
             </View>
             <IconSymbol name="chevron.right" size={18} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -84,11 +106,16 @@ export default function StartMiniStoreScreen() {
         </View>
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>What you’ll get</Text>
-          <Text style={[styles.bullet, { color: colors.textSecondary }]}>- Store branding + banner</Text>
-          <Text style={[styles.bullet, { color: colors.textSecondary }]}>- Product catalog assistance</Text>
-          <Text style={[styles.bullet, { color: colors.textSecondary }]}>- Featured placement opportunities</Text>
-          <Text style={[styles.bullet, { color: colors.textSecondary }]}>- Support from our team</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Services & Features</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Direct payment into your bank account</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Audit-ready financial data & reports</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Complete store branding & custom banner</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Product catalog management assistance</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Featured placement on homepage</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Priority customer support</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Sales analytics & insights</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Inventory management tools</Text>
+          <Text style={[styles.bullet, { color: colors.textSecondary }]}>✓ Marketing & promotion support</Text>
         </View>
 
         <Text style={[styles.note, { color: colors.textSecondary }]}>Tell us what you want to sell and we’ll respond within 24 hours.</Text>
