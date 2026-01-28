@@ -174,15 +174,13 @@ export default function ChatThreadScreen() {
   }, [conversation?.productId]);
 
   const fetchConversation = useCallback(async () => {
-    if (!conversationId) {
-      throw new Error("Conversation ID is missing");
-    }
-
-    // Reset connection attempts for new conversation or after 2 minutes
+    if (!conversationId) return;
+    
+    // Reset connection attempts for new conversation or after 1 minute (reduced from 2 minutes)
     const now = Date.now();
     if (
       lastConnectionFailureRef.current === 0 ||
-      now - lastConnectionFailureRef.current > 120000
+      now - lastConnectionFailureRef.current > 60000
     ) {
       connectionAttemptsRef.current = 0;
       lastConnectionFailureRef.current = 0;
@@ -193,64 +191,96 @@ export default function ChatThreadScreen() {
       throw new Error("API URL is missing");
     }
     const headers = await authHeader();
-    const convRes = await fetch(
-      `${base}/conversations/${encodeURIComponent(String(conversationId))}`,
-      {
-        headers,
-      },
-    );
-    const convJson = await convRes.json().catch(() => null);
-    if (!convRes.ok) {
-      throw new Error(convJson?.error || "Failed to load conversation");
+    
+    // Add timeout to conversation fetch
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1500); // 1.5 second timeout
+    
+    try {
+      const convRes = await fetch(
+        `${base}/conversations/${encodeURIComponent(String(conversationId))}`,
+        {
+          headers,
+          signal: controller.signal,
+        },
+      );
+      clearTimeout(timeoutId);
+      const convJson = await convRes.json().catch(() => null);
+      if (!convRes.ok) {
+        throw new Error(convJson?.error || "Failed to load conversation");
+      }
+      setConversation(convJson);
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+      if (error.name === 'AbortError') {
+        throw new Error("Conversation fetch timeout");
+      }
+      throw error;
     }
-    setConversation(convJson);
   }, [conversationId]);
 
   const loadMessagesViaHTTP = useCallback(async (): Promise<Message[]> => {
     const base = apiBaseUrl();
     if (!base) throw new Error("API URL not configured");
     const headers = await authHeader();
-    const res = await fetch(
-      `${base}/conversations/${encodeURIComponent(String(conversationId))}/messages`,
-      {
-        headers,
-      },
-    );
-    const json = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(json?.error || "Failed to load messages");
-    return Array.isArray(json) ? json : [];
+    
+    // Add timeout to HTTP request
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2000); // 2 second timeout
+    
+    try {
+      const res = await fetch(
+        `${base}/conversations/${encodeURIComponent(String(conversationId))}/messages?limit=200`, // Reduced limit
+        {
+          headers,
+          signal: controller.signal,
+        },
+      );
+      clearTimeout(timeoutId);
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || "Failed to load messages");
+      return Array.isArray(json) ? json : [];
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+      if (error.name === 'AbortError') {
+        throw new Error("Request timeout - please try again");
+      }
+      throw error;
+    }
   }, [conversationId]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      // First, fetch conversation details
-      await fetchConversation();
-
+      // Parallel loading: fetch conversation and user token simultaneously
       const user = auth.currentUser;
       if (!user?.uid) throw new Error("Not authenticated");
+
+      const [userToken] = await Promise.all([
+        user.getIdToken(),
+        fetchConversation(), // Start conversation fetch in parallel
+      ]);
 
       // Try socket first, fallback to HTTP
       let initial: Message[] = [];
 
       try {
-        // Check retry budget before opening a socket to avoid noisy log spam
+        // More aggressive socket retry strategy
         const now = Date.now();
         const timeSinceLastFailure = now - lastConnectionFailureRef.current;
         const shouldRetrySocket =
-          connectionAttemptsRef.current < 2 || timeSinceLastFailure > 60000; // 2 attempts max, 1 minute cooldown
+          connectionAttemptsRef.current < 1 || timeSinceLastFailure > 15000; // Reduced to 15 seconds
 
         if (!shouldRetrySocket) {
           initial = await loadMessagesViaHTTP();
           return;
         }
 
-        const token = await user.getIdToken();
-        const s = await getAuthedSocket(token);
+        const s = await getAuthedSocket(userToken);
         if (!s) throw new Error("Socket unavailable");
         socketInstanceRef.current = s;
 
-        // Wait for socket to be connected (slightly longer timeout to reduce false fallbacks)
+        // Faster socket connection with immediate fallback
         const waitForConnect = async (timeoutMs: number) => {
           if (s.connected) return;
           await new Promise<void>((resolve, reject) => {
@@ -276,105 +306,62 @@ export default function ChatThreadScreen() {
           });
         };
 
-        const attemptJoin = async (timeoutMs: number, attempts: number) => {
-          let lastErr: any = null;
-          for (let i = 0; i < Math.max(1, attempts); i++) {
-            try {
-              await new Promise<void>((resolve, reject) => {
-                const timeout = setTimeout(
-                  () => reject(new Error("Join conversation timeout")),
-                  timeoutMs,
-                );
-                console.log("Joining conversation via socket", {
-                  conversationId,
-                  attempt: i + 1,
-                });
-                s.emit(
-                  "join-conversation",
-                  { conversationId: String(conversationId) },
-                  (ack: any) => {
-                    clearTimeout(timeout);
-                    console.log("Join conversation ack", {
-                      conversationId,
-                      attempt: i + 1,
-                      ack,
-                    });
-                    if (ack?.success) return resolve();
-                    reject(
-                      new Error(ack?.error || "Failed to join conversation"),
-                    );
-                  },
-                );
-              });
-              return; // success
-            } catch (err) {
-              console.warn("Join conversation attempt failed", {
-                conversationId,
-                attempt: i + 1,
-                err,
-              });
-              lastErr = err;
-              // small gap before retry to allow server to settle
-              await new Promise((r) => setTimeout(r, 250));
-            }
+        const attemptJoin = async (timeoutMs: number) => {
+          try {
+            await new Promise<void>((resolve, reject) => {
+              const timeout = setTimeout(
+                () => reject(new Error("Join conversation timeout")),
+                timeoutMs,
+              );
+              s.emit(
+                "join-conversation",
+                { conversationId: String(conversationId) },
+                (ack: any) => {
+                  clearTimeout(timeout);
+                  if (ack?.success) return resolve();
+                  reject(
+                    new Error(ack?.error || "Failed to join conversation"),
+                  );
+                },
+              );
+            });
+            return; // success
+          } catch (err) {
+            throw err;
           }
-          throw lastErr || new Error("Failed to join conversation");
         };
 
-        await waitForConnect(2000);
+        await waitForConnect(800); // Further reduced to 800ms
 
-        let joinFailed = false;
-        let joinError: any = null;
         try {
-          await attemptJoin(3000, 1);
+          await attemptJoin(1000); // Further reduced to 1000ms
         } catch (joinErr) {
-          joinFailed = true;
-          joinError = joinErr;
           connectionAttemptsRef.current++;
           lastConnectionFailureRef.current = Date.now();
+          throw joinErr;
         }
 
-        if (joinFailed) {
-          // Only show warning on first attempt
-          if (connectionAttemptsRef.current === 1) {
-            const reason = joinError?.message || joinError || "unknown error";
-            console.warn(
-              "Socket connection unavailable, using HTTP fallback. Reason:",
-              reason,
-            );
-          }
-          initial = await loadMessagesViaHTTP();
-
-          // No background retry for now to avoid noise
-        } else {
-          // Success - reset connection attempts
-          connectionAttemptsRef.current = 0;
-          // Load initial messages via socket with timeout
-          initial = await new Promise<Message[]>((resolve, reject) => {
-            const timeout = setTimeout(
-              () => reject(new Error("Get messages timeout")),
-              3000,
-            );
-            s.emit(
-              "get-messages",
-              { conversationId: String(conversationId), limit: 500 },
-              (ack: any) => {
-                clearTimeout(timeout);
-                if (ack?.success)
-                  return resolve(
-                    Array.isArray(ack.messages) ? ack.messages : [],
-                  );
-                reject(new Error(ack?.error || "Failed to load messages"));
-              },
-            );
-          });
-        }
+        // Success - load messages with reduced limit for faster initial load
+        initial = await new Promise<Message[]>((resolve, reject) => {
+          const timeout = setTimeout(
+            () => reject(new Error("Get messages timeout")),
+            1000, // Further reduced to 1000ms
+          );
+          s.emit(
+            "get-messages",
+            { conversationId: String(conversationId), limit: 50 }, // Reduced to 50 for initial load
+            (ack: any) => {
+              clearTimeout(timeout);
+              if (ack?.success)
+                return resolve(
+                  Array.isArray(ack.messages) ? ack.messages : [],
+                );
+              reject(new Error(ack?.error || "Failed to load messages"));
+            },
+          );
+        });
       } catch (socketError: any) {
-        console.log(
-          "Socket failed, falling back to HTTP:",
-          socketError?.message,
-        );
-        // Fallback to HTTP
+        console.log("Socket failed, using HTTP fallback");
         socketInstanceRef.current = null;
         initial = await loadMessagesViaHTTP();
       }
@@ -383,7 +370,7 @@ export default function ChatThreadScreen() {
       if (initial.length)
         lastMsgIdRef.current = String(initial[initial.length - 1]._id);
 
-      // mark read best-effort via HTTP (keeps existing backend logic)
+      // mark read best-effort via HTTP (non-blocking)
       const base = apiBaseUrl();
       if (base && uid) {
         const headers = await authHeader();
@@ -394,10 +381,10 @@ export default function ChatThreadScreen() {
             headers: { "Content-Type": "application/json", ...headers },
             body: JSON.stringify({ userId: uid }),
           },
-        ).catch(() => {});
+        ).catch(() => {}); // Fire and forget
       }
 
-      setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 80);
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 50); // Reduced delay
     } catch (e: any) {
       console.error("Chat load error:", e);
       Alert.alert("Chat error", e?.message || "Failed to load chat");
@@ -405,7 +392,7 @@ export default function ChatThreadScreen() {
     } finally {
       setLoading(false);
     }
-  }, [conversationId, fetchConversation, uid, loadMessagesViaHTTP]);
+  }, [conversationId, fetchConversation, loadMessagesViaHTTP, uid]);
 
   useEffect(() => {
     load();

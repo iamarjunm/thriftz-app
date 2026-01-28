@@ -181,7 +181,7 @@ export default function MiniProductScreen() {
     setAddingToCart(true);
     try {
       await addItem({ productId: product._id, quantity: 1, selectedSize });
-      Alert.alert("Success", "Product added to cart!");
+      router.push('/(tabs)/cart'); // Redirect to cart directly
     } catch (e) {
       Alert.alert(
         "Could not add to cart",

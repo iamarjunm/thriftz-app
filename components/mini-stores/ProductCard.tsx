@@ -5,17 +5,18 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import type { MiniStoreProduct } from "@/hooks/useMiniStoreProducts";
 import { useWishlistAnimation } from "@/hooks/useWishlistAnimation";
 import { getImageUrl } from "@/lib/sanity";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
-  Animated,
-  Dimensions,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    Alert,
+    Animated,
+    Dimensions,
+    Image,
+    Pressable,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -31,6 +32,7 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addItem } = useCart();
   const { animatedStyle, playAnimation } = useWishlistAnimation();
+  const router = useRouter();
   const [isAddingToCart, setIsAddingToCart] = useState(false);
 
   // Theme styling based on mode
@@ -74,10 +76,7 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
         selectedSize: null,
       });
 
-      Alert.alert(
-        "Added to Cart",
-        `${product.title} has been added to your cart.`,
-      );
+      router.push('/(tabs)/cart'); // Redirect to cart directly
     } catch (error) {
       console.error("Error adding to cart:", error);
       Alert.alert("Error", "Failed to add item to cart. Please try again.");
