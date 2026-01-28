@@ -56,7 +56,7 @@ export interface MiniStoreProduct {
 const QUERY_TEMPLATE = (
   collegeId?: string,
 ) => `*[_type == "miniStoreProduct" && isActive == true ${
-  collegeId ? `&& store->college._ref == "${collegeId}"` : ""
+  collegeId ? `&& store->college._ref == $collegeId` : ""
 }] | order(_createdAt desc) {
   _id,
   _type,
@@ -99,8 +99,50 @@ export function useMiniStoreProducts() {
     try {
       setLoading(true);
       setError(null);
+      
+      // First try with college filter
       const query = QUERY_TEMPLATE(college?._id);
-      const data = await sanityClient.fetch<MiniStoreProduct[]>(query);
+      const params = college?._id ? { collegeId: college._id } : {};
+      let data = await sanityClient.fetch<MiniStoreProduct[]>(query, params);
+      
+      // If no products found, try fetching all active products as fallback
+      if (!data || data.length === 0) {
+        console.log("No products found for college, fetching all products...");
+        const fallbackQuery = `*[_type == "miniStoreProduct" && isActive == true] | order(_createdAt desc) {
+          _id,
+          _type,
+          _createdAt,
+          title,
+          description,
+          price,
+          discountedPrice,
+          images,
+          category,
+          stock,
+          isActive,
+          boosted,
+          boostLocation,
+          boostTime,
+          boostedAt,
+          hasSizes,
+          sizes,
+          store->{
+            _id,
+            name,
+            slug,
+            logo,
+            rating,
+            isVerified
+          },
+          college->{
+            _id,
+            name
+          }
+        }`;
+        data = await sanityClient.fetch<MiniStoreProduct[]>(fallbackQuery);
+      }
+      
+      console.log(`Fetched ${data?.length || 0} products`);
       setProducts(data || []);
     } catch (err) {
       console.error("Error fetching mini store products:", err);
