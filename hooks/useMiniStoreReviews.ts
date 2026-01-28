@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://mujthriftz.in/api';
 
@@ -131,8 +131,8 @@ export function useMiniStoreReviews(storeId?: string) {
 
     fetchReviews();
 
-    // Poll for updates every 30 seconds
-    const interval = setInterval(fetchReviews, 30000);
+    // Poll for updates every 10 seconds (more frequent since reviews are published immediately)
+    const interval = setInterval(fetchReviews, 10000);
 
     return () => clearInterval(interval);
   }, [storeId]);

@@ -17,9 +17,27 @@ interface Props {
   title: string;
   data: any[];
   onSeeAll?: () => void;
+  showRatings?: boolean;
 }
 
-export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
+interface StoreData {
+  _id: string;
+  _type: string;
+  title: string;
+  price?: number;
+  discountedPrice?: number;
+  images?: any[];
+  store?: {
+    _id: string;
+    name: string;
+    rating?: number;
+    reviewCount?: number;
+  };
+  rating?: number;
+  reviewCount?: number;
+}
+
+export function MiniStoreCarousel({ title, data, onSeeAll, showRatings = false }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -87,12 +105,14 @@ export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
           )}
           scrollEventThrottle={16}
         >
-          {data.map((item, index) => {
+          {data.map((item: StoreData, index) => {
             const imageUrl =
               item.images && item.images.length > 0
                 ? getImageUrl(item.images[0], 300, 300)
                 : null;
             const price = item.discountedPrice || item.price;
+            const rating = item.rating || item.store?.rating || 0;
+            const reviewCount = item.reviewCount || item.store?.reviewCount || 0;
 
             return (
               <Pressable
@@ -140,6 +160,23 @@ export function MiniStoreCarousel({ title, data, onSeeAll }: Props) {
                 >
                   {item.title}
                 </ThemedText>
+                {showRatings && rating > 0 && (
+                  <View style={styles.ratingContainer}>
+                    <View style={styles.starsContainer}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <IconSymbol
+                          key={star}
+                          name="star.fill"
+                          size={12}
+                          color={star <= rating ? '#F59E0B' : colors.border}
+                        />
+                      ))}
+                    </View>
+                    <ThemedText style={[styles.reviewCount, { color: colors.textSecondary }]}>
+                      ({reviewCount})
+                    </ThemedText>
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -186,7 +223,7 @@ const styles = StyleSheet.create({
   },
   item: {
     width: 140,
-    height: 200,
+    height: 220,
     marginRight: 12,
     borderRadius: 12,
     borderWidth: 1,
@@ -238,5 +275,19 @@ const styles = StyleSheet.create({
   },
   nextButton: {
     right: 8,
+  },
+  ratingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  starsContainer: {
+    flexDirection: 'row',
+    gap: 1,
+  },
+  reviewCount: {
+    fontSize: 11,
+    fontWeight: '500',
   },
 });

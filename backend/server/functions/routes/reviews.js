@@ -186,7 +186,7 @@ async function handlePost(req, res) {
       title: reviewData.title || '',
       comment: reviewData.comment,
       tags: reviewData.tags || [],
-      isApproved: false, // Reviews require approval
+      isApproved: true, // Reviews are published immediately
       isHelpful: 0,
       reviewer: {
         name: reviewData.reviewer.name,
@@ -255,7 +255,7 @@ async function handlePost(req, res) {
     
     return res.status(201).json({
       success: true,
-      message: 'Review submitted successfully and is pending approval',
+      message: 'Review published successfully!',
       data: result.results[0] // The created review is the first result
     });
   } catch (error) {

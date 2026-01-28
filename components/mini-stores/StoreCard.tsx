@@ -1,21 +1,24 @@
-import { ThemedText } from "@/components/themed-text";
+import { useSanityStoreReviewStats } from "@/hooks/useSanityReviews";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useRouter } from "expo-router";
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export interface StoreCardProps {
   id: string;
   name: string;
   category: string;
   productsCount: number;
-  rating: number;
+  rating?: number;
+  averageRating?: number;
+  totalReviews?: number;
   logo?: string;
   banner?: string;
   slug?: string;
   onPress?: () => void;
   hideVisitButton?: boolean;
   hideProductCount?: boolean;
+  showReviewStats?: boolean;
 }
 
 export function StoreCard({
@@ -24,15 +27,22 @@ export function StoreCard({
   category,
   productsCount,
   rating,
+  averageRating,
+  totalReviews,
   logo,
   banner,
   slug,
   onPress,
   hideVisitButton = false,
   hideProductCount = false,
+  showReviewStats = false,
 }: StoreCardProps) {
   const router = useRouter();
   const { theme, colors } = useTheme();
+  const { stats } = useSanityStoreReviewStats(showReviewStats ? id : undefined);
+  
+  const displayRating = showReviewStats ? stats.averageRating : (averageRating || rating || 0);
+  const reviewCount = showReviewStats ? stats.totalReviews : (totalReviews || 0);
 
   const handlePress = () => {
     if (onPress) {
@@ -105,18 +115,18 @@ export function StoreCard({
       {/* Store Info */}
       <View style={styles.storeInfo}>
         <View style={styles.storeTextContainer}>
-          <ThemedText
+          <Text
             style={[styles.storeName, { color: colors.text }]}
             numberOfLines={1}
           >
             {name}
-          </ThemedText>
-          <ThemedText
+          </Text>
+          <Text
             style={[styles.storeCategory, { color: colors.textSecondary }]}
             numberOfLines={1}
           >
             {category}
-          </ThemedText>
+          </Text>
         </View>
 
         {/* Rating Badge */}
@@ -132,9 +142,14 @@ export function StoreCard({
           ]}
         >
           <IconSymbol name="star.fill" size={12} color="#F59E0B" />
-          <ThemedText style={[styles.ratingText, { color: "#F59E0B" }]}>
-            {(rating ?? 0).toFixed(1)}
-          </ThemedText>
+          <Text style={[styles.ratingText, { color: "#F59E0B" }]}>
+            {displayRating.toFixed(1)}
+          </Text>
+          {showReviewStats && reviewCount > 0 && (
+            <Text style={[styles.reviewCountText, { color: colors.textSecondary }]}>
+              ({reviewCount})
+            </Text>
+          )}
         </View>
       </View>
 
@@ -147,12 +162,12 @@ export function StoreCard({
               size={13}
               color={colors.textSecondary}
             />
-            <ThemedText
+            <Text
               style={[styles.productsCount, { color: colors.textSecondary }]}
             >
               {productsCount || 0}{" "}
               {productsCount === 1 ? "product" : "products"}
-            </ThemedText>
+            </Text>
           </View>
         )}
         {!hideVisitButton && (
@@ -164,7 +179,7 @@ export function StoreCard({
               },
             ]}
           >
-            <ThemedText style={styles.visitText}>Visit</ThemedText>
+            <Text style={styles.visitText}>Visit</Text>
             <IconSymbol name="chevron.right" size={12} color="#FFFFFF" />
           </View>
         )}
@@ -200,58 +215,65 @@ const styles = StyleSheet.create({
   },
   logoContainer: {
     position: "absolute",
-    bottom: -24,
-    left: 14,
-    width: 52,
-    height: 52,
-    borderRadius: 14,
+    bottom: -20,
+    left: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 12,
     borderWidth: 3,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 5,
+    justifyContent: "center",
+    alignItems: "center",
   },
   logoImage: {
     width: "100%",
     height: "100%",
+    borderRadius: 8,
   },
   logoPlaceholder: {
     width: "100%",
     height: "100%",
-    alignItems: "center",
+    borderRadius: 8,
     justifyContent: "center",
+    alignItems: "center",
   },
   storeInfo: {
-    padding: 14,
-    paddingTop: 32,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: 8,
+    padding: 16,
+    paddingTop: 28,
+    paddingBottom: 12,
   },
   storeTextContainer: {
-    flex: 1,
-    marginRight: 8,
+    marginBottom: 8,
   },
   storeName: {
-    fontSize: 15,
-    fontWeight: "700",
+    fontSize: 16,
+    fontWeight: "600",
     marginBottom: 2,
-    letterSpacing: -0.2,
   },
   storeCategory: {
+    fontSize: 13,
+  },
+  ratingContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  ratingText: {
     fontSize: 12,
-    fontWeight: "500",
+    fontWeight: "600",
+  },
+  reviewCountText: {
+    fontSize: 11,
   },
   storeFooter: {
-    padding: 14,
-    paddingTop: 10,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderTopWidth: 1,
   },
   statsRow: {
@@ -261,31 +283,18 @@ const styles = StyleSheet.create({
   },
   productsCount: {
     fontSize: 12,
-    fontWeight: "600",
-  },
-  ratingContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    gap: 4,
-  },
-  ratingText: {
-    fontSize: 11.5,
-    fontWeight: "700",
   },
   visitButton: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 11,
+    paddingVertical: 6,
+    borderRadius: 8,
     gap: 4,
   },
   visitText: {
-    fontSize: 11.5,
-    fontWeight: "700",
     color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600",
   },
 });

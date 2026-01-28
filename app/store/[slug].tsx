@@ -1,14 +1,10 @@
-import { AddReviewModal } from "@/components/mini-stores/AddReviewModal";
 import { ProductCard } from "@/components/mini-stores/ProductCard";
-import { ReviewCard } from "@/components/mini-stores/ReviewCard";
+import { StoreReviewsSection } from "@/components/mini-stores/StoreReviewsSection";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useMiniStoreProducts } from "@/hooks/useMiniStoreProducts";
-import {
-    markReviewHelpful,
-    useMiniStoreReviews,
-} from "@/hooks/useMiniStoreReviews";
 import { useMiniStoreBySlug } from "@/hooks/useMiniStores";
+import { useSanityStoreReviewStats } from "@/hooks/useSanityReviews";
 import { getImageUrl } from "@/lib/sanity";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -45,7 +41,6 @@ export default function StoreDetailScreen() {
   const { slug } = useLocalSearchParams();
   const { colors, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState<TabType>("products");
-  const [showAddReview, setShowAddReview] = useState(false);
 
   const {
     store,
@@ -54,20 +49,12 @@ export default function StoreDetailScreen() {
   } = useMiniStoreBySlug(slug as string);
   const { products: allProducts, loading: productsLoading } =
     useMiniStoreProducts();
-  const {
-    reviews,
-    stats,
-    loading: reviewsLoading,
-  } = useMiniStoreReviews(store?._id);
+  const { stats: reviewStats } = useSanityStoreReviewStats(store?._id);
 
   const storeProducts = useMemo(() => {
     if (!store) return [];
     return allProducts.filter((product) => product.store?._id === store._id);
   }, [allProducts, store]);
-
-  const handleMarkHelpful = async (reviewId: string, currentCount: number) => {
-    await markReviewHelpful(reviewId, currentCount);
-  };
 
   const loading = storeLoading || productsLoading;
 
@@ -216,9 +203,7 @@ export default function StoreDetailScreen() {
                 <IconSymbol name="star.fill" size={20} color="#F59E0B" />
               </View>
               <Text style={[styles.statValue, { color: colors.text }]}>
-                {stats.averageRating > 0
-                  ? stats.averageRating.toFixed(1)
-                  : "N/A"}
+                {reviewStats.averageRating > 0 ? reviewStats.averageRating.toFixed(1) : "N/A"}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
                 Rating
@@ -250,7 +235,7 @@ export default function StoreDetailScreen() {
                 <IconSymbol name="message.fill" size={20} color="#10B981" />
               </View>
               <Text style={[styles.statValue, { color: colors.text }]}>
-                {stats.totalReviews || 0}
+                {reviewStats.totalReviews}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
                 Reviews
@@ -365,140 +350,13 @@ export default function StoreDetailScreen() {
             </View>
           )}
           {activeTab === "reviews" && (
-            <View style={styles.reviewsSection}>
-              {/* Reviews Stats */}
-              {stats.totalReviews > 0 && (
-                <View
-                  style={[
-                    styles.reviewsStats,
-                    {
-                      backgroundColor: colors.card,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <View style={styles.statsLeft}>
-                    <Text
-                      style={[styles.averageRating, { color: colors.text }]}
-                    >
-                      {stats.averageRating.toFixed(1)}
-                    </Text>
-                    <View style={styles.starsRow}>
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <IconSymbol
-                          key={star}
-                          name="star.fill"
-                          size={16}
-                          color={
-                            star <= Math.round(stats.averageRating)
-                              ? "#F59E0B"
-                              : colors.border
-                          }
-                        />
-                      ))}
-                    </View>
-                    <Text
-                      style={[
-                        styles.totalReviews,
-                        { color: colors.textSecondary },
-                      ]}
-                    >
-                      {stats.totalReviews}{" "}
-                      {stats.totalReviews === 1 ? "review" : "reviews"}
-                    </Text>
-                  </View>
-                  <View style={styles.statsRight}>
-                    {[5, 4, 3, 2, 1].map((rating) => (
-                      <View key={rating} style={styles.ratingBar}>
-                        <Text
-                          style={[styles.ratingLabel, { color: colors.text }]}
-                        >
-                          {rating}
-                        </Text>
-                        <IconSymbol
-                          name="star.fill"
-                          size={12}
-                          color="#F59E0B"
-                        />
-                        <View
-                          style={[
-                            styles.barBackground,
-                            { backgroundColor: colors.border },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.barFill,
-                              {
-                                backgroundColor: "#F59E0B",
-                                width: `${stats.totalReviews > 0 ? (stats.ratingDistribution[rating as keyof typeof stats.ratingDistribution] / stats.totalReviews) * 100 : 0}%`,
-                              },
-                            ]}
-                          />
-                        </View>
-                        <Text
-                          style={[
-                            styles.ratingCount,
-                            { color: colors.textSecondary },
-                          ]}
-                        >
-                          {
-                            stats.ratingDistribution[
-                              rating as keyof typeof stats.ratingDistribution
-                            ]
-                          }
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              )}
-
-              {/* Write Review Button */}
-              <TouchableOpacity
-                style={[
-                  styles.writeReviewButton,
-                  { backgroundColor: colors.tint },
-                ]}
-                onPress={() => setShowAddReview(true)}
-              >
-                <IconSymbol name="square.and.pencil" size={20} color="#fff" />
-                <Text style={styles.writeReviewText}>Write a Review</Text>
-              </TouchableOpacity>
-
-              {/* Reviews List */}
-              {reviewsLoading ? (
-                <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="large" color={colors.tint} />
-                </View>
-              ) : reviews.length > 0 ? (
-                <View style={styles.reviewsList}>
-                  {reviews.map((review) => (
-                    <ReviewCard
-                      key={review._id}
-                      review={review}
-                      onHelpful={handleMarkHelpful}
-                    />
-                  ))}
-                </View>
-              ) : (
-                <View style={styles.emptyState}>
-                  <IconSymbol
-                    name="message.fill"
-                    size={64}
-                    color={colors.neutral}
-                  />
-                  <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                    No reviews yet
-                  </Text>
-                  <Text
-                    style={[styles.emptyText, { color: colors.textSecondary }]}
-                  >
-                    Be the first to review this store!
-                  </Text>
-                </View>
-              )}
-            </View>
+            <StoreReviewsSection 
+              storeId={store._id}
+              storeName={store.name}
+              showWriteReviewButton={true}
+              initialRating={reviewStats.averageRating}
+              initialReviewCount={reviewStats.totalReviews}
+            />
           )}
           {activeTab === "about" && (
             <View
@@ -533,7 +391,7 @@ export default function StoreDetailScreen() {
                   Payment Options
                 </Text>
                 <View style={styles.paymentOptions}>
-                  {store.paymentOptions.map((option) => (
+                  {store.paymentOptions.map((option: string) => (
                     <View
                       key={option}
                       style={[
@@ -556,16 +414,6 @@ export default function StoreDetailScreen() {
           )}
         </View>
       </ScrollView>
-
-      {/* Add Review Modal */}
-      {store && (
-        <AddReviewModal
-          visible={showAddReview}
-          onClose={() => setShowAddReview(false)}
-          storeId={store._id}
-          storeName={store.name}
-        />
-      )}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { submitMiniStoreReview } from "@/hooks/useMiniStoreReviews";
+import { submitSanityMiniStoreReview } from '@/hooks/useSanityReviews';
 import { useState } from "react";
 import {
     Alert,
@@ -71,7 +71,7 @@ export function AddReviewModal({
 
     setSubmitting(true);
 
-    const result = await submitMiniStoreReview({
+    const result = await submitSanityMiniStoreReview({
       storeId,
       reviewer: {
         name: user.displayName || user.email || "Anonymous",
@@ -87,7 +87,7 @@ export function AddReviewModal({
     setSubmitting(false);
 
     if (result.success) {
-      Alert.alert("Success", "Your review has been submitted!");
+      Alert.alert("Success", "Your review has been published!");
       handleClose();
     } else {
       Alert.alert("Error", "Failed to submit review. Please try again.");
