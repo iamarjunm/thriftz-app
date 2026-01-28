@@ -16,16 +16,16 @@ import {
 
 // Premium Brand Theme
 const BRAND_THEME = {
-  primary: "#2B0A3D", // Deep royal purple
-  secondary: "#B98EFF", // Soft lavender
-  accent: "#7C3AED", // Medium purple
+  primary: "#000000", // Black instead of deep royal purple
+  secondary: "#B98EFF", // Soft lavender (kept)
+  accent: "#000000", // Black instead of medium purple
   background: "#FFFFFF", // White base
   graphite: "#2D3748", // Warm graphite
   glassWhite: "rgba(255, 255, 255, 0.8)",
   glassBorder: "rgba(255, 255, 255, 0.3)",
-  shadow: "rgba(43, 10, 61, 0.1)",
-  shadowHigh: "rgba(43, 10, 61, 0.2)",
-  glow: "rgba(185, 142, 255, 0.3)",
+  shadow: "rgba(0, 0, 0, 0.1)", // Black shadow instead of purple
+  shadowHigh: "rgba(0, 0, 0, 0.2)", // Black shadow instead of purple
+  glow: "rgba(185, 142, 255, 0.3)", // Kept the purple glow for accent
 };
 
 type HomeHeaderProps = {
