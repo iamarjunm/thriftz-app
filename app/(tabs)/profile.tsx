@@ -116,6 +116,17 @@ export default function ProfileScreen() {
         <StatCard icon="star.fill" value="0" label="Reviews" />
       </View>
 
+      {/* Start Mini Store Button */}
+      <TouchableOpacity 
+        style={[styles.miniStoreButton, { backgroundColor: '#000000' }]}
+        onPress={() => router.push('/start-mini-store')}
+        activeOpacity={0.8}
+      >
+        <IconSymbol name="storefront.fill" size={20} color="#FFFFFF" />
+        <ThemedText style={styles.miniStoreButtonText}>Start your own Ministore</ThemedText>
+        <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
+      </TouchableOpacity>
+
       <View style={[styles.menuSection, { backgroundColor: colors.background }]}>
         <ThemedText type="subtitle" style={[styles.sectionTitle, { color: themeMode === 'dark' ? '#FFFFFF' : colors.text }]}>Account</ThemedText>
         
@@ -477,5 +488,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
+  },
+  // Mini Store Button Styles
+  miniStoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  miniStoreButtonText: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginLeft: 12,
   },
 });

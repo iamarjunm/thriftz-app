@@ -27,6 +27,7 @@ export default defineType({
       options: { 
         layout: 'grid'
       }
+
     },
     {
       name: "category",

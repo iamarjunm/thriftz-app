@@ -1,14 +1,12 @@
-import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
+import { StyleSheet, Text, View } from 'react-native';
 
 interface CartSummaryProps {
   subtotal: number;
-  serviceFee: number;
-  delivery: number;
   total: number;
 }
 
-export function CartSummary({ subtotal, serviceFee, delivery, total }: CartSummaryProps) {
+export function CartSummary({ subtotal, total }: CartSummaryProps) {
   const { colors } = useTheme();
 
   const Row = ({ label, value, highlight = false }: { label: string; value: number; highlight?: boolean }) => (
@@ -33,13 +31,11 @@ export function CartSummary({ subtotal, serviceFee, delivery, total }: CartSumma
       <View style={styles.divider} />
 
       <Row label="Subtotal" value={subtotal} />
-      <Row label="Service Fee" value={serviceFee} />
-      <Row label="Delivery" value={delivery} />
 
       <View style={[styles.divider, styles.totalDivider]} />
 
       <Row label="Total" value={total} highlight />
-      <Text style={[styles.note, { color: colors.textSecondary }]}>Taxes calculated at checkout if applicable.</Text>
+      <Text style={[styles.note, { color: colors.textSecondary }]}>No additional charges - transparent pricing!</Text>
     </View>
   );
 }

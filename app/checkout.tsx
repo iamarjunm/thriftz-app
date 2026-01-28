@@ -104,9 +104,9 @@ export default function CheckoutScreen() {
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0),
     [items]
   );
-  const serviceFee = Math.round(subtotal * 0.05);
-  const delivery = 49;
-  const total = subtotal + serviceFee + delivery;
+  const serviceFee = 0; // Removed service fee
+  const delivery = 0; // Removed delivery fee
+  const total = subtotal; // Only subtotal now
   const footerPaddingBottom = Math.max(insets.bottom, 12); // Bottom padding for footer
 
   const createRazorpayOrder = useCallback(async (amountRupees: number) => {
@@ -372,8 +372,6 @@ export default function CheckoutScreen() {
 
         <CartSummary
           subtotal={subtotal}
-          serviceFee={serviceFee}
-          delivery={delivery}
           total={total}
         />
       </ScrollView>
@@ -408,6 +406,7 @@ export default function CheckoutScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    position: 'relative',
   },
   header: {
     flexDirection: 'row',
@@ -532,6 +531,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

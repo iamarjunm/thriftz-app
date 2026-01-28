@@ -4,10 +4,9 @@ import {
     Pressable,
     ScrollView,
     StyleSheet,
-    Text,
     TouchableOpacity,
     View,
-    useWindowDimensions,
+    useWindowDimensions
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -248,27 +247,6 @@ export default function HomeScreen() {
           data={miniProducts}
           onSeeAll={() => router.push("/mini-store-search")}
         />
-
-        {/* Action Buttons Section */}
-        <View style={styles.actionButtonsContainer}>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.createListingButton]}
-            onPress={() => router.push("/create-listing")}
-            activeOpacity={0.8}
-          >
-            <IconSymbol name="tag.fill" size={20} color="#FFFFFF" />
-            <Text style={styles.actionButtonText}>Create Listing</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.actionButton, styles.startStoreButton]}
-            onPress={() => router.push("/start-mini-store")}
-            activeOpacity={0.8}
-          >
-            <IconSymbol name="storefront.fill" size={20} color="#FFFFFF" />
-            <Text style={styles.actionButtonText}>Start your own Ministore</Text>
-          </TouchableOpacity>
-        </View>
 
         <View style={{ height: 8 }} />
       </Animated.ScrollView>
@@ -827,37 +805,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 16,
     elevation: 12,
-  },
-  actionButtonsContainer: {
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderRadius: 16,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  createListingButton: {
-    backgroundColor: "#000000", // Black
-  },
-  startStoreButton: {
-    backgroundColor: "#333333", // Dark gray
-  },
-  actionButtonText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#FFFFFF",
   },
 });

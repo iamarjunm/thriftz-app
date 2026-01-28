@@ -47,9 +47,9 @@ export default function CartScreen() {
     [cartItems]
   );
 
-  const serviceFee = useMemo(() => Math.round(subtotal * 0.05), [subtotal]);
-  const delivery = hasItems ? 49 : 0;
-  const total = subtotal + serviceFee + delivery;
+  const serviceFee = 0; // Removed service fee
+  const delivery = 0; // Removed delivery fee
+  const total = subtotal; // Only subtotal now
   const tabBarHeight = Platform.OS === 'ios' ? 82 : 64;
   const tabBarOverlap = Math.max(tabBarHeight - insets.bottom, 0);
   const baseFooterPadding = Math.max(insets.bottom, 12);
@@ -84,7 +84,7 @@ export default function CartScreen() {
         <View style={styles.flexContent}>
           <ScrollView
             style={styles.content}
-            contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPadding }]}
+            contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPadding + 80 }]} // Extra padding for footer
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.list}>
@@ -105,8 +105,6 @@ export default function CartScreen() {
 
             <CartSummary
               subtotal={subtotal}
-              serviceFee={serviceFee}
-              delivery={delivery}
               total={total}
             />
           </ScrollView>
@@ -162,6 +160,7 @@ const styles = StyleSheet.create({
   },
   flexContent: {
     flex: 1,
+    position: 'relative',
   },
   content: {
     flex: 1,
@@ -177,6 +176,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
