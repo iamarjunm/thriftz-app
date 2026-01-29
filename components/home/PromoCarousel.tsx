@@ -244,19 +244,25 @@ export function PromoCarousel() {
                   imageStyle={styles.imageRadius}
                 >
                   <View style={styles.overlay} />
-                  <Animated.View
-                    style={[
-                      styles.bannerContent,
-                      { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
-                    ]}
-                  >
-                    <View style={styles.textScrim}>
-                      <ThemedText style={styles.title}>{banner.title}</ThemedText>
-                      <ThemedText style={styles.subtitle}>
-                        {banner.subtitle}
-                      </ThemedText>
-                    </View>
-                  </Animated.View>
+                  {(banner.title || banner.subtitle) && (
+                    <Animated.View
+                      style={[
+                        styles.bannerContent,
+                        { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+                      ]}
+                    >
+                      <View style={styles.textScrim}>
+                        {banner.title && (
+                          <ThemedText style={styles.title}>{banner.title}</ThemedText>
+                        )}
+                        {banner.subtitle && (
+                          <ThemedText style={styles.subtitle}>
+                            {banner.subtitle}
+                          </ThemedText>
+                        )}
+                      </View>
+                    </Animated.View>
+                  )}
                 </ImageBackground>
               </TouchableOpacity>
             </Animated.View>

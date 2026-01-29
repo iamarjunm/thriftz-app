@@ -26,7 +26,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type TabType = "all" | "sell" | "lend";
-type SortType = "recent" | "price-low" | "price-high" | "boosted";
+type SortType = "recent" | "popular" | "price-low" | "price-high" | "boosted";
 type ViewMode = "grid" | "list";
 
 const CATEGORIES = [
@@ -104,6 +104,10 @@ export default function BuyLendScreen() {
         return (
           new Date(b._createdAt).getTime() - new Date(a._createdAt).getTime()
         );
+      }
+      if (sortBy === "popular") {
+        // Randomize all products for market screen
+        return Math.random() - 0.5;
       }
       if (sortBy === "boosted") {
         if (a.isBoosted && !b.isBoosted) return -1;
@@ -689,6 +693,11 @@ export default function BuyLendScreen() {
                             key: "recent" as SortType,
                             label: "Recent",
                             icon: "clock" as const,
+                          },
+                          {
+                            key: "popular" as SortType,
+                            label: "Popular",
+                            icon: "star.fill" as const,
                           },
                           {
                             key: "boosted" as SortType,
