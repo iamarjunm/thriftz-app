@@ -10,17 +10,16 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import RazorpayCheckout from "react-native-razorpay";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
+    SafeAreaView,
+    useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 type ShippingAddress = {
@@ -164,29 +163,31 @@ export default function CheckoutScreen() {
 
     const order = await createRazorpayOrder(total);
 
-    // Get Razorpay key from environment variable
-    const razorpayKey = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || "";
+    // Get Razorpay key from app config
+    const razorpayKey = Constants.expoConfig?.extra?.razorpayKeyId as string;
     if (!razorpayKey) throw new Error("Razorpay key not configured");
 
     try {
-      // Get Razorpay key from app config
-      const razorpayKey = Constants.expoConfig?.extra?.razorpayKeyId as string;
-      if (!razorpayKey) throw new Error("Razorpay key not configured");
+      // Dynamic import to avoid module loading issues
+      const RazorpayCheckout = (await import('react-native-razorpay')).default;
+      
+      if (!RazorpayCheckout) {
+        throw new Error('Razorpay module not available. Please restart the app.');
+      }
 
       const options = {
         key: razorpayKey,
-        description: `Order #${order.id}`,
-        image:
-          "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=200&h=200&fit=crop",
-        entity_id: order.id,
-        currency: order.currency || "INR",
+        order_id: order.id,
         amount: order.amount,
+        currency: order.currency || "INR",
+        name: user.displayName || address.customerName || "Customer",
         email: user.email || "",
         contact: address.customerPhone || "",
-        name: user.displayName || address.customerName || "Customer",
-        order_id: order.id,
-        theme: {
-          color: "#7C3AED",
+        description: `Order #${order.id}`,
+        prefill: {
+          name: user.displayName || address.customerName || "Customer",
+          email: user.email || "",
+          contact: address.customerPhone || "",
         },
         notes: {
           userId: user.uid,
@@ -194,6 +195,9 @@ export default function CheckoutScreen() {
           city: address.shippingCity,
           state: address.shippingState,
           pincode: address.shippingPincode,
+        },
+        theme: {
+          color: "#7C3AED",
         },
       };
 
@@ -217,9 +221,13 @@ export default function CheckoutScreen() {
           })
           .catch((error: any) => {
             console.error("🔸 Razorpay error:", error);
-            reject(
-              new Error(`Payment failed: ${error.message || "Unknown error"}`),
-            );
+            if (error.code === "E_CANCELLED") {
+              reject(new Error("Payment cancelled by user"));
+            } else {
+              reject(
+                new Error(`Payment failed: ${error.message || "Unknown error"}`),
+              );
+            }
           });
       });
     } catch (error: any) {

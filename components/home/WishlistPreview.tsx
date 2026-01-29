@@ -3,8 +3,10 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useProductListings } from "@/hooks/useProductListings";
+import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import React from "react";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 
 export function WishlistPreview() {
   const { colors } = useTheme();
@@ -61,12 +63,14 @@ export function WishlistPreview() {
             onPress={() => handleProductPress(item._id)}
           >
             {item.images && item.images.length > 0 ? (
-              <View style={styles.imageContainer}>
-                <ThemedText style={styles.placeholderText}>📷</ThemedText>
-              </View>
+              <Image
+                source={{ uri: getImageUrl(item.images[0], 200, 200) || '' }}
+                style={styles.productImage}
+                resizeMode="cover"
+              />
             ) : (
-              <View style={styles.imageContainer}>
-                <ThemedText style={styles.placeholderText}>📷</ThemedText>
+              <View style={[styles.imageContainer, { backgroundColor: colors.background }]}>
+                <IconSymbol name="heart" size={20} color={colors.textSecondary} />
               </View>
             )}
             <View style={styles.itemInfo}>
@@ -77,7 +81,7 @@ export function WishlistPreview() {
                 {item.title}
               </ThemedText>
               <ThemedText style={[styles.itemPrice, { color: colors.tint }]}>
-                ${item.price || "Price on request"}
+                ₹{item.price || "Price on request"}
               </ThemedText>
             </View>
           </TouchableOpacity>
@@ -128,21 +132,27 @@ const styles = StyleSheet.create({
   },
   wishlistItem: {
     width: "48%",
-    height: 80,
-    borderRadius: 6,
+    height: 100,
+    borderRadius: 8,
     shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
     overflow: "hidden",
   },
   imageContainer: {
     width: "100%",
-    height: 45,
+    height: 60,
     backgroundColor: "#F5F5F5",
     justifyContent: "center",
     alignItems: "center",
+  },
+  productImage: {
+    width: "100%",
+    height: 60,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
   },
   placeholderText: {
     fontSize: 14,

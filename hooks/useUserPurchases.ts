@@ -1,5 +1,5 @@
 import { sanityClient } from '@/lib/sanity';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export interface Purchase {
   _id: string;
@@ -23,7 +23,7 @@ export function useUserPurchases(userId?: string) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
+  const fetchPurchases = useCallback(async () => {
     if (!userId) {
       setPurchases([]);
       setLoading(false);
@@ -51,21 +51,40 @@ export function useUserPurchases(userId?: string) {
       updatedAt
     }`;
 
-    sanityClient.fetch(query, { userId })
-      .then((results) => {
-        setPurchases(results || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('Error fetching purchases:', err);
-        setError(err);
-        setLoading(false);
-      });
-
-    // Note: Real-time listener disabled due to TypeScript issues
-    // Can be re-enabled when Sanity client types are properly configured
-
+    try {
+      const results = await sanityClient.fetch(query, { userId });
+      setPurchases(results || []);
+    } catch (err) {
+      console.error('Error fetching purchases:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
   }, [userId]);
 
-  return { purchases, loading, error, refetch: () => {} };
+  useEffect(() => {
+    fetchPurchases();
+
+    if (!userId) return;
+
+    // Set up real-time listener for purchases
+    const subscription = sanityClient.listen(
+      `*[_type == "purchase" && userId == $userId]`,
+      { userId }
+    ).subscribe({
+      next: (update) => {
+        console.log('Purchase update detected:', update);
+        fetchPurchases();
+      },
+      error: (err) => {
+        console.error('Real-time purchase listener error:', err);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [fetchPurchases, userId]);
+
+  return { purchases, loading, error, refetch: fetchPurchases };
 }

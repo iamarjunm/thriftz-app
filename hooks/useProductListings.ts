@@ -120,7 +120,26 @@ export function useProductListings() {
   useEffect(() => {
     // Fetch immediately - even if college is loading, the query will handle it
     fetchProducts();
-  }, [fetchProducts]);
+
+    // Set up real-time listener for product listings
+    const subscription = sanityClient.listen(
+      `*[_type == "productListing" && !isAvailable != true ${
+        college?._id ? `&& seller->college._ref == "${college._id}"` : ""
+      }]`
+    ).subscribe({
+      next: (update) => {
+        console.log('Product listing update detected:', update);
+        fetchProducts();
+      },
+      error: (err) => {
+        console.error('Real-time product listener error:', err);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [fetchProducts, college?._id]);
 
   return { products, loading, error, refetch: fetchProducts };
 }

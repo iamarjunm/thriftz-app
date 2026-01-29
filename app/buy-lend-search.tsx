@@ -44,7 +44,7 @@ export default function BuyLendSearchScreen() {
   const filteredProducts = useMemo(() => {
     let results = [...marketplaceProducts];
 
-    // Search filter
+    // Search filter with keyword support
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       results = results.filter(
@@ -53,6 +53,7 @@ export default function BuyLendSearchScreen() {
           (product.description &&
             product.description.toLowerCase().includes(query)) ||
           product.category.toLowerCase().includes(query) ||
+          (product.tags && product.tags.some(tag => tag.toLowerCase().includes(query))) ||
           (product.seller?.fullName &&
             product.seller.fullName.toLowerCase().includes(query)),
       );
@@ -380,7 +381,7 @@ export default function BuyLendSearchScreen() {
       {/* Results */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ThriftzLoader size={72} />
+          <ThriftzLoader size="large" />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
             Loading marketplace...
           </Text>

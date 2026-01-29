@@ -1,11 +1,14 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMiniStoreProducts } from '@/hooks/useMiniStoreProducts';
 import { useMiniStores } from '@/hooks/useMiniStores';
 import { useProductListings } from '@/hooks/useProductListings';
+import { useUserCollege } from '@/hooks/useUserCollege';
+import { createKeywordSearchEvent, searchProductsByKeyword } from '@/lib/keywordSearch';
 import { getImageUrl } from '@/lib/sanity';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -48,6 +51,7 @@ type SearchResult = {
   store?: any;
   slug?: string;
   logo?: any;
+  tags?: string[];
   coverImage?: any;
   productCount?: number;
 };
@@ -56,17 +60,42 @@ export default function SearchScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string; type?: string; category?: string }>();
   const { colors } = useTheme();
+  const { user } = useAuth();
+  const { college } = useUserCollege();
   
   const [searchQuery, setSearchQuery] = useState(params.q || '');
   const [selectedType, setSelectedType] = useState(params.type || 'all');
   const [selectedCategory, setSelectedCategory] = useState(params.category || 'all');
   const [selectedPriceRange, setSelectedPriceRange] = useState('all');
   const [loading, setLoading] = useState(false);
+  const [keywordSearchResults, setKeywordSearchResults] = useState<any[]>([]);
 
   // Fetch data from all sources
   const { products: miniStoreProducts } = useMiniStoreProducts();
   const { stores } = useMiniStores();
   const { products: marketplaceProducts } = useProductListings();
+
+  // Enhanced keyword search
+  const performKeywordSearch = useCallback(async (query: string) => {
+    if (!query.trim()) {
+      setKeywordSearchResults([]);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const results = await searchProductsByKeyword(query.trim(), college?._id);
+      setKeywordSearchResults(results);
+      
+      // Track search event
+      await createKeywordSearchEvent(query.trim(), user?.uid, results.length);
+    } catch (error) {
+      console.error('Error performing keyword search:', error);
+      setKeywordSearchResults([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [college?._id, user?.uid]);
 
   // Combine and filter all products
   const allSearchResults = useMemo(() => {
@@ -116,6 +145,7 @@ export default function SearchScreen() {
         type: 'marketplace',
         listingType: product.listingType,
         slug: product.slug?.current || product._id,
+        tags: product.tags || [], // Include tags for keyword search
       });
     });
 
@@ -131,7 +161,9 @@ export default function SearchScreen() {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(result =>
         result.title.toLowerCase().includes(query) ||
-        (result.description && result.description.toLowerCase().includes(query))
+        (result.description && result.description.toLowerCase().includes(query)) ||
+        (result.tags && result.tags.some(tag => tag.toLowerCase().includes(query))) ||
+        (result.category && result.category.toLowerCase().includes(query))
       );
     }
 

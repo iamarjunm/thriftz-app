@@ -9,15 +9,15 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import {
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
+    SafeAreaView,
+    useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 export default function CartScreen() {
@@ -56,15 +56,12 @@ export default function CartScreen() {
     [cartItems],
   );
 
-  const serviceFee = useMemo(() => Math.round(subtotal * 0.05), [subtotal]);
-  const delivery = hasItems ? 49 : 0;
-  const total = subtotal + serviceFee + delivery;
+  // No additional fees - subtotal equals total
+  const total = subtotal;
+  // Position footer right above the bottom navbar with minimal gap
   const tabBarHeight = Platform.OS === "ios" ? 82 : 64;
-  const tabBarOverlap = Math.max(tabBarHeight - insets.bottom, 0);
-  const baseFooterPadding = Math.max(insets.bottom, 12);
-  const footerBottomInset =
-    tabBarOverlap > 0 ? tabBarOverlap + 24 : baseFooterPadding;
-  const scrollBottomPadding = footerBottomInset + 24;
+  const footerBottomInset = Math.max(insets.bottom, 2); // Minimal padding above navbar
+  const scrollBottomPadding = tabBarHeight + 2; // Minimal gap for footer height
 
   const handleIncrement = (id: string) => {
     const item = cartItems.find((x) => x.id === id);
@@ -129,8 +126,6 @@ export default function CartScreen() {
 
             <CartSummary
               subtotal={subtotal}
-              serviceFee={serviceFee}
-              delivery={delivery}
               total={total}
             />
           </ScrollView>

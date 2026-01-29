@@ -96,14 +96,15 @@ export default function MiniStoreSearchScreen() {
   const filteredProducts = useMemo(() => {
     let filtered = products;
 
-    // Filter products by search query
+    // Filter products by search query with keyword support
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(
         (product) =>
           product.title.toLowerCase().includes(query) ||
           (product.description &&
-            product.description.toLowerCase().includes(query)),
+            product.description.toLowerCase().includes(query)) ||
+          (product.category && product.category.toLowerCase().includes(query)),
       );
     }
 
