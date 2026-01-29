@@ -1,5 +1,7 @@
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/contexts/ThemeContext";
+import { sanityClient, getImageUrl } from "@/lib/sanity";
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -7,25 +9,29 @@ import {
   ImageBackground,
   ScrollView,
   StyleSheet,
+  TouchableOpacity,
   useColorScheme,
   useWindowDimensions,
   View,
 } from "react-native";
+import { Linking } from "react-native";
 
 type Banner = {
   id: string;
   title: string;
   subtitle: string;
   imageUri: string;
+  link?: string;
 };
 
-const BANNERS: Banner[] = [
+const FALLBACK_BANNERS: Banner[] = [
   {
     id: "first",
     title: "20% off on your",
     subtitle: "first purchase",
     imageUri:
       "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1600&q=80",
+    link: "/all-stores",
   },
   {
     id: "second",
@@ -33,6 +39,7 @@ const BANNERS: Banner[] = [
     subtitle: "essentials for you",
     imageUri:
       "https://images.unsplash.com/photo-1520975693411-bd0f395a258f?auto=format&fit=crop&w=1600&q=80",
+    link: "/search",
   },
   {
     id: "third",
@@ -40,11 +47,14 @@ const BANNERS: Banner[] = [
     subtitle: "royal deals",
     imageUri:
       "https://images.unsplash.com/photo-1504114133367-631ecd3db3ca?auto=format&fit=crop&w=1600&q=80",
+    link: "/wishlist",
   },
 ];
 
 export function PromoCarousel() {
+  const router = useRouter();
   const [bannerIndex, setBannerIndex] = useState(0);
+  const [banners, setBanners] = useState<Banner[]>(FALLBACK_BANNERS);
   const bannerRef = useRef<ScrollView>(null);
   const { colors } = useTheme();
   const colorScheme = useColorScheme();
@@ -52,6 +62,52 @@ export function PromoCarousel() {
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const scrollX = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
+
+  useEffect(() => {
+    let active = true;
+
+    const loadHeroCarousel = async () => {
+      try {
+        const data = await sanityClient.fetch(
+          `*[_type == "heroCarousel"][0]{
+            slides[]{
+              _key,
+              title,
+              subtitle,
+              image,
+              primaryButton{link},
+              isActive
+            }
+          }`
+        );
+
+        const slides = (data?.slides || []).filter((slide: any) => slide?.isActive !== false);
+        if (!slides.length) return;
+
+        const mapped: Banner[] = slides.map((slide: any, index: number) => ({
+          id: slide._key || `slide-${index}`,
+          title: slide.title || "",
+          subtitle: slide.subtitle || "",
+          imageUri:
+            getImageUrl(slide.image, 1600, 900) ||
+            "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1600&q=80",
+          link: slide?.primaryButton?.link || "",
+        }));
+
+        if (active) {
+          setBanners(mapped);
+          setBannerIndex(0);
+        }
+      } catch (error) {
+        console.warn("Failed to load hero carousel:", error);
+      }
+    };
+
+    loadHeroCarousel();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const layout = useMemo(() => {
     const horizontalPadding = 16;
@@ -88,8 +144,8 @@ export function PromoCarousel() {
   }, [bannerIndex]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const next = (bannerIndex + 1) % BANNERS.length;
+      const interval = setInterval(() => {
+      const next = (bannerIndex + 1) % banners.length;
       setBannerIndex(next);
       bannerRef.current?.scrollTo({
         x: next * (layout.bannerWidth + layout.gap),
@@ -97,7 +153,7 @@ export function PromoCarousel() {
       });
     }, 5000);
     return () => clearInterval(interval);
-  }, [bannerIndex, layout.bannerWidth, layout.gap]);
+  }, [bannerIndex, layout.bannerWidth, layout.gap, banners.length]);
 
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
@@ -107,12 +163,21 @@ export function PromoCarousel() {
         const idx = Math.round(
           e.nativeEvent.contentOffset.x / (layout.bannerWidth + layout.gap),
         );
-        if (idx !== bannerIndex && idx >= 0 && idx < BANNERS.length) {
+        if (idx !== bannerIndex && idx >= 0 && idx < banners.length) {
           setBannerIndex(idx);
         }
       },
     },
   );
+
+  const handleBannerPress = (link?: string) => {
+    if (!link) return;
+    if (link.startsWith("/")) {
+      router.push(link as any);
+      return;
+    }
+    Linking.openURL(link).catch(() => {});
+  };
 
   return (
     <Animated.View style={[styles.container]}>
@@ -130,7 +195,7 @@ export function PromoCarousel() {
           { paddingHorizontal: layout.horizontalPadding },
         ]}
       >
-        {BANNERS.map((banner, index) => {
+        {banners.map((banner, index) => {
           const inputRange = [
             (index - 1) * (layout.bannerWidth + layout.gap),
             index * (layout.bannerWidth + layout.gap),
@@ -168,26 +233,32 @@ export function PromoCarousel() {
                 },
               ]}
             >
-              <ImageBackground
-                source={{ uri: banner.imageUri }}
-                style={styles.image}
-                imageStyle={styles.imageRadius}
+              <TouchableOpacity
+                style={styles.pressable}
+                activeOpacity={0.9}
+                onPress={() => handleBannerPress(banner.link)}
               >
-                <View style={styles.overlay} />
-                <Animated.View
-                  style={[
-                    styles.bannerContent,
-                    { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
-                  ]}
+                <ImageBackground
+                  source={{ uri: banner.imageUri }}
+                  style={styles.image}
+                  imageStyle={styles.imageRadius}
                 >
-                  <View style={styles.textScrim}>
-                    <ThemedText style={styles.title}>{banner.title}</ThemedText>
-                    <ThemedText style={styles.subtitle}>
-                      {banner.subtitle}
-                    </ThemedText>
-                  </View>
-                </Animated.View>
-              </ImageBackground>
+                  <View style={styles.overlay} />
+                  <Animated.View
+                    style={[
+                      styles.bannerContent,
+                      { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+                    ]}
+                  >
+                    <View style={styles.textScrim}>
+                      <ThemedText style={styles.title}>{banner.title}</ThemedText>
+                      <ThemedText style={styles.subtitle}>
+                        {banner.subtitle}
+                      </ThemedText>
+                    </View>
+                  </Animated.View>
+                </ImageBackground>
+              </TouchableOpacity>
             </Animated.View>
           );
         })}
@@ -198,7 +269,7 @@ export function PromoCarousel() {
           { paddingHorizontal: layout.horizontalPadding },
         ]}
       >
-        {BANNERS.map((_, i) => (
+        {banners.map((_, i) => (
           <Animated.View
             key={i}
             style={[
@@ -235,6 +306,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 12,
     elevation: 8,
+  },
+  pressable: {
+    flex: 1,
   },
   image: {
     flex: 1,
