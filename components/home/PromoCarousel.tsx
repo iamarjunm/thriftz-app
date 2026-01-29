@@ -1,12 +1,16 @@
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/contexts/ThemeContext";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Animated,
     Easing,
     ImageBackground,
+    Linking,
     ScrollView,
     StyleSheet,
+    TouchableOpacity,
     useColorScheme,
     useWindowDimensions,
     View,
@@ -17,33 +21,48 @@ type Banner = {
   title: string;
   subtitle: string;
   imageUri: string;
+  onPress?: () => void;
+  gradientColors?: string[];
 };
 
 const BANNERS: Banner[] = [
   {
-    id: "first",
-    title: "20% off on your",
-    subtitle: "first purchase",
+    id: "recruitment",
+    title: "Be a part of the",
+    subtitle: "Thriftz revolution, Hiring now",
     imageUri:
-      "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1600&q=80",
+      "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1600&q=80",
+    gradientColors: ["#FF6B6B", "#FF8E53"],
+    onPress: () => {
+      // Will be handled in component with router
+    },
   },
   {
-    id: "second",
-    title: "Curated campus",
-    subtitle: "essentials for you",
+    id: "mini-stores",
+    title: "Bring your business to life,",
+    subtitle: "Start your own Store today!",
     imageUri:
-      "https://images.unsplash.com/photo-1520975693411-bd0f395a258f?auto=format&fit=crop&w=1600&q=80",
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1600&q=80",
+    gradientColors: ["#9B59B6", "#FF69B4", "#32CD32"],
+    onPress: () => {
+      // Will be handled in component with router
+    },
   },
   {
-    id: "third",
-    title: "Limited-time",
-    subtitle: "royal deals",
+    id: "sell-items",
+    title: "Start Selling your",
+    subtitle: "old Clothes and gadgets today",
     imageUri:
-      "https://images.unsplash.com/photo-1504114133367-631ecd3db3ca?auto=format&fit=crop&w=1600&q=80",
+      "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=1600&q=80",
+    gradientColors: ["#11998E", "#38EF7D"],
+    onPress: () => {
+      // Will be handled in component with router
+    },
   },
 ];
 
 export function PromoCarousel() {
+  const router = useRouter();
   const [bannerIndex, setBannerIndex] = useState(0);
   const bannerRef = useRef<ScrollView>(null);
   const { colors } = useTheme();
@@ -150,7 +169,7 @@ export function PromoCarousel() {
           });
 
           return (
-            <Animated.View
+            <TouchableOpacity
               key={banner.id}
               style={[
                 styles.banner,
@@ -167,13 +186,42 @@ export function PromoCarousel() {
                   opacity,
                 },
               ]}
+              onPress={() => {
+                if (banner.id === "recruitment") {
+                  // Open recruitment URL in browser
+                  Linking.openURL("https://mujthriftz.in/recruitment");
+                } else if (banner.id === "mini-stores") {
+                  router.push("/start-mini-store");
+                } else if (banner.id === "sell-items") {
+                  router.push("/create-listing");
+                }
+              }}
+              activeOpacity={0.9}
             >
               <ImageBackground
                 source={{ uri: banner.imageUri }}
                 style={styles.image}
                 imageStyle={styles.imageRadius}
               >
-                <View style={styles.overlay} />
+                {/* Beautiful gradient overlay */}
+                <View 
+                  style={[
+                    styles.overlay, 
+                    {
+                      backgroundColor: banner.gradientColors ? undefined : "rgba(0, 0, 0, 0.15)",
+                    }
+                  ]}
+                >
+                  {banner.gradientColors && (
+                    <LinearGradient
+                      colors={banner.gradientColors as [string, string, ...string[]]}
+                      style={styles.gradientOverlay}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    />
+                  )}
+                </View>
+                
                 <Animated.View
                   style={[
                     styles.bannerContent,
@@ -181,14 +229,31 @@ export function PromoCarousel() {
                   ]}
                 >
                   <View style={styles.textScrim}>
-                    <ThemedText style={styles.title}>{banner.title}</ThemedText>
+                    <View style={styles.titleRow}>
+                      <ThemedText style={styles.title}>{banner.title}</ThemedText>
+                      {banner.onPress && (
+                        <View style={styles.titleIcon}>
+                          <ThemedText style={styles.titleIconText}>→</ThemedText>
+                        </View>
+                      )}
+                    </View>
                     <ThemedText style={styles.subtitle}>
                       {banner.subtitle}
                     </ThemedText>
+                    {banner.id === "mini-stores" && (
+                      <View style={styles.ctaBadge}>
+                        <ThemedText style={styles.ctaText}>Start Store</ThemedText>
+                      </View>
+                    )}
+                    {banner.id === "sell-items" && (
+                      <View style={styles.ctaBadge}>
+                        <ThemedText style={styles.ctaText}>Start Selling</ThemedText>
+                      </View>
+                    )}
                   </View>
                 </Animated.View>
               </ImageBackground>
-            </Animated.View>
+            </TouchableOpacity>
           );
         })}
       </ScrollView>
@@ -295,5 +360,42 @@ const styles = StyleSheet.create({
     width: 24,
     height: 8,
     borderRadius: 4,
+  },
+  // New styles for enhanced banners
+  gradientOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 20,
+  },
+  gradient: {
+    flex: 1,
+    borderRadius: 20,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  titleIcon: {
+    marginLeft: 8,
+  },
+  titleIconText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  ctaBadge: {
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    borderRadius: 20,
+    alignSelf: 'flex-start',
+  },
+  ctaText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });

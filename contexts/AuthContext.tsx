@@ -1,4 +1,6 @@
+import { PhoneUpdatePrompt } from "@/components/PhoneUpdatePrompt";
 import { auth } from "@/lib/firebase";
+import { getUserProfile } from "@/lib/sanity";
 import { syncUserProfile } from "@/utils/syncUserProfile";
 import {
     createUserWithEmailAndPassword,
@@ -22,6 +24,7 @@ interface AuthContextType {
     phone?: string,
   ) => Promise<void>;
   signOut: () => Promise<void>;
+  showPhonePrompt: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -29,6 +32,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showPhonePrompt, setShowPhonePrompt] = useState(false);
 
   useEffect(() => {
     // Listen to Firebase auth state changes
@@ -41,6 +45,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         syncUserProfile(firebaseUser).catch(() => {
           console.log("Profile sync failed, but user is still authenticated");
         });
+
+        // Check if user has phone number and show prompt if needed (only on first login)
+        try {
+          const profile = await getUserProfile(firebaseUser.uid);
+          
+          // Only show prompt if user doesn't have a phone number
+          if (profile && !profile.phone) {
+            // Check if we've already shown the prompt for this user (using localStorage)
+            const promptShownKey = `phone_prompt_shown_${firebaseUser.uid}`;
+            const hasBeenShown = localStorage.getItem(promptShownKey);
+            
+            if (!hasBeenShown) {
+              // Show phone prompt after a short delay to allow app to load
+              setTimeout(() => {
+                setShowPhonePrompt(true);
+                // Mark that we've shown the prompt for this user
+                localStorage.setItem(promptShownKey, 'true');
+              }, 2000);
+            }
+          }
+        } catch (error) {
+          console.log("Failed to check user profile for phone number:", error);
+        }
+      } else {
+        // Reset phone prompt state when user signs out
+        setShowPhonePrompt(false);
       }
     });
 
@@ -102,15 +132,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const showPhonePromptFn = () => {
+    setShowPhonePrompt(true);
+  };
+
   const value: AuthContextType = {
     user,
     loading,
     signIn,
     signUp,
     signOut,
+    showPhonePrompt: showPhonePromptFn,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      <PhoneUpdatePrompt
+        visible={showPhonePrompt}
+        onClose={() => setShowPhonePrompt(false)}
+        userDisplayName={user?.displayName || undefined}
+      />
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

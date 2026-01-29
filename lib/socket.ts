@@ -5,6 +5,9 @@ let socket: Socket | null = null;
 let lastToken: string | null = null;
 let lastUrl: string | null = null;
 let inFlight: Promise<Socket> | null = null;
+let connectionHealthCheck: number | null = null;
+let reconnectAttempts = 0;
+const MAX_RECONNECT_ATTEMPTS = 3;
 
 function socketBaseUrl() {
   const apiUrl = Constants.expoConfig?.extra?.apiUrl;
@@ -12,6 +15,28 @@ function socketBaseUrl() {
   // API URL is typically like https://mujthriftz.in/api. Socket.IO lives on the same origin.
   return apiUrl.replace(/\/api\/?$/, '');
 }
+
+// Enhanced connection health check
+const startHealthCheck = (socketInstance: Socket) => {
+  if (connectionHealthCheck) {
+    clearInterval(connectionHealthCheck);
+  }
+  
+  connectionHealthCheck = setInterval(() => {
+    if (!socketInstance.connected) {
+      console.log('Socket health check failed, attempting reconnect');
+      if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+        reconnectAttempts++;
+        socketInstance.connect();
+      } else {
+        console.log('Max reconnect attempts reached');
+        clearInterval(connectionHealthCheck!);
+      }
+    } else {
+      reconnectAttempts = 0; // Reset on successful connection
+    }
+  }, 30000); // Check every 30 seconds
+};
 
 // Test function to check if socket endpoint is reachable
 export async function testSocketEndpoint(): Promise<boolean> {
@@ -56,30 +81,50 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
 
     if (socket) {
       socket.disconnect();
+      if (connectionHealthCheck) {
+        clearInterval(connectionHealthCheck);
+      }
     }
 
     socket = io(url, {
       transports: ['websocket', 'polling'], // Add polling as fallback
       auth: { token },
       reconnection: true,
-      reconnectionAttempts: 3, // Reduced attempts
+      reconnectionAttempts: MAX_RECONNECT_ATTEMPTS,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-      timeout: 10000, // Reduced timeout for faster feedback
-      forceNew: true, // Force new connection
+      timeout: 8000, // Reduced timeout for faster feedback
+      forceNew: true,
+      autoConnect: true,
     });
 
-    // Add connection event listeners for debugging
+    // Enhanced connection event listeners
     socket.on('connect', () => {
       console.log('Socket connected successfully');
+      reconnectAttempts = 0;
+      if (socket) startHealthCheck(socket);
     });
 
     socket.on('connect_error', (error) => {
       console.error('Socket connection error:', error.message);
+      reconnectAttempts++;
     });
 
     socket.on('disconnect', (reason) => {
       console.log('Socket disconnected:', reason);
+      if (reason === 'io server disconnect') {
+        // Server initiated disconnect, don't reconnect automatically
+        socket?.connect();
+      }
+    });
+
+    socket.on('reconnect', (attemptNumber) => {
+      console.log(`Socket reconnected after ${attemptNumber} attempts`);
+      reconnectAttempts = 0;
+    });
+
+    socket.on('reconnect_error', (error) => {
+      console.error('Socket reconnection failed:', error.message);
     });
 
     lastToken = token;
@@ -101,12 +146,12 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
 
   if (!socket) throw new Error('Socket failed to initialize');
   
-  // Wait a bit to see if connection establishes
+  // Wait a bit to see if connection establishes with better error handling
   inFlight = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       inFlight = null;
       reject(new Error('Socket connection timeout'));
-    }, 5000);
+    }, 8000); // Increased timeout for better reliability
 
     if (socket?.connected) {
       clearTimeout(timeout);
@@ -145,4 +190,17 @@ export function disconnectSocket() {
     lastToken = null;
     lastUrl = null;
   }
+  if (connectionHealthCheck) {
+    clearInterval(connectionHealthCheck);
+    connectionHealthCheck = null;
+  }
+  reconnectAttempts = 0;
+}
+
+// Get current socket status
+export function getSocketStatus(): { connected: boolean; connecting: boolean } {
+  return {
+    connected: socket?.connected || false,
+    connecting: !!inFlight,
+  };
 }

@@ -55,7 +55,7 @@ export type ProductListing = {
 
 const QUERY_TEMPLATE = (
   collegeId?: string,
-) => `*[_type == "productListing" && isAvailable == true ${
+) => `*[_type == "productListing" && !isAvailable != true ${
   collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
 }] | order(_createdAt desc) {
   _id,
@@ -141,7 +141,7 @@ export function useProductBySlug(slug: string) {
       try {
         setLoading(true);
         setError(null);
-        const query = `*[_type == "productListing" && slug.current == $slug ${
+        const query = `*[_type == "productListing" && slug.current == $slug && !isAvailable != true ${
           college?._id ? `&& college._ref == "${college._id}"` : ""
         }][0] {
           _id,

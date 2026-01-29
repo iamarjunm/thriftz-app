@@ -74,8 +74,10 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Handle sending a message via Socket.IO with optimized performance
+  // Handle sending a message via Socket.IO with optimized performance and immediate delivery
   socket.on('send-message', async (messageData, ack) => {
+    console.log('Received send-message event:', messageData);
+    
     if (!messageData || !messageData.conversationId) {
       if (typeof ack === 'function') {
         ack({ success: false, error: 'Invalid message data' });
@@ -106,6 +108,7 @@ io.on('connection', (socket) => {
     if (requestId) dbMessageData.requestId = requestId;
 
     try {
+      // Check if conversation exists
       const conv = await Conversation.findById(String(conversationId)).lean();
       if (!conv) {
         if (typeof ack === 'function') ack({ success: false, error: 'Conversation not found', tempId });
@@ -125,33 +128,21 @@ io.on('connection', (socket) => {
         });
       }
 
-      // Save message to database
-      const newMessage = await Message.create(dbMessageData);
-      
-      // Update conversation metadata (fire and forget)
-      Conversation.findByIdAndUpdate(
-        String(conversationId),
-        {
-          lastMessage: dbMessageData.message,
-          lastUpdated: new Date(),
-        },
-        { new: true, timestamps: false }
-      ).catch(console.error);
-
-      // Create the complete message object
+      // Create the complete message object for immediate broadcasting
       const messageWithId = {
         ...dbMessageData,
-        id: newMessage._id.toString(),
-        _id: newMessage._id.toString(),
-        timestamp: newMessage.timestamp.toISOString(),
+        id: tempId, // Use tempId initially for immediate delivery
+        _id: tempId,
+        timestamp: new Date().toISOString(),
         status: 'sent',
         tempId
       };
 
-      // Broadcast to all clients including sender
+      // IMMEDIATE BROADCAST - Don't wait for database save
+      console.log('Broadcasting message immediately to conversation:', conversationId);
       io.to(conversationId).emit('receive-message', messageWithId);
-
-      // Notify both users' conversation lists
+      
+      // Also notify both users' conversation lists immediately
       io.to(`user:${senderId}`).emit('conversation-updated', {
         conversationId: String(conversationId),
         lastMessage: dbMessageData.message,
@@ -163,8 +154,50 @@ io.on('connection', (socket) => {
         lastUpdated: messageWithId.timestamp,
       });
 
+      // Save to database in background (non-blocking)
+      setImmediate(async () => {
+        try {
+          const newMessage = await Message.create(dbMessageData);
+          console.log('Message saved to database with ID:', newMessage._id);
+          
+          // Update conversation metadata (fire and forget)
+          Conversation.findByIdAndUpdate(
+            String(conversationId),
+            {
+              lastMessage: dbMessageData.message,
+              lastUpdated: new Date(),
+            },
+            { new: true, timestamps: false }
+          ).catch(console.error);
+
+          // Optional: Send confirmation with real ID if needed
+          const confirmedMessage = {
+            ...messageWithId,
+            id: newMessage._id.toString(),
+            _id: newMessage._id.toString(),
+            timestamp: newMessage.timestamp.toISOString(),
+            status: 'delivered',
+          };
+          
+          // Broadcast confirmed message (will replace temp message)
+          io.to(conversationId).emit('receive-message', confirmedMessage);
+          
+        } catch (dbError) {
+          console.error('Failed to save message to database:', dbError);
+          // Send error notification
+          socket.emit('message-error', { 
+            error: 'Message saved but delivery failed',
+            tempId,
+            status: 'error'
+          });
+        }
+      });
+
     } catch (err) {
-      console.error('Error sending message via Socket.IO:', err);
+      console.error('Error in send-message handler:', err);
+      if (typeof ack === 'function') {
+        ack({ success: false, error: err.message, tempId });
+      }
       // Send error to sender only
       socket.emit('message-error', { 
         error: 'Failed to send message',
