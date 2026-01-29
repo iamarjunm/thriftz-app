@@ -77,6 +77,8 @@ export default function CreateListingScreen() {
 
   const [listingType, setListingType] = useState<ListingType>('sell');
   const [title, setTitle] = useState('');
+  const [keywords, setKeywords] = useState<string[]>([]);
+  const [currentKeyword, setCurrentKeyword] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<(typeof CATEGORY_OPTIONS)[number]['value']>('textbooks');
   const [condition, setCondition] = useState<(typeof CONDITION_OPTIONS)[number]['value']>('good');
@@ -89,6 +91,18 @@ export default function CreateListingScreen() {
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const addKeyword = useCallback(() => {
+    const trimmed = currentKeyword.trim().toLowerCase();
+    if (trimmed && keywords.length < 6 && !keywords.includes(trimmed)) {
+      setKeywords([...keywords, trimmed]);
+      setCurrentKeyword('');
+    }
+  }, [currentKeyword, keywords]);
+
+  const removeKeyword = useCallback((index: number) => {
+    setKeywords(keywords.filter((_, i) => i !== index));
+  }, [keywords]);
+
   const canSubmit = useMemo(() => {
     const hasBasics = title.trim().length > 0 && description.trim().length > 0 && images.length > 0;
     if (!hasBasics) return false;
@@ -100,6 +114,18 @@ export default function CreateListingScreen() {
     return Number(rentalAmount) >= 0 && String(rentalAmount).trim().length > 0;
   }, [description, images.length, listingType, price, rentalAmount, title]);
 
+  const compressImage = async (uri: string): Promise<string> => {
+    try {
+      // For now, just return the original URI
+      // Image compression will be added later
+      console.log('🔸 Using original image (compression disabled for now)');
+      return uri;
+    } catch (error) {
+      console.error('🔸 Image processing failed:', error);
+      return uri;
+    }
+  };
+
   const pickImages = useCallback(async () => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -110,25 +136,53 @@ export default function CreateListingScreen() {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.85,
+        quality: 0.9,
         allowsMultipleSelection: true,
         selectionLimit: 10,
       });
 
       if (result.canceled) return;
 
-      const uris =
-        result.assets
-          ?.map((a: ImagePicker.ImagePickerAsset) => a.uri)
-          .filter((u: string | null | undefined): u is string => typeof u === 'string' && u.length > 0) ?? [];
-      if (!uris.length) return;
+      const assets = result.assets || [];
+      if (!assets.length) return;
 
-      setImages((prev) => {
-        const next = [...prev, ...uris].slice(0, 10);
-        return next;
-      });
+      // Process and compress images
+      const processedUris: string[] = [];
+      
+      for (const asset of assets) {
+        if (!asset.uri) continue;
+        
+        try {
+          // Compress the image
+          const compressedUri = await compressImage(asset.uri);
+          processedUris.push(compressedUri);
+        } catch (error) {
+          console.error('🔸 Failed to process image:', error);
+          Alert.alert(
+            'Image Processing Error',
+            `Failed to process image: ${asset.fileName || 'Unknown file'}. The image might be corrupted or in an unsupported format.`
+          );
+        }
+      }
+      
+      if (processedUris.length > 0) {
+        setImages((prev) => {
+          const next = [...prev, ...processedUris].slice(0, 10);
+          return next;
+        });
+        
+        Alert.alert(
+          'Images Added',
+          `Successfully added ${processedUris.length} image${processedUris.length > 1 ? 's' : ''}`,
+          processedUris.length < assets.length ? [{ text: 'OK', style: 'default' }] : undefined
+        );
+      }
     } catch (e: any) {
-      Alert.alert('Image picker failed', e?.message || 'Please try again');
+      console.error('🔸 Image picker error:', e);
+      Alert.alert(
+        'Image Picker Error',
+        e?.message || 'Failed to open image picker. Please try again.'
+      );
     }
   }, []);
 
@@ -136,50 +190,152 @@ export default function CreateListingScreen() {
     setImages((prev) => prev.filter((u) => u !== uri));
   }, []);
 
-  const uploadOne = useCallback(async (uri: string) => {
+  const uploadOne = useCallback(async (uri: string, retryCount = 0): Promise<UploadedAsset> => {
     const base = apiBaseUrl();
     console.log('🔸 Uploading image to:', base);
     if (!base) throw new Error('API URL not configured');
 
+    // Check network connectivity
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
+      const testResponse = await fetch(`${base}/health`, {
+        method: 'GET',
+        signal: controller.signal,
+      });
+      
+      clearTimeout(timeoutId);
+      console.log('🔸 Network test response:', testResponse.status);
+      
+      if (!testResponse.ok) {
+        throw new Error(`Server health check failed: ${testResponse.status}`);
+      }
+    } catch (networkError: any) {
+      console.error('🔸 Network connectivity test failed:', networkError);
+      if (networkError.name === 'AbortError') {
+        throw new Error('Connection timeout. Please check your internet connection and try again.');
+      }
+      throw new Error('Network connection failed. Please check your internet connection and try again.');
+    }
+
     const headers = await authHeader();
     console.log('🔸 Auth headers ready');
+
+    // Get file info for logging
+    console.log('🔸 Uploading file:', uri.substring(uri.lastIndexOf('/') + 1));
 
     const form = new FormData();
     form.append('image', {
       uri,
-      name: `listing_${Date.now()}.jpg`,
+      name: `listing_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`,
       type: 'image/jpeg',
     } as any);
 
     const uploadUrl = `${base}/sanity/upload-image`;
     console.log('🔸 POSTing to:', uploadUrl);
+    console.log('🔸 FormData size:', form);
 
-    const res = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        ...headers,
-        // DO NOT set content-type; fetch will set correct multipart boundary
-      } as any,
-      body: form,
-    });
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
+      const res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          ...headers,
+        } as any,
+        body: form,
+        signal: controller.signal,
+      });
+      
+      clearTimeout(timeoutId);
+      console.log('🔸 Upload response status:', res.status, res.statusText);
+      
+      let json;
+      let responseText = '';
+      
+      // Read response only once
+      try {
+        const clonedRes = res.clone();
+        responseText = await clonedRes.text();
+        json = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error('🔸 Failed to parse response:', parseError);
+        console.error('🔸 Response text:', responseText);
+        throw new Error(`Server returned invalid response: ${res.status} ${res.statusText}`);
+      }
+      
+      console.log('🔸 Upload response body:', json);
 
-    console.log('🔸 Upload response status:', res.status, res.statusText);
-    const json = await res.json().catch(() => null);
-    console.log('🔸 Upload response body:', json);
+      if (!res.ok || !json?.success) {
+        const errorMsg = json?.details || json?.error || `Upload failed with status ${res.status}`;
+        console.error('🔸 Upload error details:', errorMsg);
+        
+        // Provide more specific error messages
+        if (res.status === 401) {
+          throw new Error('Authentication failed. Please log out and log back in.');
+        } else if (res.status === 413) {
+          throw new Error('File too large. Please try with a smaller image.');
+        } else if (res.status === 415) {
+          throw new Error('Unsupported file format. Please use JPEG or PNG images.');
+        } else if (res.status >= 500) {
+          throw new Error('Server error. Please try again in a few minutes.');
+        }
+        
+        throw new Error(errorMsg);
+      }
 
-    if (!res.ok || !json?.success) {
-      const errorMsg = json?.details || json?.error || 'Failed to upload image';
-      console.error('🔸 Upload error details:', errorMsg);
-      throw new Error(errorMsg);
+      console.log('🔸 Upload success, asset:', json.asset);
+      return json.asset as UploadedAsset;
+    } catch (error: any) {
+      console.error('🔸 Upload error:', error);
+      
+      // Retry for network errors
+      if (retryCount < 2 && (error.name === 'AbortError' || error.message.includes('Network request failed') || error.message.includes('fetch'))) {
+        console.log(`🔸 Retrying upload due to network error (${retryCount + 1}/3)...`);
+        await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
+        return uploadOne(uri, retryCount + 1);
+      }
+      
+      throw error;
     }
-
-    console.log('🔸 Upload success, asset:', json.asset);
-    return json.asset as UploadedAsset;
   }, []);
 
   const submit = useCallback(async () => {
-    if (!canSubmit) {
-      Alert.alert('Missing info', 'Please fill all required fields and add at least 1 image.');
+    // Validation checks with specific error messages
+    if (!title.trim()) {
+      Alert.alert('Missing Title', 'Please add a title for your listing.');
+      return;
+    }
+    
+    if (title.trim().length < 5) {
+      Alert.alert('Title Too Short', 'Title must be at least 5 characters long.');
+      return;
+    }
+    
+    if (!description.trim()) {
+      Alert.alert('Missing Description', 'Please add a description for your listing.');
+      return;
+    }
+    
+    if (description.trim().length < 20) {
+      Alert.alert('Description Too Short', 'Description must be at least 20 characters long.');
+      return;
+    }
+    
+    if (images.length === 0) {
+      Alert.alert('No Images', 'Please add at least 1 image to your listing.');
+      return;
+    }
+    
+    if (listingType === 'sell' && (!price || Number(price) <= 0)) {
+      Alert.alert('Invalid Price', 'Please enter a valid price greater than 0.');
+      return;
+    }
+    
+    if (listingType === 'lend' && (!rentalAmount || Number(rentalAmount) <= 0)) {
+      Alert.alert('Invalid Rental Rate', 'Please enter a valid rental rate greater than 0.');
       return;
     }
 
@@ -188,6 +344,7 @@ export default function CreateListingScreen() {
       const user = auth.currentUser;
       if (!user) throw new Error('Not authenticated');
 
+      console.log('🔸 Creating user profile if needed...');
       // Ensure user profile exists
       await createUserProfile({
         uid: user.uid,
@@ -195,11 +352,34 @@ export default function CreateListingScreen() {
         email: user.email || '',
       });
 
-      // Upload images
+      console.log('🔸 Uploading images...');
+      // Upload images with progress feedback
       const uploaded: UploadedAsset[] = [];
-      for (const uri of images) {
-        const asset = await uploadOne(uri);
-        uploaded.push(asset);
+      let uploadErrors: string[] = [];
+      
+      for (let i = 0; i < images.length; i++) {
+        try {
+          console.log(`🔸 Uploading image ${i + 1}/${images.length}...`);
+          const asset = await uploadOne(images[i]);
+          uploaded.push(asset);
+          console.log(`🔸 Successfully uploaded image ${i + 1}`);
+        } catch (error: any) {
+          console.error(`🔸 Failed to upload image ${i + 1}:`, error);
+          uploadErrors.push(`Image ${i + 1}: ${error.message}`);
+        }
+      }
+      
+      if (uploaded.length === 0) {
+        throw new Error('Failed to upload any images. Please check your internet connection and try again.');
+      }
+      
+      if (uploadErrors.length > 0) {
+        console.warn('🔸 Some images failed to upload:', uploadErrors);
+        Alert.alert(
+          'Partial Upload Success',
+          `Successfully uploaded ${uploaded.length} of ${images.length} images. ${uploadErrors.length > 0 ? 'Some images failed: ' + uploadErrors.join(', ') : ''}`,
+          [{ text: 'Continue', style: 'default' }]
+        );
       }
 
       const sanityImages = uploaded.map((a, idx) => ({
@@ -232,6 +412,7 @@ export default function CreateListingScreen() {
         condition,
         listingType,
         images: sanityImages,
+        tags: keywords,
         ...(listingType === 'sell' ? { price: Number(price || 0) } : {}),
         ...(listingType === 'lend'
           ? {
@@ -249,12 +430,28 @@ export default function CreateListingScreen() {
         updatedAt: new Date().toISOString(),
       };
 
-      console.log('🔹 Sanity document to create:', JSON.stringify(doc, null, 2));
-
+      console.log('� Creating Sanity document...');
       const result = await sanityClient.create(doc);
-      console.log('🔹 Sanity create result:', result);
+      console.log('� Sanity create result:', result);
 
-      Alert.alert('Success', 'Your listing is live on the marketplace.');
+      Alert.alert(
+        'Success!', 
+        'Your listing has been successfully published and is now live on the marketplace.',
+        [
+          { text: 'View Listing', onPress: () => router.back() },
+          { text: 'Create Another', onPress: () => {
+            // Reset form for another listing
+            setTitle('');
+            setDescription('');
+            setKeywords([]);
+            setCurrentKeyword('');
+            setImages([]);
+            setPrice('');
+            setRentalAmount('');
+            setDeposit('');
+          }}
+        ]
+      );
       router.back();
     } catch (e: any) {
       console.error('🔹 Create listing error:', e);
@@ -339,6 +536,81 @@ export default function CreateListingScreen() {
               style={[styles.input, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
             />
             <Text style={[styles.helperText, { color: colors.textSecondary }]}>30 characters allowed</Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.label, { color: colors.text }]}>Keywords</Text>
+            <Text style={[styles.helperText, { color: colors.textSecondary }]}>Add up to 6 keywords to help buyers find your item</Text>
+            
+            {/* Keyword input */}
+            <View style={styles.keywordInputRow}>
+              <TextInput
+                value={currentKeyword}
+                onChangeText={setCurrentKeyword}
+                placeholder="Enter keyword"
+                placeholderTextColor={colors.textSecondary}
+                maxLength={20}
+                style={[
+                  styles.keywordInput,
+                  {
+                    borderColor: colors.border,
+                    backgroundColor: colors.card,
+                    color: colors.text,
+                    flex: 1,
+                  },
+                ]}
+                onSubmitEditing={addKeyword}
+              />
+              <TouchableOpacity
+                style={[
+                  styles.addKeywordBtn,
+                  {
+                    backgroundColor: currentKeyword.trim() && keywords.length < 6 ? colors.tint : colors.card,
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={addKeyword}
+                disabled={!currentKeyword.trim() || keywords.length >= 6}
+                activeOpacity={0.8}
+              >
+                <IconSymbol
+                  name="tag.fill"
+                  size={16}
+                  color={currentKeyword.trim() && keywords.length < 6 ? '#FFFFFF' : colors.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
+            
+            {/* Keywords display */}
+            {keywords.length > 0 && (
+              <View style={styles.keywordsContainer}>
+                {keywords.map((keyword, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.keywordChip,
+                      {
+                        backgroundColor: `${colors.tint}15`,
+                        borderColor: `${colors.tint}40`,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.keywordText, { color: colors.tint }]}>{keyword}</Text>
+                    <TouchableOpacity
+                      style={styles.removeKeywordBtn}
+                      onPress={() => removeKeyword(index)}
+                      activeOpacity={0.7}
+                    >
+                      <IconSymbol name="info.circle.fill" size={12} color={colors.tint} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+            
+            <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+              {keywords.length}/6 keywords used
+            </Text>
           </View>
 
           <View style={styles.section}>
@@ -637,4 +909,52 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -6 },
   },
   submitText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', letterSpacing: 0.4 },
+  // Keywords section styles
+  keywordInputRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  keywordInput: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  addKeywordBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  keywordsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+  },
+  keywordChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  keywordText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  removeKeywordBtn: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
