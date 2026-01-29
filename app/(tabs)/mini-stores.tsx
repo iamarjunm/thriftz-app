@@ -20,7 +20,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -116,7 +116,7 @@ export default function MiniStoresScreen() {
       />
 
       <Animated.ScrollView
-        style={[styles.content, { backgroundColor: "#FFFFFF" }]}
+        style={[styles.content, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[0]} // Category filter becomes sticky
         onScroll={onScroll}

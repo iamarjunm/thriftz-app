@@ -7,11 +7,11 @@ import { getUserProfile } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-    Image,
-    Pressable,
-    StyleSheet,
-    TouchableOpacity,
-    View,
+  Image,
+  Pressable,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 // Premium Brand Theme
@@ -73,7 +73,7 @@ export function HomeHeader({
   }, [user?.uid]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Glassmorphism Header */}
       <View style={styles.glassmorphismHeader}>
         <Pressable
@@ -94,10 +94,13 @@ export function HomeHeader({
             )}
           </View>
           <View style={styles.profileText}>
-            <ThemedText style={styles.greetingTitle}>
+            <ThemedText style={[styles.greetingTitle, { color: colors.text }]}>
               Hi, {getFirstName(user?.displayName)}
             </ThemedText>
-            <ThemedText style={styles.greetingSubtitle} numberOfLines={1}>
+            <ThemedText
+              style={[styles.greetingSubtitle, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
               What are you looking for?
             </ThemedText>
           </View>
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 12,
     paddingHorizontal: 16,
-    backgroundColor: BRAND_THEME.background,
+    // backgroundColor set inline with theme
   },
   glassmorphismHeader: {
     flexDirection: "row",
@@ -204,7 +207,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#E5E7EB",
+    // backgroundColor set inline with theme
   },
   avatarFallback: {
     width: 44,
