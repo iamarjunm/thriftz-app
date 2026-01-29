@@ -520,7 +520,10 @@ export default function BuyLendScreen() {
             <View
               style={[
                 styles.filtersContainer,
-                { backgroundColor: "#FFFFFF", borderBottomColor: "#E5E7EB" },
+                {
+                  backgroundColor: colors.card,
+                  borderBottomColor: colors.border,
+                },
               ]}
             >
               <View style={styles.marketHeaderRow}>

@@ -1,12 +1,13 @@
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/contexts/ThemeContext";
-import { sanityClient, getImageUrl } from "@/lib/sanity";
+import { getImageUrl, sanityClient } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
   ImageBackground,
+  Linking,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -14,7 +15,6 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Linking } from "react-native";
 
 type Banner = {
   id: string;
@@ -78,10 +78,12 @@ export function PromoCarousel() {
               primaryButton{link},
               isActive
             }
-          }`
+          }`,
         );
 
-        const slides = (data?.slides || []).filter((slide: any) => slide?.isActive !== false);
+        const slides = (data?.slides || []).filter(
+          (slide: any) => slide?.isActive !== false,
+        );
         if (!slides.length) return;
 
         const mapped: Banner[] = slides.map((slide: any, index: number) => ({
@@ -144,7 +146,7 @@ export function PromoCarousel() {
   }, [bannerIndex]);
 
   useEffect(() => {
-      const interval = setInterval(() => {
+    const interval = setInterval(() => {
       const next = (bannerIndex + 1) % banners.length;
       setBannerIndex(next);
       bannerRef.current?.scrollTo({
@@ -248,12 +250,17 @@ export function PromoCarousel() {
                     <Animated.View
                       style={[
                         styles.bannerContent,
-                        { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+                        {
+                          opacity: fadeAnim,
+                          transform: [{ scale: scaleAnim }],
+                        },
                       ]}
                     >
                       <View style={styles.textScrim}>
                         {banner.title && (
-                          <ThemedText style={styles.title}>{banner.title}</ThemedText>
+                          <ThemedText style={styles.title}>
+                            {banner.title}
+                          </ThemedText>
                         )}
                         {banner.subtitle && (
                           <ThemedText style={styles.subtitle}>

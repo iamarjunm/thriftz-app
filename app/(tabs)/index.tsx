@@ -41,7 +41,7 @@ const BRAND_THEME = {
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { width } = useWindowDimensions();
   const [searchText, setSearchText] = useState("");
   const [featuredSpotlightIndex, setFeaturedSpotlightIndex] = useState(0);
