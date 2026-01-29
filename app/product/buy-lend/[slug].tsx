@@ -2,8 +2,8 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import {
-    useProductBySlug,
-    useProductListings,
+  useProductBySlug,
+  useProductListings,
 } from "@/hooks/useProductListings";
 import { auth } from "@/lib/firebase";
 import { getImageUrl } from "@/lib/sanity";
@@ -11,20 +11,20 @@ import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    ScrollView,
-    Share,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 const CONDITION_MAP = {
@@ -553,8 +553,8 @@ export default function BuyLendProductScreen() {
                 style={[styles.viewProfile, { borderColor: colors.border }]}
                 onPress={() =>
                   router.push({
-                    pathname: "/profile/[id]",
-                    params: { id: product.seller._id },
+                    pathname: "/user/[uid]",
+                    params: { uid: product.seller.uid },
                   } as any)
                 }
               >

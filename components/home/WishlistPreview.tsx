@@ -18,7 +18,10 @@ export function WishlistPreview() {
     .slice(0, 4);
 
   const handleProductPress = (productId: string) => {
-    router.push(`/buy-lend/product/${productId}` as any);
+    const product = listings.find((p) => p._id === productId);
+    if (product?.slug?.current) {
+      router.push(`/product/buy-lend/${product.slug.current}`);
+    }
   };
 
   if (wishlistItems.length === 0) {

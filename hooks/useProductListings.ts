@@ -142,7 +142,7 @@ export function useProductBySlug(slug: string) {
         setLoading(true);
         setError(null);
         const query = `*[_type == "productListing" && slug.current == $slug && !isAvailable != true ${
-          college?._id ? `&& college._ref == "${college._id}"` : ""
+          college?._id ? `&& seller->college._ref == "${college._id}"` : ""
         }][0] {
           _id,
           _createdAt,

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-    Animated,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    View,
-    useWindowDimensions
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -19,22 +19,23 @@ import { useProductListings } from "@/hooks/useProductListings";
 import { useRouter } from "expo-router";
 
 // Home Components
-import { MiniStoreCarousel } from "@/components/home/MiniStoreCarousel";
+import { ProductCarousel } from "@/components/home/ProductCarousel";
 import { PromoCarousel } from "@/components/home/PromoCarousel";
+import { WishlistPreview } from "@/components/home/WishlistPreview";
 import { HomeHeader } from "@/components/shared/HomeHeader";
 
 // Premium Brand Theme
 const BRAND_THEME = {
-  primary: "#000000", // Black instead of deep royal purple
-  secondary: "#B98EFF", // Soft lavender (kept)
-  accent: "#000000", // Black instead of medium purple
+  primary: "#2B0A3D", // Deep royal purple
+  secondary: "#B98EFF", // Soft lavender
+  accent: "#7C3AED", // Medium purple
   background: "#FFFFFF", // White base
   graphite: "#2D3748", // Warm graphite
   glassWhite: "rgba(255, 255, 255, 0.8)",
   glassBorder: "rgba(255, 255, 255, 0.3)",
-  shadow: "rgba(0, 0, 0, 0.1)", // Black shadow instead of purple
-  shadowHigh: "rgba(0, 0, 0, 0.2)", // Black shadow instead of purple
-  glow: "rgba(185, 142, 255, 0.3)", // Kept the purple glow for accent
+  shadow: "rgba(43, 10, 61, 0.1)",
+  shadowHigh: "rgba(43, 10, 61, 0.2)",
+  glow: "rgba(185, 142, 255, 0.3)",
 };
 
 export default function HomeScreen() {
@@ -242,11 +243,19 @@ export default function HomeScreen() {
           ))}
         </ScrollView>
 
-        <MiniStoreCarousel
+        <ProductCarousel
           title="Featured listings"
-          data={miniProducts}
+          data={featuredProducts}
+          onSeeAll={() => router.push("/buy-lend-search")}
+        />
+
+        <ProductCarousel
+          title="Featured products"
+          data={shuffledMiniStores.slice(0, 8)}
           onSeeAll={() => router.push("/mini-store-search")}
         />
+
+        <WishlistPreview />
 
         <View style={{ height: 8 }} />
       </Animated.ScrollView>
@@ -481,7 +490,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sectionRow: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -494,22 +503,22 @@ const styles = StyleSheet.create({
     fontFamily: "Inter",
   },
   categoriesRow: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     paddingTop: 6,
     paddingBottom: 2,
-    gap: 14,
+    gap: 12,
   },
   categoryItem: {
-    width: 80,
+    width: 68,
     alignItems: "center",
   },
   categoryIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: 6,
     borderWidth: 1,
     borderColor: BRAND_THEME.glassBorder,
     shadowColor: BRAND_THEME.shadow,
@@ -519,8 +528,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   categoryLabel: {
-    marginTop: 8,
-    fontSize: 12,
+    marginTop: 6,
+    fontSize: 11,
     fontWeight: "600",
     fontFamily: "Inter",
   },
@@ -575,7 +584,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   trendingRow: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     paddingTop: 8,
     paddingBottom: 4,
     gap: 12,

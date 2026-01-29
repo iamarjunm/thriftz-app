@@ -2,7 +2,6 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { auth } from '@/lib/firebase';
 import { createUserProfile, sanityClient } from '@/lib/sanity';
-import Constants from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -27,24 +26,6 @@ type UploadedAsset = {
   _id: string;
   url?: string;
 };
-
-function apiBaseUrl() {
-  const url = Constants.expoConfig?.extra?.apiUrl;
-  if (!url || typeof url !== 'string') {
-    console.warn('🔸 API URL not found in expoConfig.extra.apiUrl, falling back to https://mujthriftz.in/api');
-    return 'https://mujthriftz.in/api';
-  }
-  const clean = url.replace(/\/$/, '');
-  console.log('🔸 Resolved API base URL:', clean);
-  return clean;
-}
-
-async function authHeader() {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Not authenticated');
-  const token = await user.getIdToken();
-  return { Authorization: `Bearer ${token}` };
-}
 
 const CATEGORY_OPTIONS = [
   { label: 'Textbooks & Study Materials', value: 'textbooks' },
@@ -191,109 +172,35 @@ export default function CreateListingScreen() {
   }, []);
 
   const uploadOne = useCallback(async (uri: string, retryCount = 0): Promise<UploadedAsset> => {
-    const base = apiBaseUrl();
-    console.log('🔸 Uploading image to:', base);
-    if (!base) throw new Error('API URL not configured');
-
-    // Check network connectivity
+    console.log('🔸 Uploading image to Sanity...');
+    
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      // Get file info
+      const fileName = `listing_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
+      console.log('🔸 File name:', fileName);
+
+      // Fetch file as blob
+      const response = await fetch(uri);
+      if (!response.ok) {
+        throw new Error('Failed to fetch image file');
+      }
       
-      const testResponse = await fetch(`${base}/health`, {
-        method: 'GET',
-        signal: controller.signal,
+      const blob = await response.blob();
+      console.log('🔸 Blob size:', blob.size, 'bytes');
+
+      // Upload directly to Sanity
+      const asset = await sanityClient.assets.upload('image', blob, {
+        filename: fileName,
       });
-      
-      clearTimeout(timeoutId);
-      console.log('🔸 Network test response:', testResponse.status);
-      
-      if (!testResponse.ok) {
-        throw new Error(`Server health check failed: ${testResponse.status}`);
-      }
-    } catch (networkError: any) {
-      console.error('🔸 Network connectivity test failed:', networkError);
-      if (networkError.name === 'AbortError') {
-        throw new Error('Connection timeout. Please check your internet connection and try again.');
-      }
-      throw new Error('Network connection failed. Please check your internet connection and try again.');
-    }
 
-    const headers = await authHeader();
-    console.log('🔸 Auth headers ready');
-
-    // Get file info for logging
-    console.log('🔸 Uploading file:', uri.substring(uri.lastIndexOf('/') + 1));
-
-    const form = new FormData();
-    form.append('image', {
-      uri,
-      name: `listing_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`,
-      type: 'image/jpeg',
-    } as any);
-
-    const uploadUrl = `${base}/sanity/upload-image`;
-    console.log('🔸 POSTing to:', uploadUrl);
-    console.log('🔸 FormData size:', form);
-
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
-      
-      const res = await fetch(uploadUrl, {
-        method: 'POST',
-        headers: {
-          ...headers,
-        } as any,
-        body: form,
-        signal: controller.signal,
-      });
-      
-      clearTimeout(timeoutId);
-      console.log('🔸 Upload response status:', res.status, res.statusText);
-      
-      let json;
-      let responseText = '';
-      
-      // Read response only once
-      try {
-        const clonedRes = res.clone();
-        responseText = await clonedRes.text();
-        json = JSON.parse(responseText);
-      } catch (parseError) {
-        console.error('🔸 Failed to parse response:', parseError);
-        console.error('🔸 Response text:', responseText);
-        throw new Error(`Server returned invalid response: ${res.status} ${res.statusText}`);
-      }
-      
-      console.log('🔸 Upload response body:', json);
-
-      if (!res.ok || !json?.success) {
-        const errorMsg = json?.details || json?.error || `Upload failed with status ${res.status}`;
-        console.error('🔸 Upload error details:', errorMsg);
-        
-        // Provide more specific error messages
-        if (res.status === 401) {
-          throw new Error('Authentication failed. Please log out and log back in.');
-        } else if (res.status === 413) {
-          throw new Error('File too large. Please try with a smaller image.');
-        } else if (res.status === 415) {
-          throw new Error('Unsupported file format. Please use JPEG or PNG images.');
-        } else if (res.status >= 500) {
-          throw new Error('Server error. Please try again in a few minutes.');
-        }
-        
-        throw new Error(errorMsg);
-      }
-
-      console.log('🔸 Upload success, asset:', json.asset);
-      return json.asset as UploadedAsset;
+      console.log('🔸 Upload success, asset ID:', asset._id);
+      return { _id: asset._id, url: asset.url };
     } catch (error: any) {
       console.error('🔸 Upload error:', error);
       
       // Retry for network errors
-      if (retryCount < 2 && (error.name === 'AbortError' || error.message.includes('Network request failed') || error.message.includes('fetch'))) {
-        console.log(`🔸 Retrying upload due to network error (${retryCount + 1}/3)...`);
+      if (retryCount < 2 && (error.name === 'AbortError' || error.message.includes('network') || error.message.includes('fetch'))) {
+        console.log(`🔸 Retrying upload (${retryCount + 1}/3)...`);
         await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
         return uploadOne(uri, retryCount + 1);
       }
