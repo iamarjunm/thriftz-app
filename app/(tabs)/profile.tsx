@@ -204,6 +204,7 @@ export default function ProfileScreen() {
         />
       </View>
 
+      {/* Appearance Section - Commented out for now
       <View
         style={[styles.menuSection, { backgroundColor: colors.background }]}
       >
@@ -213,132 +214,16 @@ export default function ProfileScreen() {
         >
           Appearance
         </ThemedText>
-
-        {/* Theme Mode Selector */}
         <View
           style={[
             styles.themeSelector,
             { backgroundColor: colors.card, borderColor: colors.border },
           ]}
         >
-          <View style={styles.themeModeButtons}>
-            <TouchableOpacity
-              style={[
-                styles.themeModeButton,
-                themeMode === "light" && { backgroundColor: colors.tint },
-                { borderColor: colors.border },
-              ]}
-              onPress={() => setThemeMode("light")}
-            >
-              <IconSymbol
-                size={20}
-                name="sun.max.fill"
-                color={
-                  themeMode === "light"
-                    ? isDark
-                      ? colors.text
-                      : colors.tint
-                    : colors.textSecondary
-                }
-              />
-              <ThemedText
-                style={[
-                  styles.themeModeText,
-                  {
-                    color:
-                      themeMode === "light"
-                        ? isDark
-                          ? colors.text
-                          : colors.tint
-                        : colors.textSecondary,
-                  },
-                ]}
-              >
-                Light
-              </ThemedText>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.themeModeButton,
-                themeMode === "dark" && { backgroundColor: colors.tint },
-                { borderColor: colors.border },
-              ]}
-              onPress={() => setThemeMode("dark")}
-            >
-              <IconSymbol
-                size={20}
-                name="moon.fill"
-                color={
-                  themeMode === "dark"
-                    ? isDark
-                      ? colors.text
-                      : colors.tint
-                    : colors.textSecondary
-                }
-              />
-              <ThemedText
-                style={[
-                  styles.themeModeText,
-                  {
-                    color:
-                      themeMode === "dark"
-                        ? isDark
-                          ? colors.text
-                          : colors.tint
-                        : colors.textSecondary,
-                  },
-                ]}
-              >
-                Dark
-              </ThemedText>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.themeModeButton,
-                themeMode === "auto" && { backgroundColor: colors.tint },
-                { borderColor: colors.border },
-              ]}
-              onPress={() => setThemeMode("auto")}
-            >
-              <IconSymbol
-                size={20}
-                name="sparkles"
-                color={
-                  themeMode === "auto"
-                    ? isDark
-                      ? colors.text
-                      : colors.tint
-                    : colors.textSecondary
-                }
-              />
-              <ThemedText
-                style={[
-                  styles.themeModeText,
-                  {
-                    color:
-                      themeMode === "auto"
-                        ? isDark
-                          ? colors.text
-                          : colors.tint
-                        : colors.textSecondary,
-                  },
-                ]}
-              >
-                Auto
-              </ThemedText>
-            </TouchableOpacity>
-          </View>
-          <ThemedText
-            style={[styles.themeDescription, { color: colors.textSecondary }]}
-          >
-            {themeMode === "auto"
-              ? "Automatically switch between light and dark based on system settings"
-              : `Using ${themeMode} theme`}
-          </ThemedText>
+          ... Theme selector code ...
         </View>
       </View>
+      */}
 
       <View
         style={[styles.menuSection, { backgroundColor: colors.background }]}
@@ -390,27 +275,6 @@ export default function ProfileScreen() {
           onPress={() => router.push("/privacy")}
         />
       </View>
-
-      {/* Development Tools */}
-      {__DEV__ && (
-        <View
-          style={[styles.menuSection, { backgroundColor: colors.background }]}
-        >
-          <ThemedText
-            type="subtitle"
-            style={[styles.sectionTitle, { color: colors.text }]}
-          >
-            Developer Tools
-          </ThemedText>
-
-          <MenuItem
-            icon="sparkles"
-            title="Reset Onboarding"
-            subtitle="Show onboarding screens again on restart"
-            onPress={handleResetOnboarding}
-          />
-        </View>
-      )}
 
       {user && (
         <TouchableOpacity
