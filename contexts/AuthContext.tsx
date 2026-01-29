@@ -100,23 +100,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     phone?: string,
   ) => {
     try {
+      console.log("Starting signup:", { name, email, collegeId });
+
+      // Validate inputs
+      if (!name || !email || !password || !collegeId) {
+        throw new Error("Name, email, password, and college are required");
+      }
+
       // Create Firebase auth account
+      console.log("Creating Firebase user...");
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
         password,
       );
       const firebaseUser = userCredential.user;
+      console.log("Firebase user created:", firebaseUser.uid);
 
       // Update Firebase profile with display name
+      console.log("Updating Firebase profile with name:", name);
       await updateProfile(firebaseUser, {
         displayName: name,
       });
 
-      // Background sync to Sanity - don't block on this
-      syncUserProfile(firebaseUser, collegeId).catch(() => {});
+      // Reload user to get updated properties
+      console.log("Reloading Firebase user...");
+      await firebaseUser.reload();
+      console.log("Firebase user reloaded. DisplayName:", firebaseUser.displayName);
+
+      // CRITICAL: Wait for Sanity sync to complete before returning
+      // This ensures the user profile is created in Sanity before app navigates
+      console.log("Starting Sanity sync...");
+      await syncUserProfile(firebaseUser, collegeId);
+      console.log("User profile synced successfully to Sanity:", firebaseUser.uid);
     } catch (error: any) {
-      console.error("Error signing up:", error);
+      console.error("❌ Signup failed:", error.message);
       throw new Error(error.message || "Failed to sign up");
     }
   };

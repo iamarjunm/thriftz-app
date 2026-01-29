@@ -99,7 +99,7 @@ export function useMiniStoreProducts() {
     try {
       setLoading(true);
       setError(null);
-      
+
       // Don't fetch if no college yet
       if (!college?._id) {
         console.log("No college available, skipping product fetch");
@@ -107,20 +107,22 @@ export function useMiniStoreProducts() {
         setLoading(false);
         return;
       }
-      
+
       console.log("Fetching products for college:", college._id, college.name);
-      
+
       // Only fetch products for user's college
       const query = QUERY_TEMPLATE(college._id);
       const data = await sanityClient.fetch<MiniStoreProduct[]>(query);
-      
-      console.log(`Fetched ${data?.length || 0} mini store products for college ${college.name}`);
-      
+
+      console.log(
+        `Fetched ${data?.length || 0} mini store products for college ${college.name}`,
+      );
+
       // Only show products for the user's college; do not fetch all as fallback
       if (!data || data.length === 0) {
         console.log("No products found for this college.");
       }
-      
+
       console.log(`Fetched ${data?.length || 0} products`);
       setProducts(data || []);
     } catch (err) {
@@ -136,7 +138,7 @@ export function useMiniStoreProducts() {
     if (collegeLoading) {
       return;
     }
-    
+
     // Fetch products
     fetchProducts();
 

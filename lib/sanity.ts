@@ -1,6 +1,6 @@
-import { createClient } from '@sanity/client';
-import imageUrlBuilder from '@sanity/image-url';
-import Constants from 'expo-constants';
+import { createClient } from "@sanity/client";
+import imageUrlBuilder from "@sanity/image-url";
+import Constants from "expo-constants";
 
 export const sanityClient = createClient({
   projectId: Constants.expoConfig?.extra?.sanityProjectId,
@@ -21,32 +21,32 @@ export function urlFor(source: any) {
 // Helper to get optimized image URL with width/height
 export function getImageUrl(source: any, width?: number, height?: number) {
   if (!source) return null;
-  
+
   // If source is already a URL string, return it as-is
-  if (typeof source === 'string') {
+  if (typeof source === "string") {
     // If it's already a full URL with query params, return it
-    if (source.includes('?')) {
+    if (source.includes("?")) {
       return source;
     }
     // If it's a Sanity URL without dimensions, add them if provided
-    if (source.includes('cdn.sanity.io') && width && height) {
-      const separator = source.includes('?') ? '&' : '?';
+    if (source.includes("cdn.sanity.io") && width && height) {
+      const separator = source.includes("?") ? "&" : "?";
       return `${source}${separator}w=${width}&h=${height}`;
     }
     return source;
   }
-  
+
   // If source is a Sanity image reference object, use the builder
   let urlBuilder = builder.image(source);
-  
+
   if (width) {
     urlBuilder = urlBuilder.width(width);
   }
-  
+
   if (height) {
     urlBuilder = urlBuilder.height(height);
   }
-  
+
   return urlBuilder.url();
 }
 
@@ -57,12 +57,13 @@ export const createUserProfile = async (userData: {
   email: string;
   phone?: string;
   profileImage?: string;
+  collegeId?: string;
 }) => {
   try {
     // Check if user already exists
     const existingUser = await sanityClient.fetch(
       `*[_type == "userProfile" && uid == $uid][0]`,
-      { uid: userData.uid }
+      { uid: userData.uid },
     );
 
     if (existingUser) {
@@ -73,16 +74,28 @@ export const createUserProfile = async (userData: {
           fullName: userData.fullName,
           email: userData.email,
           ...(userData.phone && { phone: userData.phone }),
+          ...(userData.collegeId && {
+            college: {
+              _type: "reference",
+              _ref: userData.collegeId,
+            },
+          }),
         })
         .commit();
     } else {
       // Create new user profile
       return await sanityClient.create({
-        _type: 'userProfile',
+        _type: "userProfile",
         uid: userData.uid,
         fullName: userData.fullName,
         email: userData.email,
-        phone: userData.phone || '',
+        phone: userData.phone || "",
+        ...(userData.collegeId && {
+          college: {
+            _type: "reference",
+            _ref: userData.collegeId,
+          },
+        }),
         joinedDate: new Date().toISOString(),
         monthlyListingsUsed: 0,
         monthlyProductAdsUsed: 0,
@@ -91,7 +104,7 @@ export const createUserProfile = async (userData: {
       });
     }
   } catch (error) {
-    console.error('Error creating/updating user profile:', error);
+    console.error("Error creating/updating user profile:", error);
     throw error;
   }
 };
@@ -110,6 +123,11 @@ export const getUserProfile = async (uid: string) => {
         bio,
         socialLinks,
         joinedDate,
+        college->{
+          _id,
+          name,
+          emailDomain
+        },
         currentSubscription->{
           _id,
           subscriptionTier->{
@@ -126,11 +144,11 @@ export const getUserProfile = async (uid: string) => {
         lastListingReset,
         extraListingsPurchased
       }`,
-      { uid }
+      { uid },
     );
     return user;
   } catch (error) {
-    console.error('Error fetching user profile:', error);
+    console.error("Error fetching user profile:", error);
     throw error;
   }
 };
@@ -140,19 +158,16 @@ export const updateUserProfile = async (uid: string, data: any) => {
   try {
     const user = await sanityClient.fetch(
       `*[_type == "userProfile" && uid == $uid][0]`,
-      { uid }
+      { uid },
     );
 
     if (!user) {
-      throw new Error('User not found');
+      throw new Error("User not found");
     }
 
-    return await sanityClient
-      .patch(user._id)
-      .set(data)
-      .commit();
+    return await sanityClient.patch(user._id).set(data).commit();
   } catch (error) {
-    console.error('Error updating user profile:', error);
+    console.error("Error updating user profile:", error);
     throw error;
   }
 };

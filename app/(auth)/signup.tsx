@@ -29,6 +29,7 @@ export default function SignupScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [selectedCollege, setSelectedCollege] = useState<College | null>(null);
   const [colleges, setColleges] = useState<College[]>([]);
   const [showCollegeModal, setShowCollegeModal] = useState(false);
@@ -68,8 +69,29 @@ export default function SignupScreen() {
   );
 
   const handleSignup = async () => {
-    if (!name || !email || !password || !confirmPassword || !selectedCollege) {
-      Alert.alert("Error", "Please fill in all fields and select a college");
+    // Validate required fields
+    if (!selectedCollege) {
+      Alert.alert("Error", "Please select your college");
+      return;
+    }
+
+    if (!name.trim()) {
+      Alert.alert("Error", "Please enter your full name");
+      return;
+    }
+
+    if (!email.trim()) {
+      Alert.alert("Error", "Please enter your email (without domain)");
+      return;
+    }
+
+    if (!password) {
+      Alert.alert("Error", "Please enter a password");
+      return;
+    }
+
+    if (!confirmPassword) {
+      Alert.alert("Error", "Please confirm your password");
       return;
     }
 
@@ -92,12 +114,23 @@ export default function SignupScreen() {
 
     setLoading(true);
     try {
-      await signUp(name, fullEmail, password, selectedCollege._id);
+      console.log("Signup button pressed with:", {
+        name,
+        fullEmail,
+        collegeId: selectedCollege._id,
+        collegeName: selectedCollege.name,
+      });
+      
+      await signUp(name, fullEmail, password, selectedCollege._id, phone || undefined);
+      
+      console.log("✅ Signup completed successfully, navigating to tabs...");
       router.replace("/(tabs)");
     } catch (error) {
+      console.error("❌ Signup error caught:", error);
+      const errorMessage = error instanceof Error ? error.message : "Please try again";
       Alert.alert(
         "Signup Failed",
-        error instanceof Error ? error.message : "Please try again",
+        errorMessage,
       );
     } finally {
       setLoading(false);
@@ -207,6 +240,20 @@ export default function SignupScreen() {
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
+            editable={!loading}
+          />
+        </View>
+
+        {/* Phone Input (Optional) */}
+        <View style={styles.inputContainer}>
+          <ThemedText style={styles.label}>Phone Number <ThemedText style={styles.optionalLabel}>(Optional)</ThemedText></ThemedText>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., +91 9876543210"
+            placeholderTextColor="#999"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
             editable={!loading}
           />
         </View>
@@ -362,6 +409,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginBottom: 4,
     color: "#333",
+  },
+  optionalLabel: {
+    fontSize: 11,
+    fontWeight: "400",
+    color: "#999",
   },
   collegeButton: {
     flexDirection: "row",

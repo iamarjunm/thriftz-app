@@ -106,7 +106,7 @@ export function useProductListings() {
     try {
       setLoading(true);
       setError(null);
-      
+
       // Don't fetch if no college yet
       if (!college?._id) {
         console.log("No college available, skipping marketplace fetch");
@@ -114,14 +114,20 @@ export function useProductListings() {
         setLoading(false);
         return;
       }
-      
-      console.log("Fetching marketplace products for college:", college._id, college.name);
-      
+
+      console.log(
+        "Fetching marketplace products for college:",
+        college._id,
+        college.name,
+      );
+
       const query = QUERY_TEMPLATE(college._id);
       const data = await sanityClient.fetch(query);
-      
-      console.log(`Fetched ${data?.length || 0} marketplace products for college ${college.name}`);
-      
+
+      console.log(
+        `Fetched ${data?.length || 0} marketplace products for college ${college.name}`,
+      );
+
       setProducts(data || []);
     } catch (err) {
       console.error("Error fetching product listings:", err);
@@ -136,7 +142,7 @@ export function useProductListings() {
     if (collegeLoading) {
       return;
     }
-    
+
     // Fetch products
     fetchProducts();
 
@@ -144,18 +150,20 @@ export function useProductListings() {
     if (!college?._id) {
       return;
     }
-    
-    const subscription = sanityClient.listen(
-      `*[_type == "productListing" && !isAvailable != true && seller->college._ref == "${college._id}"]`
-    ).subscribe({
-      next: (update) => {
-        console.log('Product listing update detected:', update);
-        fetchProducts();
-      },
-      error: (err) => {
-        console.error('Real-time product listener error:', err);
-      }
-    });
+
+    const subscription = sanityClient
+      .listen(
+        `*[_type == "productListing" && !isAvailable != true && seller->college._ref == "${college._id}"]`,
+      )
+      .subscribe({
+        next: (update) => {
+          console.log("Product listing update detected:", update);
+          fetchProducts();
+        },
+        error: (err) => {
+          console.error("Real-time product listener error:", err);
+        },
+      });
 
     return () => {
       subscription.unsubscribe();
