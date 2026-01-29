@@ -1,20 +1,20 @@
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/contexts/ThemeContext";
-import { sanityClient, getImageUrl } from "@/lib/sanity";
+import { getImageUrl, sanityClient } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Animated,
-  Easing,
-  ImageBackground,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  useColorScheme,
-  useWindowDimensions,
-  View,
+    Animated,
+    Easing,
+    ImageBackground,
+    Linking,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    useColorScheme,
+    useWindowDimensions,
+    View,
 } from "react-native";
-import { Linking } from "react-native";
 
 type Banner = {
   id: string;
@@ -112,14 +112,22 @@ export function PromoCarousel() {
   const layout = useMemo(() => {
     const horizontalPadding = 16;
     const gap = 12;
-    const bannerWidth = Math.min(width - horizontalPadding * 2, 360);
-    const bannerHeight = 200;
+    // More responsive width calculation
+    const screenWidth = width;
+    const maxBannerWidth = screenWidth > 400 ? 380 : 340; // Larger width for bigger screens
+    const bannerWidth = Math.min(screenWidth - horizontalPadding * 2, maxBannerWidth);
+    // Responsive height based on aspect ratio (16:9 for landscape images)
+    const bannerHeight = Math.round(bannerWidth * 0.5625); // 9/16 = 0.5625
+    // Ensure minimum height for smaller screens
+    const finalHeight = Math.max(bannerHeight, 180);
+    // Ensure maximum height for larger screens
+    const maxHeight = Math.min(finalHeight, 220);
 
     return {
       horizontalPadding,
       gap,
       bannerWidth,
-      bannerHeight,
+      bannerHeight: maxHeight,
     };
   }, [width]);
 
@@ -318,6 +326,9 @@ const styles = StyleSheet.create({
   },
   image: {
     flex: 1,
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
   },
   imageRadius: {
     borderRadius: 20,
