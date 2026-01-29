@@ -151,13 +151,6 @@ export default function LoginScreen() {
           />
         </View>
 
-        {/* Forgot Password */}
-        <TouchableOpacity style={styles.forgotPassword}>
-          <ThemedText style={styles.forgotPasswordText}>
-            Forgot Password?
-          </ThemedText>
-        </TouchableOpacity>
-
         {/* Login Button */}
         <TouchableOpacity
           style={[styles.loginButton, loading && styles.loginButtonDisabled]}
@@ -258,15 +251,6 @@ const styles = StyleSheet.create({
     color: "#000",
     borderWidth: 1,
     borderColor: "#e0e0e0",
-  },
-  forgotPassword: {
-    alignSelf: "flex-end",
-    marginBottom: 12,
-  },
-  forgotPasswordText: {
-    fontSize: 12,
-    color: "#000",
-    fontWeight: "500",
   },
   loginButton: {
     paddingVertical: 12,

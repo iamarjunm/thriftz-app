@@ -69,7 +69,7 @@ export function ThriftzLoader({ size = "medium", color }: ThriftzLoaderProps) {
         ]}
       >
         <Image
-          source={require("@/assets/images/thriftz.png")}
+          source={require("@/assets/thriftz.png")}
           style={[
             styles.logo,
             {

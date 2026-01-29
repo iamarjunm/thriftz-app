@@ -116,7 +116,7 @@ export default function CartScreen() {
               paddingBottom: footerBottomInset,
             }]}
           >
-            <View>
+            <View style={styles.totalGroup}>
               <ThemedText style={[styles.totalLabel, { color: colors.textSecondary }]}>{'Total'}</ThemedText>
               <ThemedText style={[styles.totalValue, { color: colors.text }]}>{'₹' + total.toLocaleString('en-IN')}</ThemedText>
             </View>
@@ -182,10 +182,14 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
+    gap: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderTopWidth: 1,
+  },
+  totalGroup: {
+    alignItems: 'flex-start',
   },
   totalLabel: {
     fontSize: 12,

@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "thriftz-app",
+    "name": "Thriftz",
     "slug": "thriftz-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/thriftz.png",
     "scheme": "thriftzapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -14,9 +14,9 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/thriftz.png",
+        "backgroundImage": "./assets/thriftz.png",
+        "monochromeImage": "./assets/thriftz.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -24,14 +24,14 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/thriftz.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/thriftz.png",
+          "image": "./assets/thriftz.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",
@@ -62,9 +62,13 @@
       "firebaseWebClientId": "157245187258-steklctf8j7edevu88nvromuc8ckhii6.apps.googleusercontent.com",
       "firebaseAndroidClientId": "PASTE_YOUR_ANDROID_CLIENT_ID_HERE",
       "firebaseIosClientId": "PASTE_YOUR_IOS_CLIENT_ID_HERE_IF_YOU_HAVE_ONE",
+      "razorpayKeyId": "rzp_live_8lxjmbn8PmGpQN",
+      "razorpayKeySecret": "s0jxTvEwjx0JbpDl5YMOSow",
+      "router": {},
       "eas": {
-        "projectId": "your-project-id"
+        "projectId": "b9b9333e-e12f-4f41-a1af-62654215f602"
       }
-    }
+    },
+    "owner": "iamarjun.m"
   }
 }

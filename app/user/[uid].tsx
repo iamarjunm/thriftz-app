@@ -1,20 +1,22 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/contexts/ThemeContext";
-import { sanityClient, getImageUrl } from "@/lib/sanity";
+import { getImageUrl, sanityClient } from "@/lib/sanity";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Image,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Image,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+    SafeAreaView,
+    useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 type UserProfile = {
   _id: string;
@@ -68,7 +70,7 @@ export default function UserProfileScreen() {
           joinedDate
         }`;
         const userData = await sanityClient.fetch(userQuery, { uid });
-        
+
         if (!userData) {
           setError("User profile not found");
           setLoading(false);
@@ -94,7 +96,7 @@ export default function UserProfileScreen() {
       } catch (err) {
         console.error("Error fetching user profile:", err);
         setError(
-          err instanceof Error ? err.message : "Failed to load user profile"
+          err instanceof Error ? err.message : "Failed to load user profile",
         );
       } finally {
         setLoading(false);
@@ -203,11 +205,7 @@ export default function UserProfileScreen() {
                 { backgroundColor: colors.border },
               ]}
             >
-              <IconSymbol
-                name="person.fill"
-                size={48}
-                color={colors.tint}
-              />
+              <IconSymbol name="person.fill" size={48} color={colors.tint} />
             </View>
           )}
 
@@ -231,10 +229,7 @@ export default function UserProfileScreen() {
               </Text>
             </View>
             <View
-              style={[
-                styles.statDivider,
-                { backgroundColor: colors.border },
-              ]}
+              style={[styles.statDivider, { backgroundColor: colors.border }]}
             />
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: colors.tint }]}>
@@ -261,11 +256,7 @@ export default function UserProfileScreen() {
             )}
             {user.phone && (
               <View style={styles.contactItem}>
-                <IconSymbol
-                  name="heart.fill"
-                  size={16}
-                  color={colors.tint}
-                />
+                <IconSymbol name="heart.fill" size={16} color={colors.tint} />
                 <Text style={[styles.contactText, { color: colors.text }]}>
                   {user.phone}
                 </Text>
@@ -296,12 +287,13 @@ export default function UserProfileScreen() {
                     key={listing._id}
                     style={[
                       styles.listingCard,
-                      { backgroundColor: colors.card, borderColor: colors.border },
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                      },
                     ]}
                     onPress={() =>
-                      router.push(
-                        `/product/buy-lend/${listing.slug.current}`
-                      )
+                      router.push(`/product/buy-lend/${listing.slug.current}`)
                     }
                   >
                     <View

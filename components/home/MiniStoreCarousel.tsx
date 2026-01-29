@@ -6,11 +6,11 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
-    Animated,
-    Pressable,
-    StyleSheet,
-    View,
-    useWindowDimensions,
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
 } from "react-native";
 
 interface Props {
@@ -37,7 +37,12 @@ interface StoreData {
   reviewCount?: number;
 }
 
-export function MiniStoreCarousel({ title, data, onSeeAll, showRatings = false }: Props) {
+export function MiniStoreCarousel({
+  title,
+  data,
+  onSeeAll,
+  showRatings = false,
+}: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -112,7 +117,8 @@ export function MiniStoreCarousel({ title, data, onSeeAll, showRatings = false }
                 : null;
             const price = item.discountedPrice || item.price;
             const rating = item.rating || item.store?.rating || 0;
-            const reviewCount = item.reviewCount || item.store?.reviewCount || 0;
+            const reviewCount =
+              item.reviewCount || item.store?.reviewCount || 0;
 
             return (
               <Pressable
@@ -168,11 +174,16 @@ export function MiniStoreCarousel({ title, data, onSeeAll, showRatings = false }
                           key={star}
                           name="star.fill"
                           size={12}
-                          color={star <= rating ? '#F59E0B' : colors.border}
+                          color={star <= rating ? "#F59E0B" : colors.border}
                         />
                       ))}
                     </View>
-                    <ThemedText style={[styles.reviewCount, { color: colors.textSecondary }]}>
+                    <ThemedText
+                      style={[
+                        styles.reviewCount,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
                       ({reviewCount})
                     </ThemedText>
                   </View>
@@ -277,17 +288,17 @@ const styles = StyleSheet.create({
     right: 8,
   },
   ratingContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     marginTop: 4,
   },
   starsContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 1,
   },
   reviewCount: {
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: "500",
   },
 });

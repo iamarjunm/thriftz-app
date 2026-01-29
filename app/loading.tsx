@@ -60,7 +60,7 @@ export default function LoadingScreen() {
           ]}
         >
           <Image
-            source={require("@/assets/images/thriftz.png")}
+            source={require("@/assets/thriftz.png")}
             style={styles.logoImage}
             resizeMode="contain"
           />

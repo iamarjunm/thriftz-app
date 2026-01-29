@@ -1,5 +1,5 @@
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { ThemedText } from "@/components/themed-text";
+import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
@@ -54,13 +54,12 @@ export function SellerCard({ seller }: SellerCardProps) {
           <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
         ) : (
           <View
-            style={[styles.avatarPlaceholder, { backgroundColor: colors.border }]}
+            style={[
+              styles.avatarPlaceholder,
+              { backgroundColor: colors.border },
+            ]}
           >
-            <IconSymbol
-              name="person.fill"
-              size={24}
-              color={colors.tint}
-            />
+            <IconSymbol name="person.fill" size={24} color={colors.tint} />
           </View>
         )}
 
@@ -82,7 +81,10 @@ export function SellerCard({ seller }: SellerCardProps) {
           style={[
             styles.button,
             styles.secondaryButton,
-            { borderColor: colors.border, backgroundColor: isDark ? colors.card : "#FFFFFF" },
+            {
+              borderColor: colors.border,
+              backgroundColor: isDark ? colors.card : "#FFFFFF",
+            },
           ]}
           onPress={handleViewProfile}
         >
@@ -93,7 +95,11 @@ export function SellerCard({ seller }: SellerCardProps) {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.button, styles.primaryButton, { backgroundColor: colors.tint }]}
+          style={[
+            styles.button,
+            styles.primaryButton,
+            { backgroundColor: colors.tint },
+          ]}
           onPress={handleContact}
         >
           <IconSymbol name="message.fill" size={16} color="#FFFFFF" />
