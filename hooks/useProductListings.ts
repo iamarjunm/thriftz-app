@@ -106,8 +106,22 @@ export function useProductListings() {
     try {
       setLoading(true);
       setError(null);
-      const query = QUERY_TEMPLATE(college?._id);
+      
+      // Don't fetch if no college yet
+      if (!college?._id) {
+        console.log("No college available, skipping marketplace fetch");
+        setProducts([]);
+        setLoading(false);
+        return;
+      }
+      
+      console.log("Fetching marketplace products for college:", college._id, college.name);
+      
+      const query = QUERY_TEMPLATE(college._id);
       const data = await sanityClient.fetch(query);
+      
+      console.log(`Fetched ${data?.length || 0} marketplace products for college ${college.name}`);
+      
       setProducts(data || []);
     } catch (err) {
       console.error("Error fetching product listings:", err);
@@ -118,14 +132,21 @@ export function useProductListings() {
   }, [college?._id]);
 
   useEffect(() => {
-    // Fetch immediately - even if college is loading, the query will handle it
+    // Wait for college to load before fetching
+    if (collegeLoading) {
+      return;
+    }
+    
+    // Fetch products
     fetchProducts();
 
-    // Set up real-time listener for product listings
+    // Set up real-time listener for product listings - only if we have a college
+    if (!college?._id) {
+      return;
+    }
+    
     const subscription = sanityClient.listen(
-      `*[_type == "productListing" && !isAvailable != true ${
-        college?._id ? `&& seller->college._ref == "${college._id}"` : ""
-      }]`
+      `*[_type == "productListing" && !isAvailable != true && seller->college._ref == "${college._id}"]`
     ).subscribe({
       next: (update) => {
         console.log('Product listing update detected:', update);
@@ -139,7 +160,7 @@ export function useProductListings() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [fetchProducts, college?._id]);
+  }, [fetchProducts, college?._id, collegeLoading]);
 
   return { products, loading, error, refetch: fetchProducts };
 }

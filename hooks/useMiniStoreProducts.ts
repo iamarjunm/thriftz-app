@@ -56,7 +56,7 @@ export interface MiniStoreProduct {
 const QUERY_TEMPLATE = (
   collegeId?: string,
 ) => `*[_type == "miniStoreProduct" && isActive == true ${
-  collegeId ? `&& store->college._ref == $collegeId` : ""
+  collegeId ? `&& store->college._ref == "${collegeId}"` : ""
 }] | order(_createdAt desc) {
   _id,
   _type,
@@ -81,11 +81,11 @@ const QUERY_TEMPLATE = (
     slug,
     logo,
     rating,
-    isVerified
-  },
-  college->{
-    _id,
-    name
+    isVerified,
+    college->{
+      _id,
+      name
+    }
   }
 }`;
 
@@ -100,46 +100,25 @@ export function useMiniStoreProducts() {
       setLoading(true);
       setError(null);
       
-      // First try with college filter
-      const query = QUERY_TEMPLATE(college?._id);
-      const params = college?._id ? { collegeId: college._id } : {};
-      let data = await sanityClient.fetch<MiniStoreProduct[]>(query, params);
+      // Don't fetch if no college yet
+      if (!college?._id) {
+        console.log("No college available, skipping product fetch");
+        setProducts([]);
+        setLoading(false);
+        return;
+      }
       
-      // If no products found, try fetching all active products as fallback
+      console.log("Fetching products for college:", college._id, college.name);
+      
+      // Only fetch products for user's college
+      const query = QUERY_TEMPLATE(college._id);
+      const data = await sanityClient.fetch<MiniStoreProduct[]>(query);
+      
+      console.log(`Fetched ${data?.length || 0} mini store products for college ${college.name}`);
+      
+      // Only show products for the user's college; do not fetch all as fallback
       if (!data || data.length === 0) {
-        console.log("No products found for college, fetching all products...");
-        const fallbackQuery = `*[_type == "miniStoreProduct" && isActive == true] | order(_createdAt desc) {
-          _id,
-          _type,
-          _createdAt,
-          title,
-          description,
-          price,
-          discountedPrice,
-          images,
-          category,
-          stock,
-          isActive,
-          boosted,
-          boostLocation,
-          boostTime,
-          boostedAt,
-          hasSizes,
-          sizes,
-          store->{
-            _id,
-            name,
-            slug,
-            logo,
-            rating,
-            isVerified
-          },
-          college->{
-            _id,
-            name
-          }
-        }`;
-        data = await sanityClient.fetch<MiniStoreProduct[]>(fallbackQuery);
+        console.log("No products found for this college.");
       }
       
       console.log(`Fetched ${data?.length || 0} products`);
@@ -153,13 +132,16 @@ export function useMiniStoreProducts() {
   };
 
   useEffect(() => {
-    // Fetch immediately - even if college is loading, the query will handle it
-    // Initial fetch
+    // Wait for college to load before fetching
+    if (collegeLoading) {
+      return;
+    }
+    
+    // Fetch products
     fetchProducts();
 
-    // Set up real-time listener (web only)
-    // Sanity listen relies on browser EventSource/WebSocket behavior and can fail on React Native.
-    const shouldUseRealtime = Platform.OS === "web";
+    // Set up real-time listener (web only) - only if we have a college
+    const shouldUseRealtime = Platform.OS === "web" && college?._id;
     const query = QUERY_TEMPLATE(college?._id);
     const subscription = shouldUseRealtime
       ? sanityClient.listen(query).subscribe({
@@ -178,7 +160,7 @@ export function useMiniStoreProducts() {
     return () => {
       subscription?.unsubscribe();
     };
-  }, [college?._id]);
+  }, [college?._id, collegeLoading]);
 
   const refetch = () => {
     fetchProducts();

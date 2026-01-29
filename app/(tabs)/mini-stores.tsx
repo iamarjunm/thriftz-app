@@ -197,15 +197,17 @@ export default function MiniStoresScreen() {
                 { backgroundColor: isDark ? colors.neutral : "#FFFFFF" },
               ]}
             >
-              <IconSymbol name="bag.fill" size={48} color={colors.icon} />
+              <IconSymbol name="storefront.fill" size={48} color={colors.icon} />
             </View>
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              No products found
+              Coming Soon!
             </Text>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {selectedCategory === "all"
-                ? "We couldn't find any products at the moment"
-                : `No products found in "${selectedCategory}" category`}
+            <Text style={[styles.emptyText, { color: colors.textSecondary, textAlign: 'center', paddingHorizontal: 20 }]}>
+              Mini stores are not yet available at your college.
+            </Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary, textAlign: 'center', paddingHorizontal: 20, marginTop: 12 }]}>
+              If you want to apply, mail us at{' '}
+              <Text style={{ color: colors.tint, fontWeight: '600' }}>mujthriftz@gmail.com</Text>
             </Text>
           </View>
         )}

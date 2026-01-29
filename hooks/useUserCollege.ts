@@ -35,7 +35,12 @@ export function useUserCollege() {
         }`;
 
         const result = await sanityClient.fetch(query, { uid: user.uid });
+        console.log("User college result:", result?.college);
         setCollege(result?.college || null);
+        
+        if (!result?.college) {
+          console.warn("No college found for user. User may need to complete profile.");
+        }
       } catch (err) {
         console.error("Error fetching user college:", err);
         setError(err instanceof Error ? err.message : "Failed to load college");

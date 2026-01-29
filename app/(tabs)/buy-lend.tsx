@@ -921,15 +921,35 @@ export default function BuyLendScreen() {
                 { backgroundColor: isDark ? colors.neutral : "#FFFFFF" },
               ]}
             >
-              <IconSymbol name="bag.fill" size={48} color={colors.icon} />
+              <IconSymbol name="bag.fill" size={48} color={colors.tint} />
             </View>
             <ThemedText style={[styles.emptyTitle, { color: colors.text }]}>
-              No products found
+              No Listings Yet
             </ThemedText>
             <ThemedText
-              style={[styles.emptyText, { color: colors.textSecondary }]}
+              style={[
+                styles.emptyText,
+                {
+                  color: colors.textSecondary,
+                  textAlign: "center",
+                  paddingHorizontal: 30,
+                },
+              ]}
             >
-              Try adjusting your filters or check back later
+              Be the first to list items at your college!
+            </ThemedText>
+            <ThemedText
+              style={[
+                styles.emptyText,
+                {
+                  color: colors.textSecondary,
+                  textAlign: "center",
+                  paddingHorizontal: 30,
+                  marginTop: 8,
+                },
+              ]}
+            >
+              Tap the + button below to create your first listing
             </ThemedText>
           </View>
         }

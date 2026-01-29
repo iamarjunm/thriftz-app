@@ -83,7 +83,7 @@ export function ThemeSelector() {
                     style={[styles.checkmark, { backgroundColor: colors.tint }]}
                   >
                     <IconSymbol
-                      name="checkmark.circle.fill"
+                      name="checkmark.circle"
                       size={20}
                       color={isDark ? colors.text : "#FFFFFF"}
                     />
