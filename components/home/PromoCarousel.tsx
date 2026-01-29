@@ -32,7 +32,7 @@ const BANNERS: Banner[] = [
     subtitle: "Thriftz revolution, Hiring now",
     imageUri:
       "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1600&q=80",
-    gradientColors: ["#FF6B6B", "#FF8E53"],
+    gradientColors: ["#FF6B6B", "#FF8E53", "#FFD700"],
     onPress: () => {
       // Will be handled in component with router
     },
@@ -54,7 +54,7 @@ const BANNERS: Banner[] = [
     subtitle: "old Clothes and gadgets today",
     imageUri:
       "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=1600&q=80",
-    gradientColors: ["#11998E", "#38EF7D"],
+    gradientColors: ["#11998E", "#38EF7D", "#00CED1"],
     onPress: () => {
       // Will be handled in component with router
     },
@@ -240,9 +240,9 @@ export function PromoCarousel() {
                     <ThemedText style={styles.subtitle}>
                       {banner.subtitle}
                     </ThemedText>
-                    {banner.id === "mini-stores" && (
+                    {banner.id === "recruitment" && (
                       <View style={styles.ctaBadge}>
-                        <ThemedText style={styles.ctaText}>Start Store</ThemedText>
+                        <ThemedText style={styles.ctaText}>Apply Now</ThemedText>
                       </View>
                     )}
                     {banner.id === "sell-items" && (
