@@ -97,13 +97,27 @@ export function ProductCarousel({
                 },
               ]}
               onPress={() => {
+                // Handle mini store products
                 if (item._type === "miniStoreProduct") {
                   router.push({
                     pathname: "/product/mini/[id]",
                     params: { id: item._id },
                   });
-                } else if (item.slug?.current) {
-                  router.push(`/product/buy-lend/${item.slug.current}`);
+                } 
+                // Handle regular product listings
+                else if (item._type === "productListing") {
+                  // Try to use slug if available, otherwise use ID
+                  if (item.slug?.current) {
+                    router.push(`/product/buy-lend/${item.slug.current}`);
+                  } else {
+                    // Fallback: try to construct slug from ID or use ID directly
+                    router.push(`/product/buy-lend/${item._id}`);
+                  }
+                }
+                // Handle any other product types
+                else {
+                  // Default to buy-lend route with ID
+                  router.push(`/product/buy-lend/${item._id}`);
                 }
               }}
             >
