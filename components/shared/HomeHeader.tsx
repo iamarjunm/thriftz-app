@@ -5,7 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useUnreadMessages } from "@/contexts/UnreadMessagesContext";
 import { getUserProfile } from "@/lib/sanity";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import {
   Image,
   Pressable,
@@ -16,16 +16,16 @@ import {
 
 // Premium Brand Theme
 const BRAND_THEME = {
-  primary: "#000000", // Black instead of deep royal purple
-  secondary: "#B98EFF", // Soft lavender (kept)
-  accent: "#000000", // Black instead of medium purple
-  background: "#FFFFFF", // White base
-  graphite: "#2D3748", // Warm graphite
+  primary: "#000000",
+  secondary: "#B98EFF",
+  accent: "#000000",
+  background: "#FFFFFF",
+  graphite: "#2D3748",
   glassWhite: "rgba(255, 255, 255, 0.8)",
   glassBorder: "rgba(255, 255, 255, 0.3)",
-  shadow: "rgba(0, 0, 0, 0.1)", // Black shadow instead of purple
-  shadowHigh: "rgba(0, 0, 0, 0.2)", // Black shadow instead of purple
-  glow: "rgba(185, 142, 255, 0.3)", // Kept the purple glow for accent
+  shadow: "rgba(0, 0, 0, 0.1)",
+  shadowHigh: "rgba(0, 0, 0, 0.2)",
+  glow: "rgba(185, 142, 255, 0.3)",
 };
 
 type HomeHeaderProps = {
@@ -33,7 +33,7 @@ type HomeHeaderProps = {
   searchPlaceholder?: string;
 };
 
-export function HomeHeader({
+function HomeHeaderComponent({
   onSearchPress,
   searchPlaceholder = "Search keywords..",
 }: HomeHeaderProps) {
@@ -43,12 +43,12 @@ export function HomeHeader({
   const { totalUnread } = useUnreadMessages();
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
 
-  // Extract first name from display name
-  const getFirstName = (fullName: string | null | undefined): string => {
-    if (!fullName) return "there";
-    const firstName = fullName.trim().split(" ")[0];
-    return firstName || "there";
-  };
+  // Memoize first name extraction
+  const firstName = useMemo(() => {
+    if (!user?.displayName) return "there";
+    const name = user.displayName.trim().split(" ")[0];
+    return name || "there";
+  }, [user?.displayName]);
 
   useEffect(() => {
     let mounted = true;
@@ -95,7 +95,7 @@ export function HomeHeader({
           </View>
           <View style={styles.profileText}>
             <ThemedText style={[styles.greetingTitle, { color: colors.text }]}>
-              Hi, {getFirstName(user?.displayName)}
+              Hi, {firstName}
             </ThemedText>
             <ThemedText
               style={[styles.greetingSubtitle, { color: colors.textSecondary }]}
@@ -168,6 +168,8 @@ export function HomeHeader({
     </View>
   );
 }
+
+export const HomeHeader = React.memo(HomeHeaderComponent);
 
 const styles = StyleSheet.create({
   container: {

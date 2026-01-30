@@ -1,7 +1,7 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
-import { auth } from '@/lib/firebase';
 import { sanityClient } from '@/lib/sanity';
+import { ensureUserProfileDocId, getUid } from '@/lib/userProfileUtils';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -16,35 +16,6 @@ type ShippingAddress = {
   shippingPincode: string;
   deliveryInstructions?: string;
 };
-
-async function getUid() {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Not authenticated');
-  return String(user.uid);
-}
-
-async function ensureUserProfileDocId(uid: string) {
-  const existing = await sanityClient.fetch<{ _id: string } | null>(
-    `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
-    { uid }
-  );
-  if (existing?._id) return existing._id;
-
-  const created = await sanityClient.create({
-    _type: 'userProfile',
-    uid,
-    fullName: 'User',
-    email: '',
-    phone: '',
-    joinedDate: new Date().toISOString(),
-    monthlyListingsUsed: 0,
-    monthlyProductAdsUsed: 0,
-    lastListingReset: new Date().toISOString(),
-    extraListingsPurchased: 0,
-    cartItems: [],
-  });
-  return created._id;
-}
 
 export default function AddAddressScreen() {
   const router = useRouter();
@@ -198,11 +169,20 @@ export default function AddAddressScreen() {
 
       <View style={[styles.footer, { paddingBottom: footerPaddingBottom, borderTopColor: colors.border, backgroundColor: colors.card }]}> 
         <TouchableOpacity
-          style={[styles.saveButton, { backgroundColor: colors.tint, opacity: canSave && !loading ? 1 : 0.6 }]}
+          style={[
+            styles.saveButton,
+            {
+              backgroundColor: colors.tint,
+              opacity: canSave && !loading ? 1 : 0.5,
+            },
+          ]}
           onPress={save}
           disabled={!canSave || loading}
+          activeOpacity={0.8}
         >
-          <Text style={styles.saveText}>{loading ? 'Saving...' : 'Save Address'}</Text>
+          <Text style={styles.saveText}>
+            {loading ? 'Saving...' : 'Save Address'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

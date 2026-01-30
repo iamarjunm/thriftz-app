@@ -1,24 +1,21 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { getUserProfile, sanityClient, updateUserProfile } from "@/lib/sanity";
+import { getUserProfile, updateUserProfile } from "@/lib/sanity";
 import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { updateProfile } from "firebase/auth";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  FlatList,
   Image,
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import {
   SafeAreaView,
@@ -37,7 +34,6 @@ type ProfileData = {
   phone: string;
   bio: string;
   profileImage?: string;
-  college?: College;
 };
 
 function apiBaseUrl() {
@@ -88,9 +84,6 @@ export default function EditProfileScreen() {
     bio: "",
   });
   const [profileImageUri, setProfileImageUri] = useState<string | null>(null);
-  const [colleges, setColleges] = useState<College[]>([]);
-  const [showCollegeModal, setShowCollegeModal] = useState(false);
-  const [loadingColleges, setLoadingColleges] = useState(false);
 
   const footerPaddingBottom = Math.max(insets.bottom, 12);
 
@@ -111,7 +104,6 @@ export default function EditProfileScreen() {
         fullName: String(profile?.fullName || user.displayName || ""),
         phone: String(profile?.phone || ""),
         bio: String(profile?.bio || ""),
-        college: profile?.college || undefined,
       });
       setProfileImageUri(profile?.profileImageUrl || null);
     } catch {
@@ -125,28 +117,6 @@ export default function EditProfileScreen() {
       setLoading(false);
     }
   }, [user?.displayName, user?.uid]);
-
-  // Fetch colleges
-  useEffect(() => {
-    const fetchColleges = async () => {
-      setLoadingColleges(true);
-      try {
-        const query = `*[_type == "college" && isActive == true] {
-          _id,
-          name,
-          emailDomain,
-          logo
-        } | order(name asc)`;
-        const collegesData = await sanityClient.fetch(query);
-        setColleges(collegesData || []);
-      } catch (err) {
-        console.error("Error fetching colleges:", err);
-      } finally {
-        setLoadingColleges(false);
-      }
-    };
-    fetchColleges();
-  }, []);
 
   useEffect(() => {
     load();
@@ -199,12 +169,6 @@ export default function EditProfileScreen() {
         fullName: data.fullName.trim(),
         phone: data.phone.trim(),
         bio: data.bio.trim(),
-        ...(data.college && {
-          college: {
-            _type: "reference",
-            _ref: data.college._id,
-          },
-        }),
         ...(profileImageAsset && {
           profileImage: {
             _type: "image",
@@ -334,36 +298,6 @@ export default function EditProfileScreen() {
           colors={colors}
           editable={false}
         />
-
-        {/* College Selection */}
-        <View style={styles.fieldContainer}>
-          <Text style={[styles.fieldLabel, { color: colors.text }]}>
-            College
-          </Text>
-          <TouchableOpacity
-            style={[
-              styles.collegeSelector,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-            onPress={() => setShowCollegeModal(true)}
-            disabled={loading || loadingColleges}
-          >
-            <Text
-              style={[
-                styles.collegeSelectorText,
-                { color: data.college ? colors.text : colors.textSecondary },
-              ]}
-            >
-              {data.college ? data.college.name : "Select your college"}
-            </Text>
-            <IconSymbol
-              name="chevron.down"
-              size={20}
-              color={colors.textSecondary}
-            />
-          </TouchableOpacity>
-        </View>
-
         <Field
           label="Phone"
           value={data.phone}
@@ -408,62 +342,6 @@ export default function EditProfileScreen() {
           </Text>
         </TouchableOpacity>
       </View>
-
-      {/* College Selection Modal */}
-      <Modal visible={showCollegeModal} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
-            <View
-              style={[styles.modalHeader, { borderBottomColor: colors.border }]}
-            >
-              <Text style={[styles.modalTitle, { color: colors.text }]}>
-                Select College
-              </Text>
-              <TouchableOpacity onPress={() => setShowCollegeModal(false)}>
-                <IconSymbol name="xmark" size={24} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-            {loadingColleges ? (
-              <View style={styles.modalLoading}>
-                <ActivityIndicator size="large" color={colors.tint} />
-              </View>
-            ) : (
-              <FlatList
-                data={colleges}
-                keyExtractor={(item) => item._id}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={[
-                      styles.collegeOption,
-                      data.college?._id === item._id && {
-                        backgroundColor: `${colors.tint}15`,
-                      },
-                      { borderBottomColor: colors.border },
-                    ]}
-                    onPress={() => {
-                      setData((p) => ({ ...p, college: item }));
-                      setShowCollegeModal(false);
-                    }}
-                  >
-                    <Text
-                      style={[styles.collegeOptionText, { color: colors.text }]}
-                    >
-                      {item.name}
-                    </Text>
-                    {data.college?._id === item._id && (
-                      <IconSymbol
-                        name="checkmark"
-                        size={20}
-                        color={colors.tint}
-                      />
-                    )}
-                  </TouchableOpacity>
-                )}
-              />
-            )}
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }

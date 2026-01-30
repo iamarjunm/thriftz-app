@@ -3,8 +3,9 @@ import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useCart } from "@/contexts/CartContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { auth } from "@/lib/firebase";
 import { sanityClient } from "@/lib/sanity";
+import { ensureUserProfileDocId, getUid } from "@/lib/userProfileUtils";
+import { auth } from "@/lib/firebase";
 import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
@@ -31,35 +32,6 @@ type ShippingAddress = {
   shippingPincode: string;
   deliveryInstructions?: string;
 };
-
-async function getUid() {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Not authenticated");
-  return String(user.uid);
-}
-
-async function ensureUserProfileDocId(uid: string) {
-  const existing = await sanityClient.fetch<{ _id: string } | null>(
-    `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
-    { uid },
-  );
-  if (existing?._id) return existing._id;
-
-  const created = await sanityClient.create({
-    _type: "userProfile",
-    uid,
-    fullName: auth.currentUser?.displayName || "User",
-    email: auth.currentUser?.email || "",
-    phone: "",
-    joinedDate: new Date().toISOString(),
-    monthlyListingsUsed: 0,
-    monthlyProductAdsUsed: 0,
-    lastListingReset: new Date().toISOString(),
-    extraListingsPurchased: 0,
-    cartItems: [],
-  });
-  return created._id;
-}
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -101,12 +73,6 @@ export default function CheckoutScreen() {
   useEffect(() => {
     loadAddress();
   }, [loadAddress]);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadAddress();
-    }, [loadAddress]),
-  );
 
   const subtotal = useMemo(
     () =>

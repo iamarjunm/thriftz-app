@@ -4,16 +4,16 @@ import { getImageUrl, sanityClient } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-    Animated,
-    Easing,
-    ImageBackground,
-    Linking,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    useColorScheme,
-    useWindowDimensions,
-    View,
+  Animated,
+  Easing,
+  ImageBackground,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  useColorScheme,
+  useWindowDimensions,
+  View,
 } from "react-native";
 
 type Banner = {
@@ -117,7 +117,10 @@ export function PromoCarousel() {
     // More responsive width calculation
     const screenWidth = width;
     const maxBannerWidth = screenWidth > 400 ? 380 : 340; // Larger width for bigger screens
-    const bannerWidth = Math.min(screenWidth - horizontalPadding * 2, maxBannerWidth);
+    const bannerWidth = Math.min(
+      screenWidth - horizontalPadding * 2,
+      maxBannerWidth,
+    );
     // Responsive height based on aspect ratio (16:9 for landscape images)
     const bannerHeight = Math.round(bannerWidth * 0.5625); // 9/16 = 0.5625
     // Ensure minimum height for smaller screens

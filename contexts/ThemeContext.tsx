@@ -27,7 +27,7 @@ const THEME_STORAGE_KEY = "@thriftz_theme_mode";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemColorScheme = useColorScheme();
-  const [themeMode, setThemeModeState] = useState<ThemeMode>("auto");
+  const [themeMode, setThemeModeState] = useState<ThemeMode>("light");
   const [mounted, setMounted] = useState(false);
 
   // Determine the actual theme based on mode and system preference

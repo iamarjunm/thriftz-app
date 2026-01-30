@@ -3,12 +3,12 @@ import { auth } from "@/lib/firebase";
 import { getUserProfile } from "@/lib/sanity";
 import { syncUserProfile } from "@/utils/syncUserProfile";
 import {
-    createUserWithEmailAndPassword,
-    signOut as firebaseSignOut,
-    User as FirebaseUser,
-    onAuthStateChanged,
-    signInWithEmailAndPassword,
-    updateProfile,
+  createUserWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  User as FirebaseUser,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  updateProfile,
 } from "firebase/auth";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
@@ -49,19 +49,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Check if user has phone number and show prompt if needed (only on first login)
         try {
           const profile = await getUserProfile(firebaseUser.uid);
-          
+
           // Only show prompt if user doesn't have a phone number
           if (profile && !profile.phone) {
             // Check if we've already shown the prompt for this user (using localStorage)
             const promptShownKey = `phone_prompt_shown_${firebaseUser.uid}`;
             const hasBeenShown = localStorage.getItem(promptShownKey);
-            
+
             if (!hasBeenShown) {
               // Show phone prompt after a short delay to allow app to load
               setTimeout(() => {
                 setShowPhonePrompt(true);
                 // Mark that we've shown the prompt for this user
-                localStorage.setItem(promptShownKey, 'true');
+                localStorage.setItem(promptShownKey, "true");
               }, 2000);
             }
           }
@@ -126,13 +126,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Reload user to get updated properties
       console.log("Reloading Firebase user...");
       await firebaseUser.reload();
-      console.log("Firebase user reloaded. DisplayName:", firebaseUser.displayName);
+      console.log(
+        "Firebase user reloaded. DisplayName:",
+        firebaseUser.displayName,
+      );
 
       // CRITICAL: Wait for Sanity sync to complete before returning
       // This ensures the user profile is created in Sanity before app navigates
       console.log("Starting Sanity sync...");
       await syncUserProfile(firebaseUser, collegeId);
-      console.log("User profile synced successfully to Sanity:", firebaseUser.uid);
+      console.log(
+        "User profile synced successfully to Sanity:",
+        firebaseUser.uid,
+      );
     } catch (error: any) {
       console.error("❌ Signup failed:", error.message);
       throw new Error(error.message || "Failed to sign up");

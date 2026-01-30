@@ -1,5 +1,6 @@
 import { sanityClient } from "@/lib/sanity";
 import { useCallback, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { useUserCollege } from "./useUserCollege";
 
 export type ProductListing = {
@@ -146,8 +147,13 @@ export function useProductListings() {
     // Fetch products
     fetchProducts();
 
-    // Set up real-time listener for product listings - only if we have a college
+    // Set up real-time listener for product listings - only if we have a college AND on web
     if (!college?._id) {
+      return;
+    }
+
+    const shouldUseRealtime = Platform.OS === "web";
+    if (!shouldUseRealtime) {
       return;
     }
 

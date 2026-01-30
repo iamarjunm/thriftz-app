@@ -1,9 +1,10 @@
-import { sanityClient } from '@/lib/sanity';
-import { useCallback, useEffect, useState } from 'react';
+import { sanityClient } from "@/lib/sanity";
+import { useCallback, useEffect, useState } from "react";
+import { Platform } from "react-native";
 
 export interface Purchase {
   _id: string;
-  _type: 'purchase';
+  _type: "purchase";
   userId: string;
   items: Array<{
     productId: string;
@@ -13,7 +14,7 @@ export interface Purchase {
     image?: string;
   }>;
   totalAmount: number;
-  status: 'pending' | 'completed' | 'cancelled';
+  status: "pending" | "completed" | "cancelled";
   createdAt: string;
   updatedAt: string;
 }
@@ -55,7 +56,7 @@ export function useUserPurchases(userId?: string) {
       const results = await sanityClient.fetch(query, { userId });
       setPurchases(results || []);
     } catch (err) {
-      console.error('Error fetching purchases:', err);
+      console.error("Error fetching purchases:", err);
       setError(err as Error);
     } finally {
       setLoading(false);
@@ -67,19 +68,21 @@ export function useUserPurchases(userId?: string) {
 
     if (!userId) return;
 
-    // Set up real-time listener for purchases
-    const subscription = sanityClient.listen(
-      `*[_type == "purchase" && userId == $userId]`,
-      { userId }
-    ).subscribe({
-      next: (update) => {
-        console.log('Purchase update detected:', update);
-        fetchPurchases();
-      },
-      error: (err) => {
-        console.error('Real-time purchase listener error:', err);
-      }
-    });
+    // Set up real-time listener for purchases (web only)
+    const shouldUseRealtime = Platform.OS === "web";
+    if (!shouldUseRealtime) return;
+
+    const subscription = sanityClient
+      .listen(`*[_type == "purchase" && userId == $userId]`, { userId })
+      .subscribe({
+        next: (update) => {
+          console.log("Purchase update detected:", update);
+          fetchPurchases();
+        },
+        error: (err) => {
+          console.error("Real-time purchase listener error:", err);
+        },
+      });
 
     return () => {
       subscription.unsubscribe();

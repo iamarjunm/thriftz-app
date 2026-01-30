@@ -12,6 +12,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Alert,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -24,10 +25,12 @@ export default function ProfileScreen() {
   const [sanityName, setSanityName] = useState<string | null>(null);
   const [sanityPhone, setSanityPhone] = useState<string | null>(null);
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Real-time data fetching
-  const { purchases } = useUserPurchases(user?.uid);
-  const { products: allProducts } = useProductListings();
+  const { purchases, refetch: refetchPurchases } = useUserPurchases(user?.uid);
+  const { products: allProducts, refetch: refetchProducts } =
+    useProductListings();
   const products = allProducts.filter(
     (product: any) => product.seller?.uid === user?.uid,
   );
@@ -87,9 +90,25 @@ export default function ProfileScreen() {
     );
   };
 
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([refetchPurchases?.(), refetchProducts?.()]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.tint}
+        />
+      }
     >
       <View style={[styles.header, { backgroundColor: colors.background }]}>
         <View style={styles.profileHeader}>

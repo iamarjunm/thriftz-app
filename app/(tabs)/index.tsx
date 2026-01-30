@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -19,6 +20,7 @@ import { useProductListings } from "@/hooks/useProductListings";
 import { useRouter } from "expo-router";
 
 // Home Components
+import { HomeScreenSkeleton } from "@/components/home/HomeScreenSkeleton";
 import { ProductCarousel } from "@/components/home/ProductCarousel";
 import { PromoCarousel } from "@/components/home/PromoCarousel";
 import { WishlistPreview } from "@/components/home/WishlistPreview";
@@ -45,11 +47,27 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const [searchText, setSearchText] = useState("");
   const [featuredSpotlightIndex, setFeaturedSpotlightIndex] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const featuredSpotlightOpacity = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  const { products: miniProducts } = useMiniStoreProducts();
-  const { products: listings } = useProductListings();
+  const { products: miniProducts, refetch: refetchMiniStores, loading: miniLoading } = useMiniStoreProducts();
+  const { products: listings, refetch: refetchListings, loading: listingsLoading } = useProductListings();
+
+  // Determine if initial load is complete
+  const isInitialLoading = miniLoading || listingsLoading;
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        refetchMiniStores?.(),
+        refetchListings?.(),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Shuffle mini store products for featured carousel
   const shuffledMiniStores = useMemo(() => {
@@ -176,15 +194,25 @@ export default function HomeScreen() {
         }
       />
 
-      <Animated.ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false },
-        )}
-        scrollEventThrottle={16}
-      >
+      {isInitialLoading ? (
+        <HomeScreenSkeleton />
+      ) : (
+        <Animated.ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: false },
+          )}
+          scrollEventThrottle={16}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={BRAND_THEME.primary}
+            />
+          }
+        >
         {/* Promo carousel */}
         <PromoCarousel />
 
@@ -258,7 +286,8 @@ export default function HomeScreen() {
         <WishlistPreview />
 
         <View style={{ height: 8 }} />
-      </Animated.ScrollView>
+        </Animated.ScrollView>
+      )}
 
       {/* Floating Action Button */}
       <TouchableOpacity
@@ -490,7 +519,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sectionRow: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -503,7 +532,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter",
   },
   categoriesRow: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingTop: 6,
     paddingBottom: 2,
     gap: 12,
@@ -584,7 +613,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   trendingRow: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 4,
     gap: 12,

@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     marginBottom: 12,
   },
   sectionTitle: {
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   scrollContent: {
-    paddingLeft: 24,
+    paddingLeft: 16,
     paddingRight: 12,
     gap: 10,
   },

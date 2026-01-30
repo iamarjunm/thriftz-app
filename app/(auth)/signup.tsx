@@ -5,16 +5,16 @@ import { sanityClient } from "@/lib/sanity";
 import { Link, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 interface College {
@@ -120,18 +120,22 @@ export default function SignupScreen() {
         collegeId: selectedCollege._id,
         collegeName: selectedCollege.name,
       });
-      
-      await signUp(name, fullEmail, password, selectedCollege._id, phone || undefined);
-      
+
+      await signUp(
+        name,
+        fullEmail,
+        password,
+        selectedCollege._id,
+        phone || undefined,
+      );
+
       console.log("✅ Signup completed successfully, navigating to tabs...");
       router.replace("/(tabs)");
     } catch (error) {
       console.error("❌ Signup error caught:", error);
-      const errorMessage = error instanceof Error ? error.message : "Please try again";
-      Alert.alert(
-        "Signup Failed",
-        errorMessage,
-      );
+      const errorMessage =
+        error instanceof Error ? error.message : "Please try again";
+      Alert.alert("Signup Failed", errorMessage);
     } finally {
       setLoading(false);
     }
@@ -246,7 +250,10 @@ export default function SignupScreen() {
 
         {/* Phone Input (Optional) */}
         <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Phone Number <ThemedText style={styles.optionalLabel}>(Optional)</ThemedText></ThemedText>
+          <ThemedText style={styles.label}>
+            Phone Number{" "}
+            <ThemedText style={styles.optionalLabel}>(Optional)</ThemedText>
+          </ThemedText>
           <TextInput
             style={styles.input}
             placeholder="e.g., +91 9876543210"
@@ -317,7 +324,7 @@ export default function SignupScreen() {
                 onPress={() => setShowCollegeModal(false)}
                 style={styles.modalCloseButton}
               >
-                <IconSymbol size={24} name="xmark" color="#000" />
+                <IconSymbol size={24} name="chevron.left" color="#000" />
               </TouchableOpacity>
             </View>
 
@@ -352,7 +359,7 @@ export default function SignupScreen() {
                     {selectedCollege?._id === item._id && (
                       <IconSymbol
                         size={20}
-                        name="checkmark.circle.fill"
+                        name="checkmark.circle"
                         color="#000"
                       />
                     )}

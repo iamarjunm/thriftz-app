@@ -5,26 +5,33 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useProductListings } from "@/hooks/useProductListings";
 import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useMemo, useCallback } from "react";
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 
-export function WishlistPreview() {
+function WishlistPreviewComponent() {
   const { colors } = useTheme();
   const { wishlistIds } = useWishlist();
   const { products: listings } = useProductListings();
   const router = useRouter();
 
-  // Get wishlist items from listings
-  const wishlistItems = listings
-    .filter((listing) => wishlistIds.has(listing._id))
-    .slice(0, 4);
+  // Memoize wishlist items to prevent unnecessary re-renders
+  const wishlistItems = useMemo(
+    () =>
+      listings
+        .filter((listing) => wishlistIds.has(listing._id))
+        .slice(0, 4),
+    [listings, wishlistIds]
+  );
 
-  const handleProductPress = (productId: string) => {
-    const product = listings.find((p) => p._id === productId);
-    if (product?.slug?.current) {
-      router.push(`/product/buy-lend/${product.slug.current}`);
-    }
-  };
+  const handleProductPress = useCallback(
+    (productId: string) => {
+      const product = listings.find((p) => p._id === productId);
+      if (product?.slug?.current) {
+        router.push(`/product/buy-lend/${product.slug.current}`);
+      }
+    },
+    [listings, router]
+  );
 
   if (wishlistItems.length === 0) {
     return (
@@ -91,9 +98,12 @@ export function WishlistPreview() {
   );
 }
 
+export const WishlistPreview = React.memo(WishlistPreviewComponent);
+
 const styles = StyleSheet.create({
   container: {
-    padding: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   header: {
     flexDirection: "row",

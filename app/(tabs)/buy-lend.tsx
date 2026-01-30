@@ -7,7 +7,6 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { ProductListing, useProductListings } from "@/hooks/useProductListings";
 import { getImageUrl } from "@/lib/sanity";
-import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -73,11 +72,6 @@ export default function BuyLendScreen() {
     setViewMode("grid");
   }, [params?.category]);
 
-  useFocusEffect(
-    useCallback(() => {
-      refetch().catch(() => {});
-    }, [refetch]),
-  );
 
   const handleSearchPress = useCallback(() => {
     router.push("/buy-lend-search");

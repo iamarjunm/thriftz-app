@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { sanityClient } from "../lib/sanity";
 import { useUserCollege } from "./useUserCollege";
 
@@ -142,16 +143,19 @@ export function useMiniStores() {
 
     fetchStores();
 
-    // Set up real-time listener
-    const query = STORES_QUERY_TEMPLATE(college?._id);
-    subscription = sanityClient.listen(query).subscribe(
-      (update: any) => {
-        fetchStores(); // Refetch when changes occur
-      },
-      (err: any) => {
-        console.error("Listener error:", err);
-      },
-    );
+    // Set up real-time listener (web only)
+    const shouldUseRealtime = Platform.OS === "web";
+    if (shouldUseRealtime) {
+      const query = STORES_QUERY_TEMPLATE(college?._id);
+      subscription = sanityClient.listen(query).subscribe(
+        (update: any) => {
+          fetchStores(); // Refetch when changes occur
+        },
+        (err: any) => {
+          console.error("Listener error:", err);
+        },
+      );
+    }
 
     return () => {
       if (subscription) {
@@ -208,13 +212,16 @@ export function useMiniStore(storeId: string | null) {
 
     fetchStore();
 
-    // Set up real-time listener
-    subscription = sanityClient
-      .listen(SINGLE_STORE_QUERY, { storeId })
-      .subscribe((update: any) => {
-        console.log("Single store update received:", update);
-        fetchStore(); // Refetch when changes occur
-      });
+    // Set up real-time listener (web only)
+    const shouldUseRealtime = Platform.OS === "web";
+    if (shouldUseRealtime) {
+      subscription = sanityClient
+        .listen(SINGLE_STORE_QUERY, { storeId })
+        .subscribe((update: any) => {
+          console.log("Single store update received:", update);
+          fetchStore(); // Refetch when changes occur
+        });
+    }
 
     return () => {
       if (subscription) {
@@ -256,13 +263,16 @@ export function useMiniStoreBySlug(slug: string | null) {
 
     fetchStore();
 
-    // Set up real-time listener
-    subscription = sanityClient
-      .listen(STORE_BY_SLUG_QUERY, { slug })
-      .subscribe((update: any) => {
-        console.log("Store update received:", update);
-        fetchStore(); // Refetch when changes occur
-      });
+    // Set up real-time listener (web only)
+    const shouldUseRealtime = Platform.OS === "web";
+    if (shouldUseRealtime) {
+      subscription = sanityClient
+        .listen(STORE_BY_SLUG_QUERY, { slug })
+        .subscribe((update: any) => {
+          console.log("Store update received:", update);
+          fetchStore(); // Refetch when changes occur
+        });
+    }
 
     return () => {
       if (subscription) {

@@ -36,7 +36,12 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
     throw new Error("Cannot sync: collegeId is required");
   }
 
-  if (!SANITY_PROJECT_ID || !SANITY_DATASET || !SANITY_API_VERSION || !SANITY_TOKEN) {
+  if (
+    !SANITY_PROJECT_ID ||
+    !SANITY_DATASET ||
+    !SANITY_API_VERSION ||
+    !SANITY_TOKEN
+  ) {
     throw new Error("Sanity config is incomplete in app.json");
   }
 
@@ -52,14 +57,14 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
     // Step 1: Query to check if profile exists
     console.log("Step 1: Checking if profile exists...");
     const query = `*[_type == "userProfile" && uid == $uid][0]`;
-    
+
     // Build URL with query parameters properly - uid needs to be quoted as a JSON string
     const queryParams = new URLSearchParams();
     queryParams.append("query", query);
     queryParams.append("$uid", `"${uid}"`); // Quote the uid as a JSON string
-    
+
     const queryUrl = `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}/data/query/${SANITY_DATASET}?${queryParams.toString()}`;
-    
+
     console.log("Query URL:", queryUrl);
     console.log("Query:", query);
     console.log("UID param:", uid);
@@ -72,10 +77,16 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
     });
 
     if (!checkResponse.ok) {
-      console.error("Query response not OK:", checkResponse.status, checkResponse.statusText);
+      console.error(
+        "Query response not OK:",
+        checkResponse.status,
+        checkResponse.statusText,
+      );
       const errorText = await checkResponse.text();
       console.error("Error response:", errorText);
-      throw new Error(`Query failed: ${checkResponse.statusText} - ${errorText}`);
+      throw new Error(
+        `Query failed: ${checkResponse.statusText} - ${errorText}`,
+      );
     }
 
     const checkData = await checkResponse.json();
@@ -120,11 +131,13 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
       });
 
       const updateResult = await updateResponse.json();
-      
+
       if (!updateResponse.ok) {
         console.error("❌ Update failed:", updateResponse.status);
         console.error("Update error response:", updateResult);
-        throw new Error(`Update failed: ${updateResult.message || updateResponse.statusText}`);
+        throw new Error(
+          `Update failed: ${updateResult.message || updateResponse.statusText}`,
+        );
       }
 
       console.log("✅ Profile updated successfully:", updateResult);
@@ -177,7 +190,9 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
       if (!createResponse.ok) {
         console.error("❌ Create failed:", createResponse.status);
         console.error("Create error response:", createResult);
-        throw new Error(`Create failed: ${createResult.message || createResponse.statusText}`);
+        throw new Error(
+          `Create failed: ${createResult.message || createResponse.statusText}`,
+        );
       }
 
       console.log("✅ Profile created successfully:", createResult);

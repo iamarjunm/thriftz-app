@@ -1,6 +1,14 @@
-import { auth } from '@/lib/firebase';
-import { sanityClient } from '@/lib/sanity';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { auth } from "@/lib/firebase";
+import { sanityClient } from "@/lib/sanity";
+import { getUid } from "@/lib/userProfileUtils";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 export type CartItem = {
   itemId: string;
@@ -24,7 +32,11 @@ type CartContextType = {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  addItem: (params: { productId: string; quantity?: number; selectedSize?: string | null }) => Promise<void>;
+  addItem: (params: {
+    productId: string;
+    quantity?: number;
+    selectedSize?: string | null;
+  }) => Promise<void>;
   updateQuantity: (itemId: string, quantity: number) => Promise<void>;
   removeItem: (itemId: string) => Promise<void>;
   clear: () => Promise<void>;
@@ -34,7 +46,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 type SanityCartItem = {
   _key: string;
-  _type: 'cartItem';
+  _type: "cartItem";
   productId: string;
   title: string;
   price: number;
@@ -46,26 +58,20 @@ type SanityCartItem = {
   addedAt?: string;
 };
 
-async function getUid() {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Not authenticated');
-  return String(user.uid);
-}
-
 function serializeCartItems(items: any[]): CartItem[] {
   const safeItems = Array.isArray(items) ? items : [];
   return safeItems
-    .filter((it) => it && typeof it === 'object')
+    .filter((it) => it && typeof it === "object")
     .map((it) => ({
-      itemId: String(it._key || ''),
-      productId: String(it.productId || ''),
-      title: String(it.title || ''),
+      itemId: String(it._key || ""),
+      productId: String(it.productId || ""),
+      title: String(it.title || ""),
       price: Number(it.price || 0),
       quantity: Number(it.quantity || 1),
-      storeName: String(it.storeName || 'Mini Store'),
+      storeName: String(it.storeName || "Mini Store"),
       image: (it.image ?? null) as string | null,
       selectedSize: (it.selectedSize ?? null) as string | null,
-      type: String(it.type || 'miniStore'),
+      type: String(it.type || "miniStore"),
       addedAt: it.addedAt,
     }))
     .filter((it) => it.itemId && it.productId);
@@ -74,18 +80,21 @@ function serializeCartItems(items: any[]): CartItem[] {
 function normalizeCartItems(items: any[]): SanityCartItem[] {
   const safeItems = Array.isArray(items) ? items : [];
   return safeItems
-    .filter((it) => it && typeof it === 'object')
+    .filter((it) => it && typeof it === "object")
     .map((it) => ({
-      _key: String(it._key || `cart_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`),
-      _type: 'cartItem' as const,
-      productId: String(it.productId || ''),
-      title: String(it.title || ''),
+      _key: String(
+        it._key ||
+          `cart_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+      ),
+      _type: "cartItem" as const,
+      productId: String(it.productId || ""),
+      title: String(it.title || ""),
       price: Number(it.price || 0),
       quantity: Number(it.quantity || 1),
-      storeName: String(it.storeName || 'Mini Store'),
+      storeName: String(it.storeName || "Mini Store"),
       image: (it.image ?? null) as string | null,
       selectedSize: (it.selectedSize ?? null) as string | null,
-      type: String(it.type || 'miniStore'),
+      type: String(it.type || "miniStore"),
       addedAt: it.addedAt || new Date().toISOString(),
     }))
     .filter((it) => it.productId);
@@ -94,16 +103,16 @@ function normalizeCartItems(items: any[]): SanityCartItem[] {
 async function ensureUserProfileDocId(uid: string) {
   const existing = await sanityClient.fetch<{ _id: string } | null>(
     `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
-    { uid }
+    { uid },
   );
   if (existing?._id) return existing._id;
 
   const created = await sanityClient.create({
-    _type: 'userProfile',
+    _type: "userProfile",
     uid,
-    fullName: 'User',
-    email: '',
-    phone: '',
+    fullName: "User",
+    email: "",
+    phone: "",
     joinedDate: new Date().toISOString(),
     monthlyListingsUsed: 0,
     monthlyProductAdsUsed: 0,
@@ -128,32 +137,38 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const profile = await sanityClient.getDocument<any>(docId);
       setCart({ items: serializeCartItems(profile?.cartItems || []) });
     } catch (e: any) {
-      setError(e?.message || 'Failed to load cart');
+      setError(e?.message || "Failed to load cart");
       setCart({ items: [] });
     } finally {
       setLoading(false);
     }
   }, []);
 
-  const addItem = useCallback(async (params: { productId: string; quantity?: number; selectedSize?: string | null }) => {
-    // Prevent multiple simultaneous operations
-    if (loading) return;
-    
-    setLoading(true);
-    setError(null);
-    try {
-      const uid = await getUid();
-      const docId = await ensureUserProfileDocId(uid);
+  const addItem = useCallback(
+    async (params: {
+      productId: string;
+      quantity?: number;
+      selectedSize?: string | null;
+    }) => {
+      // Prevent multiple simultaneous operations
+      if (loading) return;
 
-      const qty = Number(params.quantity ?? 1);
-      if (!Number.isFinite(qty) || qty < 1) throw new Error('Quantity must be >= 1');
+      setLoading(true);
+      setError(null);
+      try {
+        const uid = await getUid();
+        const docId = await ensureUserProfileDocId(uid);
 
-      const selectedSize = params.selectedSize ?? null;
+        const qty = Number(params.quantity ?? 1);
+        if (!Number.isFinite(qty) || qty < 1)
+          throw new Error("Quantity must be >= 1");
 
-      // Fetch product and profile in parallel for better performance
-      const [product, profile] = await Promise.all([
-        sanityClient.fetch<any>(
-          `*[_type == "miniStoreProduct" && _id == $productId][0]{
+        const selectedSize = params.selectedSize ?? null;
+
+        // Fetch product and profile in parallel for better performance
+        const [product, profile] = await Promise.all([
+          sanityClient.fetch<any>(
+            `*[_type == "miniStoreProduct" && _id == $productId][0]{
             _id,
             title,
             price,
@@ -164,143 +179,171 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             "imageUrl": images[0].asset->url,
             store->{ name }
           }`,
-          { productId: String(params.productId) }
-        ),
-        sanityClient.getDocument<any>(docId)
-      ]);
+            { productId: String(params.productId) },
+          ),
+          sanityClient.getDocument<any>(docId),
+        ]);
 
-      if (!product) throw new Error('Product not found');
-      if (Number(product.stock || 0) <= 0) throw new Error('Product is out of stock');
+        if (!product) throw new Error("Product not found");
+        if (Number(product.stock || 0) <= 0)
+          throw new Error("Product is out of stock");
 
-      if (product.hasSizes && !selectedSize) {
-        throw new Error('Please select a size');
-      }
-
-      if (product.hasSizes && selectedSize) {
-        const sizeObj = product.sizes?.find((s: any) => s.size === selectedSize);
-        if (!sizeObj || Number(sizeObj.stock || 0) <= 0) {
-          throw new Error('Selected size is out of stock');
+        if (product.hasSizes && !selectedSize) {
+          throw new Error("Please select a size");
         }
-      }
 
-      const existingItems = normalizeCartItems(profile?.cartItems || []);
-      const existingIndex = existingItems.findIndex(
-        (it) => it.productId === product._id && (it.selectedSize ?? null) === (selectedSize ?? null)
-      );
-
-      const price = Number(product.discountedPrice || product.price || 0);
-      const image = product.imageUrl || null;
-      const storeName = product.store?.name || 'Mini Store';
-      const sizeStock = product.hasSizes && selectedSize ? product.sizes?.find((s: any) => s.size === selectedSize)?.stock : null;
-      const maxStock = typeof sizeStock === 'number' ? sizeStock : Number(product.stock || 0);
-
-      let updatedItems: SanityCartItem[];
-      if (existingIndex >= 0) {
-        const nextQty = Number(existingItems[existingIndex].quantity || 0) + qty;
-        if (Number.isFinite(maxStock) && nextQty > maxStock) {
-          throw new Error(`Only ${maxStock} in stock`);
+        if (product.hasSizes && selectedSize) {
+          const sizeObj = product.sizes?.find(
+            (s: any) => s.size === selectedSize,
+          );
+          if (!sizeObj || Number(sizeObj.stock || 0) <= 0) {
+            throw new Error("Selected size is out of stock");
+          }
         }
-        const existingKey = existingItems[existingIndex]._key;
-        updatedItems = existingItems.map((it) =>
-          it._key === existingKey
-            ? {
-                ...it,
-                quantity: nextQty,
-                price,
-                title: product.title,
-                storeName,
-                image,
-              }
-            : it
+
+        const existingItems = normalizeCartItems(profile?.cartItems || []);
+        const existingIndex = existingItems.findIndex(
+          (it) =>
+            it.productId === product._id &&
+            (it.selectedSize ?? null) === (selectedSize ?? null),
         );
-      } else {
-        if (Number.isFinite(maxStock) && qty > maxStock) {
-          throw new Error(`Only ${maxStock} in stock`);
+
+        const price = Number(product.discountedPrice || product.price || 0);
+        const image = product.imageUrl || null;
+        const storeName = product.store?.name || "Mini Store";
+        const sizeStock =
+          product.hasSizes && selectedSize
+            ? product.sizes?.find((s: any) => s.size === selectedSize)?.stock
+            : null;
+        const maxStock =
+          typeof sizeStock === "number"
+            ? sizeStock
+            : Number(product.stock || 0);
+
+        let updatedItems: SanityCartItem[];
+        if (existingIndex >= 0) {
+          const nextQty =
+            Number(existingItems[existingIndex].quantity || 0) + qty;
+          if (Number.isFinite(maxStock) && nextQty > maxStock) {
+            throw new Error(`Only ${maxStock} in stock`);
+          }
+          const existingKey = existingItems[existingIndex]._key;
+          updatedItems = existingItems.map((it) =>
+            it._key === existingKey
+              ? {
+                  ...it,
+                  quantity: nextQty,
+                  price,
+                  title: product.title,
+                  storeName,
+                  image,
+                }
+              : it,
+          );
+        } else {
+          if (Number.isFinite(maxStock) && qty > maxStock) {
+            throw new Error(`Only ${maxStock} in stock`);
+          }
+          const nowIso = new Date().toISOString();
+          const newItem: SanityCartItem = {
+            _key: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+            _type: "cartItem",
+            productId: String(product._id),
+            title: String(product.title || ""),
+            price,
+            quantity: qty,
+            storeName,
+            image,
+            selectedSize,
+            type: "miniStore",
+            addedAt: nowIso,
+          };
+          updatedItems = [...existingItems, newItem];
         }
-        const nowIso = new Date().toISOString();
-        const newItem: SanityCartItem = {
-          _key: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
-          _type: 'cartItem',
-          productId: String(product._id),
-          title: String(product.title || ''),
-          price,
-          quantity: qty,
-          storeName,
-          image,
-          selectedSize,
-          type: 'miniStore',
-          addedAt: nowIso,
-        };
-        updatedItems = [...existingItems, newItem];
+
+        // Use patch with returnDocuments to get updated profile in one call
+        const updatedProfile = await sanityClient
+          .patch(docId)
+          .set({ cartItems: updatedItems })
+          .commit({ returnDocuments: true });
+
+        setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
+      } catch (e: any) {
+        setError(e?.message || "Failed to add item");
+        throw e;
+      } finally {
+        setLoading(false);
       }
+    },
+    [loading],
+  );
 
-      // Use patch with returnDocuments to get updated profile in one call
-      const updatedProfile = await sanityClient
-        .patch(docId)
-        .set({ cartItems: updatedItems })
-        .commit({ returnDocuments: true });
-      
-      setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
-    } catch (e: any) {
-      setError(e?.message || 'Failed to add item');
-      throw e;
-    } finally {
-      setLoading(false);
-    }
-  }, [loading]);
+  const updateQuantity = useCallback(
+    async (itemId: string, quantity: number) => {
+      // Prevent multiple simultaneous operations
+      if (loading) return;
 
-  const updateQuantity = useCallback(async (itemId: string, quantity: number) => {
-    // Prevent multiple simultaneous operations
-    if (loading) return;
-    
-    setLoading(true);
-    setError(null);
-    try {
-      const qty = Number(quantity);
-      if (!Number.isFinite(qty) || qty < 1) throw new Error('Invalid quantity');
+      setLoading(true);
+      setError(null);
+      try {
+        const qty = Number(quantity);
+        if (!Number.isFinite(qty) || qty < 1)
+          throw new Error("Invalid quantity");
 
-      const uid = await getUid();
-      const docId = await ensureUserProfileDocId(uid);
-      
-      // Fetch profile and product in parallel
-      const [profile, product] = await Promise.all([
-        sanityClient.getDocument<any>(docId),
-        sanityClient.fetch<any>(
-          `*[_type == "miniStoreProduct" && _id == $productId][0]{
+        const uid = await getUid();
+        const docId = await ensureUserProfileDocId(uid);
+
+        // Fetch profile and product in parallel
+        const [profile, product] = await Promise.all([
+          sanityClient.getDocument<any>(docId),
+          sanityClient.fetch<any>(
+            `*[_type == "miniStoreProduct" && _id == $productId][0]{
             _id,
             stock,
             hasSizes,
             sizes[] { size, stock }
           }`,
-          { productId: String(itemId.split('_')[1]) } // Extract productId from itemId
-        )
-      ]);
-      
-      const existingItems = normalizeCartItems(profile?.cartItems || []);
-      const item = existingItems.find((it) => it._key === itemId);
-      if (!item) throw new Error('Item not found in cart');
+            { productId: String(itemId.split("_")[1]) }, // Extract productId from itemId
+          ),
+        ]);
 
-      if (!product) throw new Error('Product not found');
-      const sizeStock = product.hasSizes && item.selectedSize ? product.sizes?.find((s: any) => s.size === item.selectedSize)?.stock : null;
-      const maxStock = typeof sizeStock === 'number' ? sizeStock : Number(product.stock || 0);
-      if (Number.isFinite(maxStock) && qty > maxStock) throw new Error(`Only ${maxStock} in stock`);
+        const existingItems = normalizeCartItems(profile?.cartItems || []);
+        const item = existingItems.find((it) => it._key === itemId);
+        if (!item) throw new Error("Item not found in cart");
 
-      const updatedItems = existingItems.map((it) => (it._key === itemId ? { ...it, quantity: qty } : it));
-      
-      // Use patch with returnDocuments to get updated profile in one call
-      const updatedProfile = await sanityClient
-        .patch(docId)
-        .set({ cartItems: updatedItems })
-        .commit({ returnDocuments: true });
-      
-      setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
-    } catch (e: any) {
-      setError(e?.message || 'Failed to update quantity');
-      throw e;
-    } finally {
-      setLoading(false);
-    }
-  }, [loading]);
+        if (!product) throw new Error("Product not found");
+        const sizeStock =
+          product.hasSizes && item.selectedSize
+            ? product.sizes?.find((s: any) => s.size === item.selectedSize)
+                ?.stock
+            : null;
+        const maxStock =
+          typeof sizeStock === "number"
+            ? sizeStock
+            : Number(product.stock || 0);
+        if (Number.isFinite(maxStock) && qty > maxStock)
+          throw new Error(`Only ${maxStock} in stock`);
+
+        const updatedItems = existingItems.map((it) =>
+          it._key === itemId ? { ...it, quantity: qty } : it,
+        );
+
+        // Use patch with returnDocuments to get updated profile in one call
+        const updatedProfile = await sanityClient
+          .patch(docId)
+          .set({ cartItems: updatedItems })
+          .commit({ returnDocuments: true });
+
+        setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
+      } catch (e: any) {
+        setError(e?.message || "Failed to update quantity");
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loading],
+  );
 
   const removeItem = useCallback(async (itemId: string) => {
     setLoading(true);
@@ -315,7 +358,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const updatedProfile = await sanityClient.getDocument<any>(docId);
       setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
     } catch (e: any) {
-      setError(e?.message || 'Failed to remove item');
+      setError(e?.message || "Failed to remove item");
       throw e;
     } finally {
       setLoading(false);
@@ -331,7 +374,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       await sanityClient.patch(docId).set({ cartItems: [] }).commit();
       setCart({ items: [] });
     } catch (e: any) {
-      setError(e?.message || 'Failed to clear cart');
+      setError(e?.message || "Failed to clear cart");
       throw e;
     } finally {
       setLoading(false);
@@ -348,8 +391,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ cart, loading, error, refresh, addItem, updateQuantity, removeItem, clear }),
-    [cart, loading, error, refresh, addItem, updateQuantity, removeItem, clear]
+    () => ({
+      cart,
+      loading,
+      error,
+      refresh,
+      addItem,
+      updateQuantity,
+      removeItem,
+      clear,
+    }),
+    [cart, loading, error, refresh, addItem, updateQuantity, removeItem, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
@@ -357,6 +409,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error('useCart must be used within a CartProvider');
+  if (!ctx) throw new Error("useCart must be used within a CartProvider");
   return ctx;
 }

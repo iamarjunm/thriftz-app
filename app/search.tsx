@@ -9,7 +9,7 @@ import { createKeywordSearchEvent, searchProductsByKeyword } from '@/lib/keyword
 import { getImageUrl } from '@/lib/sanity';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const CATEGORIES = [
@@ -68,12 +68,13 @@ export default function SearchScreen() {
   const [selectedCategory, setSelectedCategory] = useState(params.category || 'all');
   const [selectedPriceRange, setSelectedPriceRange] = useState('all');
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [keywordSearchResults, setKeywordSearchResults] = useState<any[]>([]);
 
   // Fetch data from all sources
-  const { products: miniStoreProducts } = useMiniStoreProducts();
-  const { stores } = useMiniStores();
-  const { products: marketplaceProducts } = useProductListings();
+  const { products: miniStoreProducts, refetch: refetchMiniStore } = useMiniStoreProducts();
+  const { stores, refetch: refetchStores } = useMiniStores();
+  const { products: marketplaceProducts, refetch: refetchMarketplace } = useProductListings();
 
   // Enhanced keyword search
   const performKeywordSearch = useCallback(async (query: string) => {
@@ -220,6 +221,19 @@ export default function SearchScreen() {
     }
   };
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        refetchMiniStore?.(),
+        refetchStores?.(),
+        refetchMarketplace?.(),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetchMiniStore, refetchStores, refetchMarketplace]);
+
   const renderSearchResult = ({ item }: { item: SearchResult }) => {
     const imageUrl = item.images && item.images.length > 0 ? getImageUrl(item.images[0], 200, 200) : null;
     
@@ -364,6 +378,13 @@ export default function SearchScreen() {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.resultsContainer}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.tint}
+          />
+        }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <View style={[styles.emptyIcon, { backgroundColor: colors.neutral }]}>
