@@ -91,7 +91,6 @@ export default function HomeScreen() {
       discountedPrice: undefined,
       images: listing.images,
       category: listing.category,
-      slug: listing.slug, // Preserve the slug information
       stock: 1,
       isActive: listing.isAvailable ?? true,
       store: undefined,
