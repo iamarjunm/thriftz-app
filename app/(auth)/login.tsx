@@ -1,3 +1,4 @@
+import Aurora from "@/components/Aurora";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
@@ -5,21 +6,25 @@ import { sanityClient } from "@/lib/sanity";
 import { Link, router } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -108,164 +113,199 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      <View style={styles.content}>
-        {/* Logo/Header */}
-        <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <IconSymbol size={40} name="storefront.fill" color="#000" />
-          </View>
-          <ThemedText style={styles.title}>Welcome Back</ThemedText>
-          <ThemedText style={styles.subtitle}>Sign in to Thriftz</ThemedText>
-        </View>
-
-        {/* Email Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Email</ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your full email or username"
-            placeholderTextColor="#999"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            editable={!loading}
-          />
-        </View>
-
-        {/* Password Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Password</ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter password"
-            placeholderTextColor="#999"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            editable={!loading}
-          />
-        </View>
-
-        {/* Login Button */}
-        <TouchableOpacity
-          style={[styles.loginButton, loading && styles.loginButtonDisabled]}
-          onPress={handleLogin}
-          disabled={loading}
-          activeOpacity={0.8}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <ThemedText style={styles.loginButtonText}>Sign In</ThemedText>
-          )}
-        </TouchableOpacity>
-
-        {/* Sign Up Link */}
-        <View style={styles.signupContainer}>
-          <ThemedText style={styles.signupText}>
-            Don't have an account?{" "}
-          </ThemedText>
-          <Link href="/(auth)/signup" asChild>
-            <TouchableOpacity disabled={loading}>
-              <ThemedText style={styles.signupLink}>Create Account</ThemedText>
-            </TouchableOpacity>
-          </Link>
-        </View>
+    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      {/* Aurora Background - Upper Half */}
+      <View style={styles.auroraContainer}>
+        <Aurora 
+          colorStops={["#ed66ff", "#a4a3f0", "#5227FF"]}
+          blend={0.5}
+          amplitude={1.0}
+          speed={1.4}
+        />
       </View>
-    </KeyboardAvoidingView>
+       
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboardContainer}
+      >
+        <ScrollView 
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.content}>
+            {/* Logo/Header */}
+            <View style={styles.header}>
+              <View style={styles.logoContainer}>
+                <IconSymbol size={44} name="storefront.fill" color="#000" />
+              </View>
+              <ThemedText style={styles.title}>Welcome Back</ThemedText>
+              <ThemedText style={styles.subtitle}>Sign in to Thriftz</ThemedText>
+            </View>
+
+            {/* Email Input */}
+            <View style={styles.inputContainer}>
+              <ThemedText style={styles.label}>Email</ThemedText>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your full email or username"
+                placeholderTextColor="#C0C0C0"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                editable={!loading}
+              />
+            </View>
+
+            {/* Password Input */}
+            <View style={styles.inputContainer}>
+              <ThemedText style={styles.label}>Password</ThemedText>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter password"
+                placeholderTextColor="#C0C0C0"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                editable={!loading}
+              />
+            </View>
+
+            {/* Login Button */}
+            <TouchableOpacity
+              style={[styles.loginButton, loading && styles.loginButtonDisabled]}
+              onPress={handleLogin}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <ThemedText style={styles.loginButtonText}>Sign In</ThemedText>
+              )}
+            </TouchableOpacity>
+
+            {/* Sign Up Link */}
+            <View style={styles.signupContainer}>
+              <ThemedText style={styles.signupText}>
+                Don't have an account?{" "}
+              </ThemedText>
+              <Link href="/(auth)/signup" asChild>
+                <TouchableOpacity disabled={loading}>
+                  <ThemedText style={styles.signupLink}>Create Account</ThemedText>
+                </TouchableOpacity>
+              </Link>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#000000",
+  },
+  auroraContainer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "50%",
+    overflow: "hidden",
+  },
+  keyboardContainer: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
   },
   content: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingVertical: 20,
-    justifyContent: "center",
+    paddingHorizontal: 32,
+    paddingVertical: 40,
   },
   header: {
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 48,
+    paddingHorizontal: 20,
   },
   logoContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#f5f5f5",
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 8,
   },
   title: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#000",
-    marginBottom: 2,
+    fontSize: 32,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginBottom: 4,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 12,
-    color: "#666",
-  },
-  emailInputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f8f8f8",
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-  },
-  emailInput: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: "#000",
-  },
-  emailSuffix: {
     fontSize: 14,
-    color: "#666",
+    color: "rgba(255, 255, 255, 0.8)",
+    letterSpacing: 0.3,
   },
   inputContainer: {
-    marginBottom: 8,
+    marginBottom: 24,
   },
   label: {
-    fontSize: 12,
-    fontWeight: "600",
-    marginBottom: 4,
-    color: "#333",
+    fontSize: 10,
+    fontWeight: "700",
+    marginBottom: 8,
+    color: "rgba(255, 255, 255, 0.9)",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
   },
   input: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    backgroundColor: "#f8f8f8",
-    fontSize: 13,
-    color: "#000",
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    fontSize: 16,
+    color: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: "rgba(255, 255, 255, 0.2)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 2,
   },
   loginButton: {
-    paddingVertical: 12,
-    borderRadius: 6,
-    backgroundColor: "#000",
+    paddingVertical: 16,
+    borderRadius: 14,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 6,
   },
   loginButtonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   loginButtonText: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: "600",
-    color: "#fff",
+    color: "#000000",
+    letterSpacing: 0.5,
   },
   signupContainer: {
     flexDirection: "row",
@@ -273,12 +313,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   signupText: {
-    fontSize: 12,
-    color: "#666",
+    fontSize: 14,
+    color: "rgba(255, 255, 255, 0.7)",
   },
   signupLink: {
-    fontSize: 12,
-    color: "#000",
+    fontSize: 14,
+    color: "rgba(255, 255, 255, 0.9)",
     fontWeight: "600",
   },
 });

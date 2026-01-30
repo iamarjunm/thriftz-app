@@ -51,8 +51,16 @@ export default function HomeScreen() {
   const featuredSpotlightOpacity = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  const { products: miniProducts, refetch: refetchMiniStores, loading: miniLoading } = useMiniStoreProducts();
-  const { products: listings, refetch: refetchListings, loading: listingsLoading } = useProductListings();
+  const {
+    products: miniProducts,
+    refetch: refetchMiniStores,
+    loading: miniLoading,
+  } = useMiniStoreProducts();
+  const {
+    products: listings,
+    refetch: refetchListings,
+    loading: listingsLoading,
+  } = useProductListings();
 
   // Determine if initial load is complete
   const isInitialLoading = miniLoading || listingsLoading;
@@ -60,10 +68,7 @@ export default function HomeScreen() {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([
-        refetchMiniStores?.(),
-        refetchListings?.(),
-      ]);
+      await Promise.all([refetchMiniStores?.(), refetchListings?.()]);
     } finally {
       setRefreshing(false);
     }
@@ -86,6 +91,7 @@ export default function HomeScreen() {
       discountedPrice: undefined,
       images: listing.images,
       category: listing.category,
+      slug: listing.slug, // Preserve the slug information
       stock: 1,
       isActive: listing.isAvailable ?? true,
       store: undefined,
@@ -213,79 +219,82 @@ export default function HomeScreen() {
             />
           }
         >
-        {/* Promo carousel */}
-        <PromoCarousel />
+          {/* Promo carousel */}
+          <PromoCarousel />
 
-        <View style={styles.sectionRow}>
-          <ThemedText
-            style={[styles.sectionTitle, { color: BRAND_THEME.primary }]}
-          >
-            Categories
-          </ThemedText>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => router.push("/search")}
-          >
-            <IconSymbol
-              name="chevron.right"
-              size={18}
-              color={BRAND_THEME.secondary}
-            />
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoriesRow}
-        >
-          {categories.map((c) => (
-            <Pressable
-              key={c.label}
-              style={styles.categoryItem}
-              onPress={() =>
-                router.push({
-                  pathname: "/buy-lend",
-                  params: { category: c.value },
-                } as any)
-              }
+          <View style={styles.sectionRow}>
+            <ThemedText
+              style={[styles.sectionTitle, { color: BRAND_THEME.primary }]}
             >
-              <View
-                style={[
-                  styles.categoryIcon,
-                  { backgroundColor: BRAND_THEME.glassWhite },
-                ]}
+              Categories
+            </ThemedText>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => router.push("/search")}
+            >
+              <IconSymbol
+                name="chevron.right"
+                size={18}
+                color={BRAND_THEME.secondary}
+              />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoriesRow}
+          >
+            {categories.map((c) => (
+              <Pressable
+                key={c.label}
+                style={styles.categoryItem}
+                onPress={() =>
+                  router.push({
+                    pathname: "/buy-lend",
+                    params: { category: c.value },
+                  } as any)
+                }
               >
-                <IconSymbol
-                  name={c.icon as any}
-                  size={22}
-                  color={BRAND_THEME.primary}
-                />
-              </View>
-              <ThemedText
-                style={[styles.categoryLabel, { color: BRAND_THEME.graphite }]}
-              >
-                {c.label}
-              </ThemedText>
-            </Pressable>
-          ))}
-        </ScrollView>
+                <View
+                  style={[
+                    styles.categoryIcon,
+                    { backgroundColor: BRAND_THEME.glassWhite },
+                  ]}
+                >
+                  <IconSymbol
+                    name={c.icon as any}
+                    size={22}
+                    color={BRAND_THEME.primary}
+                  />
+                </View>
+                <ThemedText
+                  style={[
+                    styles.categoryLabel,
+                    { color: BRAND_THEME.graphite },
+                  ]}
+                >
+                  {c.label}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </ScrollView>
 
-        <ProductCarousel
-          title="Featured listings"
-          data={featuredProducts}
-          onSeeAll={() => router.push("/buy-lend-search")}
-        />
+          <ProductCarousel
+            title="Featured listings"
+            data={featuredProducts}
+            onSeeAll={() => router.push("/buy-lend-search")}
+          />
 
-        <ProductCarousel
-          title="Featured products"
-          data={shuffledMiniStores.slice(0, 8)}
-          onSeeAll={() => router.push("/mini-store-search")}
-        />
+          <ProductCarousel
+            title="Featured products"
+            data={shuffledMiniStores.slice(0, 8)}
+            onSeeAll={() => router.push("/mini-store-search")}
+          />
 
-        <WishlistPreview />
+          <WishlistPreview />
 
-        <View style={{ height: 8 }} />
+          <View style={{ height: 8 }} />
         </Animated.ScrollView>
       )}
 
