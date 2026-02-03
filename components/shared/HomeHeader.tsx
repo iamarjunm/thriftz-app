@@ -5,7 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useUnreadMessages } from "@/contexts/UnreadMessagesContext";
 import { getUserProfile } from "@/lib/sanity";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Image,
   Pressable,

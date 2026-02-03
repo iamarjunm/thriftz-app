@@ -1,10 +1,10 @@
 import { initializeApp } from 'firebase/app';
-import { 
-  getAuth, 
+import {
+  getAuth,
   initializeAuth,
   GoogleAuthProvider,
-  browserLocalPersistence,
-  Auth
+  getReactNativePersistence,
+  Auth,
 } from 'firebase/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
@@ -22,13 +22,12 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// For React Native, we'll use AsyncStorage manually since getReactNativePersistence
-// is not available in this Firebase version
+// For React Native, use AsyncStorage-backed persistence to keep users signed in
 let auth: Auth;
 try {
   // Try to initialize with React Native persistence
   auth = initializeAuth(app, {
-    persistence: browserLocalPersistence, // Fallback persistence
+    persistence: getReactNativePersistence(AsyncStorage),
   });
 } catch (error) {
   // If already initialized, get the existing instance

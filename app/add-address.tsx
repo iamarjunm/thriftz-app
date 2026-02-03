@@ -1,11 +1,22 @@
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useTheme } from '@/contexts/ThemeContext';
-import { sanityClient } from '@/lib/sanity';
-import { ensureUserProfileDocId, getUid } from '@/lib/userProfileUtils';
-import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useTheme } from "@/contexts/ThemeContext";
+import { sanityClient } from "@/lib/sanity";
+import { ensureUserProfileDocId, getUid } from "@/lib/userProfileUtils";
+import { useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 type ShippingAddress = {
   customerName: string;
@@ -24,13 +35,13 @@ export default function AddAddressScreen() {
 
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<ShippingAddress>({
-    customerName: '',
-    customerPhone: '',
-    shippingAddress: '',
-    shippingCity: '',
-    shippingState: '',
-    shippingPincode: '',
-    deliveryInstructions: '',
+    customerName: "",
+    customerPhone: "",
+    shippingAddress: "",
+    shippingCity: "",
+    shippingState: "",
+    shippingPincode: "",
+    deliveryInstructions: "",
   });
 
   const footerPaddingBottom = Math.max(insets.bottom, 12);
@@ -44,13 +55,13 @@ export default function AddAddressScreen() {
       if (!existing) return;
 
       setForm({
-        customerName: String(existing.customerName || ''),
-        customerPhone: String(existing.customerPhone || ''),
-        shippingAddress: String(existing.shippingAddress || ''),
-        shippingCity: String(existing.shippingCity || ''),
-        shippingState: String(existing.shippingState || ''),
-        shippingPincode: String(existing.shippingPincode || ''),
-        deliveryInstructions: String(existing.deliveryInstructions || ''),
+        customerName: String(existing.customerName || ""),
+        customerPhone: String(existing.customerPhone || ""),
+        shippingAddress: String(existing.shippingAddress || ""),
+        shippingCity: String(existing.shippingCity || ""),
+        shippingState: String(existing.shippingState || ""),
+        shippingPincode: String(existing.shippingPincode || ""),
+        deliveryInstructions: String(existing.deliveryInstructions || ""),
       });
     } catch {
       // ignore
@@ -74,7 +85,7 @@ export default function AddAddressScreen() {
 
   const save = useCallback(async () => {
     if (!canSave) {
-      Alert.alert('Incomplete address', 'Please fill all required fields.');
+      Alert.alert("Incomplete address", "Please fill all required fields.");
       return;
     }
     setLoading(true);
@@ -92,33 +103,45 @@ export default function AddAddressScreen() {
             shippingCity: form.shippingCity.trim(),
             shippingState: form.shippingState.trim(),
             shippingPincode: form.shippingPincode.trim(),
-            deliveryInstructions: form.deliveryInstructions?.trim() || '',
+            deliveryInstructions: form.deliveryInstructions?.trim() || "",
           },
         })
         .commit();
 
       router.back();
     } catch (e: any) {
-      Alert.alert('Failed to save', e?.message || 'Please try again.');
+      Alert.alert("Failed to save", e?.message || "Please try again.");
     } finally {
       setLoading(false);
     }
   }, [canSave, form, router]);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.card }]}> 
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: colors.border, backgroundColor: colors.card },
+        ]}
+      >
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: colors.background }]}
           onPress={() => router.back()}
         >
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Delivery Address</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>
+          Delivery Address
+        </Text>
         <View style={styles.headerPlaceholder} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <Field
           label="Full Name"
           value={form.customerName}
@@ -155,19 +178,35 @@ export default function AddAddressScreen() {
           label="Pincode"
           keyboardType="number-pad"
           value={form.shippingPincode}
-          onChangeText={(v) => setForm((p) => ({ ...p, shippingPincode: v.replace(/\D/g, '').slice(0, 6) }))}
+          onChangeText={(v) =>
+            setForm((p) => ({
+              ...p,
+              shippingPincode: v.replace(/\D/g, "").slice(0, 6),
+            }))
+          }
           colors={colors}
         />
         <Field
           label="Delivery Instructions (optional)"
           multiline
-          value={form.deliveryInstructions || ''}
-          onChangeText={(v) => setForm((p) => ({ ...p, deliveryInstructions: v }))}
+          value={form.deliveryInstructions || ""}
+          onChangeText={(v) =>
+            setForm((p) => ({ ...p, deliveryInstructions: v }))
+          }
           colors={colors}
         />
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: footerPaddingBottom, borderTopColor: colors.border, backgroundColor: colors.card }]}> 
+      <View
+        style={[
+          styles.footer,
+          {
+            paddingBottom: footerPaddingBottom,
+            borderTopColor: colors.border,
+            backgroundColor: colors.card,
+          },
+        ]}
+      >
         <TouchableOpacity
           style={[
             styles.saveButton,
@@ -181,7 +220,7 @@ export default function AddAddressScreen() {
           activeOpacity={0.8}
         >
           <Text style={styles.saveText}>
-            {loading ? 'Saving...' : 'Save Address'}
+            {loading ? "Saving..." : "Save Address"}
           </Text>
         </TouchableOpacity>
       </View>
@@ -215,7 +254,7 @@ function Field({
             backgroundColor: colors.card,
             color: colors.text,
             height: multiline ? 96 : 48,
-            textAlignVertical: multiline ? 'top' : 'center',
+            textAlignVertical: multiline ? "top" : "center",
           },
         ]}
         placeholderTextColor={colors.textSecondary}
@@ -231,9 +270,9 @@ function Field({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
@@ -242,10 +281,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  headerTitle: { fontSize: 20, fontWeight: '700' },
+  headerTitle: { fontSize: 20, fontWeight: "700" },
   headerPlaceholder: { width: 40 },
   content: {
     paddingHorizontal: 16,
@@ -253,7 +292,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   field: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700' },
+  label: { fontSize: 13, fontWeight: "700" },
   input: {
     borderWidth: 1,
     borderRadius: 14,
@@ -269,8 +308,8 @@ const styles = StyleSheet.create({
   saveButton: {
     paddingVertical: 14,
     borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  saveText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  saveText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
 });

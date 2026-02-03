@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Image, ScrollView } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 
 const BRAND_THEME = {
   primary: "#2B0A3D",

@@ -19,7 +19,7 @@ export async function ensureUserProfileDocId(uid: string): Promise<string> {
   // First check if profile exists
   const existing = await sanityClient.fetch<{ _id: string } | null>(
     `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
-    { uid }
+    { uid },
   );
 
   if (existing?._id) {

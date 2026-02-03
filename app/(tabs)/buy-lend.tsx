@@ -72,7 +72,6 @@ export default function BuyLendScreen() {
     setViewMode("grid");
   }, [params?.category]);
 
-
   const handleSearchPress = useCallback(() => {
     router.push("/buy-lend-search");
   }, [router]);

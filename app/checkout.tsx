@@ -3,24 +3,23 @@ import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useCart } from "@/contexts/CartContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { sanityClient } from "@/lib/sanity";
-import { ensureUserProfileDocId, getUid } from "@/lib/userProfileUtils";
 import { auth } from "@/lib/firebase";
+import { sanityClient } from "@/lib/sanity";
 import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 type ShippingAddress = {
@@ -32,6 +31,35 @@ type ShippingAddress = {
   shippingPincode: string;
   deliveryInstructions?: string;
 };
+
+async function getUid() {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Not authenticated");
+  return String(user.uid);
+}
+
+async function ensureUserProfileDocId(uid: string) {
+  const existing = await sanityClient.fetch<{ _id: string } | null>(
+    `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
+    { uid },
+  );
+  if (existing?._id) return existing._id;
+
+  const created = await sanityClient.create({
+    _type: "userProfile",
+    uid,
+    fullName: auth.currentUser?.displayName || "User",
+    email: auth.currentUser?.email || "",
+    phone: "",
+    joinedDate: new Date().toISOString(),
+    monthlyListingsUsed: 0,
+    monthlyProductAdsUsed: 0,
+    lastListingReset: new Date().toISOString(),
+    extraListingsPurchased: 0,
+    cartItems: [],
+  });
+  return created._id;
+}
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -73,6 +101,12 @@ export default function CheckoutScreen() {
   useEffect(() => {
     loadAddress();
   }, [loadAddress]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadAddress();
+    }, [loadAddress]),
+  );
 
   const subtotal = useMemo(
     () =>
@@ -126,6 +160,7 @@ export default function CheckoutScreen() {
     if (!user) throw new Error("Not authenticated");
     if (!address) throw new Error("Please add a delivery address");
     if (!hasItems) throw new Error("Your cart is empty");
+    if (total <= 0) throw new Error("Order total must be greater than 0");
 
     const order = await createRazorpayOrder(total);
 
@@ -135,11 +170,17 @@ export default function CheckoutScreen() {
 
     try {
       // Dynamic import to avoid module loading issues
-      const RazorpayCheckout = (await import('react-native-razorpay')).default;
-      
+      const RazorpayCheckout = (await import("react-native-razorpay")).default;
+
       if (!RazorpayCheckout) {
-        throw new Error('Razorpay module not available. Please restart the app.');
+        throw new Error(
+          "Razorpay module not available. Please restart the app.",
+        );
       }
+
+      const rawContact = String(address.customerPhone || "");
+      const digitsOnly = rawContact.replace(/\D/g, "");
+      const sanitizedContact = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : "";
 
       const options = {
         key: razorpayKey,
@@ -148,12 +189,12 @@ export default function CheckoutScreen() {
         currency: order.currency || "INR",
         name: user.displayName || address.customerName || "Customer",
         email: user.email || "",
-        contact: address.customerPhone || "",
+        contact: sanitizedContact || undefined,
         description: `Order #${order.id}`,
         prefill: {
           name: user.displayName || address.customerName || "Customer",
           email: user.email || "",
-          contact: address.customerPhone || "",
+          contact: sanitizedContact || undefined,
         },
         notes: {
           userId: user.uid,
@@ -187,13 +228,24 @@ export default function CheckoutScreen() {
           })
           .catch((error: any) => {
             console.error("🔸 Razorpay error:", error);
-            if (error.code === "E_CANCELLED") {
+            const reason = error?.error?.reason || error?.reason;
+            if (reason === "payment_cancelled" || error.code === "E_CANCELLED") {
               reject(new Error("Payment cancelled by user"));
-            } else {
-              reject(
-                new Error(`Payment failed: ${error.message || "Unknown error"}`),
-              );
+              return;
             }
+
+            const description =
+              error?.error?.description || error?.description || error?.message || "Unknown error";
+            const code = error?.error?.code || error?.code;
+            const detailReason = error?.error?.reason || error?.reason;
+            const details = [
+              code ? `Code: ${code}` : null,
+              detailReason ? `Reason: ${detailReason}` : null,
+            ]
+              .filter(Boolean)
+              .join("\n");
+
+            reject(new Error(details ? `${description}\n${details}` : description));
           });
       });
     } catch (error: any) {

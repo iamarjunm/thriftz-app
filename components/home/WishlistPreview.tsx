@@ -5,7 +5,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useProductListings } from "@/hooks/useProductListings";
 import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
-import React, { useMemo, useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 
 function WishlistPreviewComponent() {
@@ -17,10 +17,8 @@ function WishlistPreviewComponent() {
   // Memoize wishlist items to prevent unnecessary re-renders
   const wishlistItems = useMemo(
     () =>
-      listings
-        .filter((listing) => wishlistIds.has(listing._id))
-        .slice(0, 4),
-    [listings, wishlistIds]
+      listings.filter((listing) => wishlistIds.has(listing._id)).slice(0, 4),
+    [listings, wishlistIds],
   );
 
   const handleProductPress = useCallback(
@@ -30,7 +28,7 @@ function WishlistPreviewComponent() {
         router.push(`/product/buy-lend/${product.slug.current}`);
       }
     },
-    [listings, router]
+    [listings, router],
   );
 
   if (wishlistItems.length === 0) {
@@ -71,13 +69,22 @@ function WishlistPreviewComponent() {
           >
             {item.images && item.images.length > 0 ? (
               <Image
-                source={{ uri: getImageUrl(item.images[0], 200, 200) || '' }}
+                source={{ uri: getImageUrl(item.images[0], 200, 200) || "" }}
                 style={styles.productImage}
                 resizeMode="cover"
               />
             ) : (
-              <View style={[styles.imageContainer, { backgroundColor: colors.background }]}>
-                <IconSymbol name="heart" size={20} color={colors.textSecondary} />
+              <View
+                style={[
+                  styles.imageContainer,
+                  { backgroundColor: colors.background },
+                ]}
+              >
+                <IconSymbol
+                  name="heart"
+                  size={20}
+                  color={colors.textSecondary}
+                />
               </View>
             )}
             <View style={styles.itemInfo}>
