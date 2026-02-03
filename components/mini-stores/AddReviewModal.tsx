@@ -89,7 +89,22 @@ export function AddReviewModal({
       Alert.alert("Success", "Your review has been published successfully!");
       handleClose();
     } else {
-      Alert.alert("Error", "Failed to submit review. Please try again.");
+      if (result.canReview === false) {
+        Alert.alert(
+          "Purchase Required",
+          result.error || "You can only review stores you have purchased from.",
+          [
+            {
+              text: "OK",
+              onPress: () => {
+                handleClose();
+              },
+            },
+          ],
+        );
+      } else {
+        Alert.alert("Error", "Failed to submit review. Please try again.");
+      }
     }
   };
 

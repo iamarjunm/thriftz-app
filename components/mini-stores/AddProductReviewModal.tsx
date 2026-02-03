@@ -121,10 +121,25 @@ export function AddProductReviewModal({
           ],
         );
       } else {
-        Alert.alert(
-          "Error",
-          result.error || "Failed to submit review. Please try again.",
-        );
+        if (result.canReview === false) {
+          Alert.alert(
+            "Purchase Required",
+            result.error || "You can only review products from stores you have purchased from.",
+            [
+              {
+                text: "OK",
+                onPress: () => {
+                  handleClose();
+                },
+              },
+            ],
+          );
+        } else {
+          Alert.alert(
+            "Error",
+            result.error || "Failed to submit review. Please try again.",
+          );
+        }
       }
     } catch (error) {
       Alert.alert("Error", "Failed to submit review. Please try again.");

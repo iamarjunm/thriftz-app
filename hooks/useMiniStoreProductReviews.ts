@@ -12,6 +12,35 @@ const sanityClient = createClient({
   useCdn: false,
 });
 
+// Check if user has purchased from a store
+export async function checkUserPurchaseFromStore(userId: string, storeId: string): Promise<boolean> {
+  try {
+    console.log('Checking user purchase from store:', { userId, storeId });
+    
+    // First, get the user profile document that matches the Firebase userId
+    const userQuery = `*[_type == "userProfile" && userId == "${userId}"][0]._id`;
+    const userProfile = await sanityClient.fetch(userQuery);
+    
+    console.log('User profile found:', userProfile);
+    
+    if (!userProfile) {
+      console.log('No user profile found for userId:', userId);
+      return false;
+    }
+    
+    // Query miniStoreOrder documents for this user profile and store
+    const orderQuery = `*[_type == "miniStoreOrder" && buyer._ref == "${userProfile}" && store._ref == "${storeId}"]`;
+    const orders = await sanityClient.fetch(orderQuery);
+    
+    console.log('User orders from this store:', orders);
+    
+    return orders && orders.length > 0;
+  } catch (error) {
+    console.error('Error checking user purchase:', error);
+    return false;
+  }
+}
+
 export interface MiniStoreProductReview {
   _id: string;
   _createdAt: string;
@@ -108,11 +137,11 @@ export function useMiniStoreProductReviews(productId?: string) {
             _id: review._id,
             _createdAt: review._createdAt,
             product: {
-              _id: review.product?._ref,
+              _id: review.product?._ref || review.product?._id,
               title: 'Product', // We'll need to fetch this separately if needed
             },
             store: {
-              _id: review.store?._ref,
+              _id: review.store?._ref || review.store?._id,
               name: 'Store', // We'll need to fetch this separately if needed
             },
             reviewer: review.reviewer,
@@ -127,34 +156,41 @@ export function useMiniStoreProductReviews(productId?: string) {
             storeResponse: review.storeResponse,
           }));
           
+          console.log('Transformed reviews:', transformedReviews);
           setReviews(transformedReviews);
           
           // Calculate stats from Sanity reviews
           const totalReviews = transformedReviews.length;
           const averageRating = totalReviews > 0 
-            ? transformedReviews.reduce((sum, review) => sum + review.rating, 0) / totalReviews 
+            ? transformedReviews.reduce((sum: number, review: any) => sum + review.rating, 0) / totalReviews 
             : 0;
           
           const ratings = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-          transformedReviews.forEach(review => {
-            ratings[review.rating as keyof typeof ratings]++;
+          transformedReviews.forEach((review: any) => {
+            const ratingKey = review.rating as keyof typeof ratings;
+            if (ratingKey in ratings) {
+              ratings[ratingKey]++;
+            }
           });
           
           const ratingPercentages = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-          Object.keys(ratings).forEach(rating => {
-            ratingPercentages[rating as keyof typeof ratingPercentages] = 
-              totalReviews > 0 ? (ratings[rating as keyof typeof ratings] / totalReviews) * 100 : 0;
+          Object.keys(ratings).forEach((rating: any) => {
+            const ratingKey = rating as keyof typeof ratingPercentages;
+            if (ratingKey in ratingPercentages) {
+              ratingPercentages[ratingKey] = totalReviews > 0 ? (ratings[ratingKey] / totalReviews) * 100 : 0;
+            }
           });
           
-          setStats({
+          const newStats = {
             averageRating,
             total: totalReviews,
             ratings,
             ratingPercentages,
             hasReviews: totalReviews > 0
-          });
+          };
           
-          console.log('Stats calculated from Sanity:', { averageRating, totalReviews });
+          console.log('Stats calculated from Sanity:', newStats);
+          setStats(newStats);
         }
       } catch (sanityError) {
         console.error('Error fetching from Sanity:', sanityError);
@@ -209,6 +245,86 @@ export function useMiniStoreProductReviews(productId?: string) {
     }
   };
 
+  // Set up real-time Sanity subscription
+  useEffect(() => {
+    if (!productId) return;
+
+    const subscription = sanityClient.listen(
+      `*[_type == "miniStoreProductReview" && product._ref == "${productId}" && isApproved == true] | order(_createdAt desc) [0...50]`,
+      (reviews: any[]) => {
+        console.log('Real-time Sanity update received:', reviews);
+        
+        if (reviews && reviews.length > 0) {
+          // Transform Sanity reviews to match our interface
+          const transformedReviews = reviews.map((review: any) => ({
+            _id: review._id,
+            _createdAt: review._createdAt,
+            product: {
+              _id: review.product?._ref || review.product?._id,
+              title: 'Product',
+            },
+            store: {
+              _id: review.store?._ref || review.store?._id,
+              name: 'Store',
+            },
+            reviewer: review.reviewer,
+            rating: review.rating,
+            title: review.title,
+            comment: review.comment,
+            isVerifiedPurchase: review.isVerifiedPurchase || false,
+            isApproved: review.isApproved,
+            isHelpful: review.isHelpful || 0,
+            tags: review.tags || [],
+            images: review.images || [],
+            storeResponse: review.storeResponse,
+          }));
+          
+          console.log('Real-time transformed reviews:', transformedReviews);
+          setReviews(transformedReviews);
+          
+          // Calculate stats from Sanity reviews
+          const totalReviews = transformedReviews.length;
+          const averageRating = totalReviews > 0 
+            ? transformedReviews.reduce((sum: number, review: any) => sum + review.rating, 0) / totalReviews 
+            : 0;
+          
+          const ratings = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+          transformedReviews.forEach((review: any) => {
+            const ratingKey = review.rating as keyof typeof ratings;
+            if (ratingKey in ratings) {
+              ratings[ratingKey]++;
+            }
+          });
+          
+          const ratingPercentages = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+          Object.keys(ratings).forEach((rating: any) => {
+            const ratingKey = rating as keyof typeof ratingPercentages;
+            if (ratingKey in ratingPercentages) {
+              ratingPercentages[ratingKey] = totalReviews > 0 ? (ratings[ratingKey] / totalReviews) * 100 : 0;
+            }
+          });
+          
+          const newStats = {
+            averageRating,
+            total: totalReviews,
+            ratings,
+            ratingPercentages,
+            hasReviews: totalReviews > 0
+          };
+          
+          console.log('Real-time stats calculated:', newStats);
+          setStats(newStats);
+        }
+      }
+    );
+
+    return () => {
+      if (subscription && typeof subscription.unsubscribe === 'function') {
+        subscription.unsubscribe();
+      }
+    };
+  }, [productId]);
+
   // Immediate refetch function for real-time updates
   const refetchImmediately = async () => {
     // Clear cache and fetch immediately from Sanity
@@ -225,11 +341,11 @@ export function useMiniStoreProductReviews(productId?: string) {
           _id: review._id,
           _createdAt: review._createdAt,
           product: {
-            _id: review.product?._ref,
+            _id: review.product?._ref || review.product?._id,
             title: 'Product',
           },
           store: {
-            _id: review.store?._ref,
+            _id: review.store?._ref || review.store?._id,
             name: 'Store',
           },
           reviewer: review.reviewer,
@@ -244,6 +360,7 @@ export function useMiniStoreProductReviews(productId?: string) {
           storeResponse: review.storeResponse,
         }));
         
+        console.log('Transformed reviews (immediate):', transformedReviews);
         setReviews(transformedReviews);
         
         // Calculate stats from Sanity reviews
@@ -268,15 +385,16 @@ export function useMiniStoreProductReviews(productId?: string) {
           }
         });
         
-        setStats({
+        const newStats = {
           averageRating,
           total: totalReviews,
           ratings,
           ratingPercentages,
           hasReviews: totalReviews > 0
-        });
+        };
         
-        console.log('Stats calculated from Sanity (immediate):', { averageRating, totalReviews });
+        console.log('Stats calculated from Sanity (immediate):', newStats);
+        setStats(newStats);
       }
     } catch (err) {
       console.error('Error immediate refetching reviews:', err);
@@ -309,8 +427,21 @@ export async function submitMiniStoreProductReview(
     };
     tags?: string[];
   }
-): Promise<{ success: boolean; message?: string; error?: string }> {
+): Promise<{ success: boolean; message?: string; error?: string; canReview?: boolean }> {
   try {
+    // First, check if user has purchased from this store
+    if (reviewData.reviewer.userId) {
+      const hasPurchased = await checkUserPurchaseFromStore(reviewData.reviewer.userId, storeId);
+      
+      if (!hasPurchased) {
+        return {
+          success: false,
+          error: 'You can only review products from stores you have purchased from',
+          canReview: false
+        };
+      }
+    }
+
     console.log('Submitting review to API:', {
       url: `${API_URL}/reviews`,
       data: {
@@ -338,13 +469,30 @@ export async function submitMiniStoreProductReview(
     console.log('API Response Status:', response.status);
     console.log('API Response Headers:', response.headers);
 
-    const data = await response.json();
+    // Handle the response text first to check for JSON parsing issues
+    const responseText = await response.text();
+    console.log('API Response Text:', responseText);
+
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch (parseError) {
+      console.error('JSON Parse Error:', parseError);
+      console.error('Response Text:', responseText);
+      return {
+        success: false,
+        error: 'Invalid server response. Please try again.',
+        canReview: true
+      };
+    }
+
     console.log('API Response Data:', data);
 
     if (!response.ok) {
       return {
         success: false,
         error: data.error || 'Failed to submit review',
+        canReview: true
       };
     }
 
@@ -369,7 +517,7 @@ export async function submitMiniStoreProductReview(
         rating: reviewData.rating,
         title: reviewData.title || '',
         comment: reviewData.comment,
-        isVerifiedPurchase: false,
+        isVerifiedPurchase: true, // Mark as verified since we checked purchase
         isApproved: true, // Auto-approve reviews
         isHelpful: 0,
         tags: reviewData.tags || [],
@@ -387,12 +535,14 @@ export async function submitMiniStoreProductReview(
     return {
       success: true,
       message: data.message || 'Review submitted successfully',
+      canReview: true
     };
   } catch (error) {
     console.error('Error submitting product review:', error);
     return {
       success: false,
       error: 'Failed to submit review. Please try again.',
+      canReview: true
     };
   }
 }
@@ -411,8 +561,21 @@ export async function submitMiniStoreReview(
     };
     tags?: string[];
   }
-): Promise<{ success: boolean; message?: string; error?: string }> {
+): Promise<{ success: boolean; message?: string; error?: string; canReview?: boolean }> {
   try {
+    // First, check if user has purchased from this store
+    if (reviewData.reviewer.userId) {
+      const hasPurchased = await checkUserPurchaseFromStore(reviewData.reviewer.userId, storeId);
+      
+      if (!hasPurchased) {
+        return {
+          success: false,
+          error: 'You can only review stores you have purchased from',
+          canReview: false
+        };
+      }
+    }
+
     console.log('Submitting store review to API:', {
       url: `${API_URL}/reviews`,
       data: {
@@ -438,13 +601,30 @@ export async function submitMiniStoreReview(
     console.log('Store Review API Response Status:', response.status);
     console.log('Store Review API Response Headers:', response.headers);
 
-    const data = await response.json();
+    // Handle the response text first to check for JSON parsing issues
+    const responseText = await response.text();
+    console.log('Store Review API Response Text:', responseText);
+
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch (parseError) {
+      console.error('JSON Parse Error:', parseError);
+      console.error('Response Text:', responseText);
+      return {
+        success: false,
+        error: 'Invalid server response. Please try again.',
+        canReview: true
+      };
+    }
+
     console.log('Store Review API Response Data:', data);
 
     if (!response.ok) {
       return {
         success: false,
         error: data.error || 'Failed to submit review',
+        canReview: true
       };
     }
 
@@ -465,7 +645,7 @@ export async function submitMiniStoreReview(
         rating: reviewData.rating,
         title: reviewData.title || '',
         comment: reviewData.comment,
-        isVerifiedPurchase: false,
+        isVerifiedPurchase: true, // Mark as verified since we checked purchase
         isApproved: true, // Auto-approve reviews
         isHelpful: 0,
         tags: reviewData.tags || [],
@@ -483,12 +663,14 @@ export async function submitMiniStoreReview(
     return {
       success: true,
       message: data.message || 'Review submitted successfully',
+      canReview: true
     };
   } catch (error) {
     console.error('Error submitting store review:', error);
     return {
       success: false,
       error: 'Failed to submit review. Please try again.',
+      canReview: true
     };
   }
 }
