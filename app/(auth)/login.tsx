@@ -23,11 +23,26 @@ export default function LoginScreen() {
   const [detectedCollege, setDetectedCollege] = useState<any>(null);
   const [showCollegeDialog, setShowCollegeDialog] = useState(false);
   const [colleges, setColleges] = useState<any[]>([]);
+  const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
+  const [messageTimer, setMessageTimer] = useState<any>(null);
   const { signIn } = useAuth();
   
   // Animation for logo
   const logoAnim = useState(new Animated.Value(0))[0];
   const titleAnim = useState(new Animated.Value(0))[0];
+  
+  // Random messages for college detection
+  const collegeMessages = [
+    "Welcome back to [College Name]! Ready to save some money?",
+    "Hey [College Name] student! Great deals await you!",
+    "[College Name] crew! Your thrift journey starts here!",
+    "What's popping at [College Name] today?",
+    "[College Name] fam! Time to thrift like a boss!",
+    "Elevate your style at [College Name]!",
+    "[College Name] genius! Your wallet will thank you!",
+    "[College Name] crew! New arrivals just for you!",
+    "Welcome back to [College Name]! Ready to save some money?"
+  ];
   
   // Liquid animation values
   const liquidAnim1 = useRef(new Animated.Value(0)).current;
@@ -118,6 +133,35 @@ export default function LoginScreen() {
     animateLiquid();
   }, []);
 
+  // Timer effect for cycling messages
+  useEffect(() => {
+    if (showCollegeDialog && detectedCollege && !detectedCollege.isGmail) {
+      // Clear any existing timer
+      if (messageTimer) {
+        clearTimeout(messageTimer);
+      }
+      
+      // Set new timer to cycle messages every 5 seconds
+      const timer = setTimeout(() => {
+        setCurrentMessageIndex((prevIndex) => (prevIndex + 1) % collegeMessages.length);
+      }, 5000);
+      
+      setMessageTimer(timer);
+      
+      return () => {
+        if (timer) {
+          clearTimeout(timer);
+        }
+      };
+    } else {
+      // Clear timer when dialog is hidden
+      if (messageTimer) {
+        clearTimeout(messageTimer);
+        setMessageTimer(null);
+      }
+    }
+  }, [showCollegeDialog, detectedCollege, currentMessageIndex]);
+
   // Handle email change to detect college
   const handleEmailChange = (text: string) => {
     setEmail(text);
@@ -138,6 +182,8 @@ export default function LoginScreen() {
       if (college) {
         setDetectedCollege({ ...college, isGmail: false });
         setShowCollegeDialog(true);
+        // Reset to random message index when college is detected
+        setCurrentMessageIndex(Math.floor(Math.random() * collegeMessages.length));
       } else {
         setDetectedCollege(null);
         setShowCollegeDialog(false);
@@ -332,8 +378,8 @@ export default function LoginScreen() {
               <View style={styles.dialogArrow}></View>
               <ThemedText style={styles.collegeDialogText}>
                 {detectedCollege.isGmail 
-                  ? "Bonjour! Login with your college email ID to experience Thriftz for Campus 🎓"
-                  : `What's up today in ${detectedCollege.name}! 🎓`
+                  ? "Bonjour! Login with your college email ID to experience Thriftz for Campus"
+                  : collegeMessages[currentMessageIndex].replace('[College Name]', detectedCollege.name)
                 }
               </ThemedText>
             </View>
