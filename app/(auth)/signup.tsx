@@ -35,6 +35,8 @@ export default function SignupScreen() {
   const [selectedCollege, setSelectedCollege] = useState<College | null>(null);
   const [colleges, setColleges] = useState<College[]>([]);
   const [showCollegeModal, setShowCollegeModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filteredColleges, setFilteredColleges] = useState(colleges);
   const [loading, setLoading] = useState(false);
   const [loadingColleges, setLoadingColleges] = useState(true);
   const { signUp } = useAuth();
@@ -49,6 +51,20 @@ export default function SignupScreen() {
   const liquidAnim3 = useRef(new Animated.Value(0)).current;
 
   // Fetch colleges on mount
+  // Filter colleges based on search query
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredColleges(colleges);
+    } else {
+      const filtered = colleges.filter(
+        (college) =>
+          college.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          college.emailDomain.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+      setFilteredColleges(filtered);
+    }
+  }, [searchQuery, colleges]);
+
   useEffect(() => {
     const fetchColleges = async () => {
       try {
@@ -531,45 +547,116 @@ export default function SignupScreen() {
                 </TouchableOpacity>
               </View>
 
+              {/* Search Bar */}
+              <View style={styles.searchContainer}>
+                <IconSymbol 
+                  size={20} 
+                  name="magnifyingglass" 
+                  color="#666" 
+                  style={styles.searchIcon}
+                />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search college name or email domain..."
+                  placeholderTextColor="#666"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                {searchQuery.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setSearchQuery('')}
+                    style={styles.clearButton}
+                  >
+                    <IconSymbol size={16} name="chevron.left" color="#666" />
+                  </TouchableOpacity>
+                )}
+              </View>
+
               {loadingColleges ? (
                 <View style={styles.loadingContainer}>
                   <ActivityIndicator size="large" color="#000" />
                 </View>
               ) : (
-                <FlatList
-                  data={colleges}
-                  keyExtractor={(item) => item._id}
-                  renderItem={({ item }) => (
-                    <TouchableOpacity
-                      style={[
-                        styles.collegeItem,
-                        selectedCollege?._id === item._id &&
-                          styles.collegeItemSelected,
-                      ]}
-                      onPress={() => {
-                        setSelectedCollege(item);
-                        setShowCollegeModal(false);
-                      }}
-                    >
-                      <View style={styles.collegeItemContent}>
-                        <ThemedText style={styles.collegeItemName}>
-                          {item.name}
-                        </ThemedText>
-                        <ThemedText style={styles.collegeItemDomain}>
-                          {item.emailDomain}
-                        </ThemedText>
-                      </View>
-                      {selectedCollege?._id === item._id && (
-                        <IconSymbol
-                          size={20}
-                          name="checkmark.circle"
-                          color="#000"
-                        />
+                <>
+                  {filteredColleges.length === 0 && searchQuery.trim() ? (
+                    <View style={styles.noResultsContainer}>
+                      <IconSymbol size={40} name="house.fill" color="#FF6B6B" />
+                      <ThemedText style={styles.noResultsText}>
+                        Don't see your college?
+                      </ThemedText>
+                      <ThemedText style={styles.noResultsSubText}>
+                        Click here to bring Thriftz on your campus
+                      </ThemedText>
+                      <Link href="/(auth)/request-college" asChild>
+                        <TouchableOpacity
+                          style={styles.requestButton}
+                          onPress={() => setShowCollegeModal(false)}
+                        >
+                          <ThemedText style={styles.requestButtonText}>
+                            Request Your College
+                          </ThemedText>
+                        </TouchableOpacity>
+                      </Link>
+                    </View>
+                  ) : (
+                    <FlatList
+                      data={filteredColleges}
+                      keyExtractor={(item) => item._id}
+                      renderItem={({ item }) => (
+                        <TouchableOpacity
+                          style={[
+                            styles.collegeItem,
+                            selectedCollege?._id === item._id &&
+                              styles.collegeItemSelected,
+                          ]}
+                          onPress={() => {
+                            setSelectedCollege(item);
+                            setShowCollegeModal(false);
+                            setSearchQuery('');
+                          }}
+                        >
+                          <View style={styles.collegeItemContent}>
+                            <ThemedText style={styles.collegeItemName}>
+                              {item.name}
+                            </ThemedText>
+                            <ThemedText style={styles.collegeItemDomain}>
+                              {item.emailDomain}
+                            </ThemedText>
+                          </View>
+                          {selectedCollege?._id === item._id && (
+                            <IconSymbol
+                              size={20}
+                              name="checkmark.circle"
+                              color="#000"
+                            />
+                          )}
+                        </TouchableOpacity>
                       )}
-                    </TouchableOpacity>
+                      scrollEnabled
+                      ListFooterComponent={
+                        searchQuery.trim() && filteredColleges.length > 0 ? (
+                          <View style={styles.footerRequestContainer}>
+                            <ThemedText style={styles.footerText}>
+                              Don't see your college?
+                            </ThemedText>
+                            <Link href="/(auth)/request-college" asChild>
+                              <TouchableOpacity
+                                style={styles.footerRequestButton}
+                                onPress={() => setShowCollegeModal(false)}
+                              >
+                                <ThemedText style={styles.footerRequestButtonText}>
+                                  Request Your College
+                                </ThemedText>
+                              </TouchableOpacity>
+                            </Link>
+                          </View>
+                        ) : null
+                      }
+                    />
                   )}
-                  scrollEnabled
-                />
+                </>
               )}
             </View>
           </View>
@@ -799,11 +886,84 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: "#fff",
+    backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    maxHeight: "80%",
-    paddingTop: 20,
+    maxHeight: '80%',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    marginHorizontal: 20,
+    marginVertical: 16,
+  },
+  searchIcon: {
+    marginRight: 12,
+  },
+  searchInput: {
+    flex: 1,
+    height: 44,
+    fontSize: 16,
+    color: '#333',
+  },
+  clearButton: {
+    padding: 4,
+  },
+  noResultsContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  noResultsText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 16,
+    textAlign: 'center',
+  },
+  noResultsSubText: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 8,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  requestButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  requestButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  footerRequestContainer: {
+    padding: 20,
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  footerText: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 12,
+  },
+  footerRequestButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 6,
+  },
+  footerRequestButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
   },
   modalHeader: {
     flexDirection: "row",

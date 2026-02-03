@@ -1,34 +1,34 @@
-import productListing from "./productListing";
-import requestProduct from "./requestProduct";
-import userProfile from "./userProfile";
-import userPosition from "./userPosition";
-import task from "./task";
-import roommateFinder from "./roommateFinder";
-import miniStore from "./miniStore";
-import miniStoreProduct from "./miniStoreProduct";
-import miniStoreOrder from "./miniStoreOrder";
-import miniStoreDesignSchema from "./miniStoreDesignSchema";
-import subscriptionPlan from "./subscriptionPlan";
-import userSubscription from "./userSubscription";
-import productAdBoost from "./productAdBoost";
-import miniStoreBanner from "./miniStoreBanner";
-import miniStoreCarousel from "./miniStoreCarousel";
 import adContent from "./adContent";
 import adPosition from "./adPosition";
 import contactForm from "./contactForm";
-import recruitmentApplication from "./recruitmentApplication";
-import financeTransaction from "./financeTransaction";
-import siteSettings from "./siteSettings";
-import siteNotification from "./siteNotification";
-import performanceReview from "./performanceReview";
-import leaveRequest from "./leaveRequest";
-import miniStoreReview from "./miniStoreReview";
-import miniStoreProductReview from "./miniStoreProductReview";
-import heroCarousel from "./heroCarousel";
-import eventsOffers from "./eventsOffers";
 import discountCode from "./discountCode";
+import eventsOffers from "./eventsOffers";
+import financeTransaction from "./financeTransaction";
+import heroCarousel from "./heroCarousel";
+import leaveRequest from "./leaveRequest";
+import miniStore from "./miniStore";
+import miniStoreBanner from "./miniStoreBanner";
+import miniStoreCarousel from "./miniStoreCarousel";
+import miniStoreDesignSchema from "./miniStoreDesignSchema";
+import miniStoreOrder from "./miniStoreOrder";
+import miniStoreProduct from "./miniStoreProduct";
+import miniStoreProductReview from "./miniStoreProductReview";
+import miniStoreReview from "./miniStoreReview";
+import performanceReview from "./performanceReview";
+import productAdBoost from "./productAdBoost";
+import productListing from "./productListing";
 import recruitment from "./recruitment";
+import recruitmentApplication from "./recruitmentApplication";
+import requestProduct from "./requestProduct";
 import reward from "./reward";
+import roommateFinder from "./roommateFinder";
+import siteNotification from "./siteNotification";
+import siteSettings from "./siteSettings";
+import subscriptionPlan from "./subscriptionPlan";
+import task from "./task";
+import userPosition from "./userPosition";
+import userProfile from "./userProfile";
+import userSubscription from "./userSubscription";
 
 export const schemaTypes = [
   productListing, 
@@ -62,4 +62,5 @@ export const schemaTypes = [
   discountCode,
   recruitment,
   reward,
+  collegeRequest,
 ]

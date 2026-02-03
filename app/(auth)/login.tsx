@@ -330,7 +330,6 @@ export default function LoginScreen() {
         <View style={styles.header}>
           <Animated.View 
             style={[
-              styles.logoContainer,
               {
                 opacity: logoAnim,
                 transform: [
@@ -484,26 +483,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 40,
   },
-  logoContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 30,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 24,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-  },
   logo: {
-    width: 80,
-    height: 80,
+    width: 100,
+    height: 100,
+    marginBottom: 24,
   },
   title: {
     fontSize: 28,
