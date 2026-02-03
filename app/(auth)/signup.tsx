@@ -2,7 +2,7 @@ import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { sanityClient } from "@/lib/sanity";
-import { Link, router } from "expo-router";
+import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
@@ -27,6 +27,25 @@ interface College {
 }
 
 export default function SignupScreen() {
+  const { signUp } = useAuth();
+  
+  // Get screen dimensions for responsive design
+  const { width, height } = Dimensions.get('window');
+  const isSmallScreen = width < 375; // iPhone SE size
+  const isLargeScreen = width > 414; // iPhone Plus/Pro Max size
+  const aspectRatio = height / width;
+  const isTallScreen = aspectRatio > 2.0; // Modern tall phones
+  
+  // Responsive sizing
+  const logoSize = isSmallScreen ? 80 : isLargeScreen ? 120 : 100;
+  const titleFontSize = isSmallScreen ? 24 : isLargeScreen ? 32 : 28;
+  const subtitleFontSize = isSmallScreen ? 14 : isLargeScreen ? 18 : 16;
+  const inputFontSize = isSmallScreen ? 14 : isLargeScreen ? 18 : 16;
+  const buttonFontSize = isSmallScreen ? 14 : isLargeScreen ? 18 : 16;
+  const paddingHorizontal = isSmallScreen ? 20 : isLargeScreen ? 40 : 32;
+  const paddingVertical = isSmallScreen ? 20 : isLargeScreen ? 60 : 40;
+  const modalMaxHeight = height * 0.8;
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,7 +58,6 @@ export default function SignupScreen() {
   const [filteredColleges, setFilteredColleges] = useState(colleges);
   const [loading, setLoading] = useState(false);
   const [loadingColleges, setLoadingColleges] = useState(true);
-  const { signUp } = useAuth();
   
   // Animation for logo
   const logoAnim = useState(new Animated.Value(0))[0];
@@ -330,11 +348,16 @@ export default function SignupScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardContainer}
       >
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+      <ScrollView 
+        style={styles.scrollView} 
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingHorizontal: paddingHorizontal,
+            paddingVertical: paddingVertical,
+          }
+        ]}
       >
         <View style={styles.content}>
           {/* Logo/Header */}
@@ -344,6 +367,8 @@ export default function SignupScreen() {
               style={[
                 styles.logo,
                 {
+                  width: logoSize,
+                  height: logoSize,
                   opacity: logoAnim,
                   transform: [
                     {
@@ -370,8 +395,8 @@ export default function SignupScreen() {
                 ],
               }}
             >
-              <ThemedText style={styles.title}>Create Account</ThemedText>
-              <ThemedText style={styles.subtitle}>Join Thriftz and start saving</ThemedText>
+              <ThemedText style={[styles.title, { fontSize: titleFontSize }]}>Create Account</ThemedText>
+              <ThemedText style={[styles.subtitle, { fontSize: subtitleFontSize }]}>Join Thriftz and start saving</ThemedText>
             </Animated.View>
           </View>
 
@@ -409,7 +434,7 @@ export default function SignupScreen() {
           <View style={styles.inputContainer}>
             <ThemedText style={styles.label}>Full Name</ThemedText>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { fontSize: inputFontSize }]}
               placeholder="Enter your name"
               placeholderTextColor="#999"
               value={name}
@@ -424,7 +449,7 @@ export default function SignupScreen() {
             <ThemedText style={styles.label}>Email</ThemedText>
             <View style={styles.emailInputContainer}>
               <TextInput
-                style={styles.emailInput}
+                style={[styles.emailInput, { fontSize: inputFontSize }]}
                 placeholder="username"
                 placeholderTextColor="#999"
                 value={email}
@@ -443,7 +468,7 @@ export default function SignupScreen() {
           <View style={styles.inputContainer}>
             <ThemedText style={styles.label}>Password</ThemedText>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { fontSize: inputFontSize }]}
               placeholder="Min. 6 characters"
               placeholderTextColor="#999"
               value={password}
@@ -457,7 +482,7 @@ export default function SignupScreen() {
           <View style={styles.inputContainer}>
             <ThemedText style={styles.label}>Confirm Password</ThemedText>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { fontSize: inputFontSize }]}
               placeholder="Confirm password"
               placeholderTextColor="#999"
               value={confirmPassword}
@@ -474,7 +499,7 @@ export default function SignupScreen() {
               <ThemedText style={styles.optionalLabel}>(Optional)</ThemedText>
             </ThemedText>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { fontSize: inputFontSize }]}
               placeholder="e.g., +91 9876543210"
               placeholderTextColor="#999"
               value={phone}
@@ -497,7 +522,7 @@ export default function SignupScreen() {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <ThemedText style={styles.signupButtonText}>
+              <ThemedText style={[styles.signupButtonText, { fontSize: buttonFontSize }]}>
                 Create Account
               </ThemedText>
             )}
@@ -534,7 +559,7 @@ export default function SignupScreen() {
           onRequestClose={() => setShowCollegeModal(false)}
         >
           <View style={styles.modalContainer}>
-            <View style={styles.modalContent}>
+            <View style={[styles.modalContent, { maxHeight: modalMaxHeight }]}>
               <View style={styles.modalHeader}>
                 <ThemedText style={styles.modalTitle}>
                   Select Your College

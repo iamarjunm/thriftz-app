@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  Dimensions,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -26,6 +27,23 @@ export default function LoginScreen() {
   const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
   const [messageTimer, setMessageTimer] = useState<any>(null);
   const { signIn } = useAuth();
+
+  // Get screen dimensions for responsive design
+  const { width, height } = Dimensions.get('window');
+  const isSmallScreen = width < 375; // iPhone SE size
+  const isLargeScreen = width > 414; // iPhone Plus/Pro Max size
+  const aspectRatio = height / width;
+  const isTallScreen = aspectRatio > 2.0; // Modern tall phones
+
+  // Responsive sizing
+  const logoSize = isSmallScreen ? 80 : isLargeScreen ? 120 : 100;
+  const titleFontSize = isSmallScreen ? 24 : isLargeScreen ? 32 : 28;
+  const subtitleFontSize = isSmallScreen ? 14 : isLargeScreen ? 18 : 16;
+  const inputFontSize = isSmallScreen ? 14 : isLargeScreen ? 18 : 16;
+  const buttonFontSize = isSmallScreen ? 14 : isLargeScreen ? 18 : 16;
+  const paddingHorizontal = isSmallScreen ? 20 : isLargeScreen ? 40 : 32;
+  const paddingVertical = isSmallScreen ? 20 : isLargeScreen ? 60 : 40;
+
   
   // Animation for logo
   const logoAnim = useState(new Animated.Value(0))[0];
