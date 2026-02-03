@@ -3,17 +3,13 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { createClient } from '@sanity/client';
 import { Link } from 'expo-router';
-import { useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
     KeyboardAvoidingView,
     Platform,
     ScrollView,
     StyleSheet,
-    TextInput,
     TouchableOpacity,
-    View,
+    View
 } from 'react-native';
 
 // Create Sanity client
@@ -27,91 +23,6 @@ const sanityClient = createClient({
 
 export default function RequestCollegePage() {
   const { colors, isDark } = useTheme();
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    enrollmentNumber: '',
-    collegeAddress: '',
-    collegeEmail: '',
-  });
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const validateForm = () => {
-    if (!formData.name.trim()) {
-      Alert.alert('Error', 'Please enter your name');
-      return false;
-    }
-    if (!formData.enrollmentNumber.trim()) {
-      Alert.alert('Error', 'Please enter your college enrollment number');
-      return false;
-    }
-    if (!formData.collegeAddress.trim()) {
-      Alert.alert('Error', 'Please enter your college address');
-      return false;
-    }
-    if (!formData.collegeEmail.trim()) {
-      Alert.alert('Error', 'Please enter your college email ID');
-      return false;
-    }
-    if (!formData.collegeEmail.includes('@')) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return false;
-    }
-    return true;
-  };
-
-  const handleSubmit = async () => {
-    if (!validateForm()) return;
-
-    setLoading(true);
-
-    try {
-      // Save to Sanity
-      const sanityDoc = {
-        _type: 'collegeRequest',
-        studentName: formData.name,
-        enrollmentNumber: formData.enrollmentNumber,
-        collegeName: formData.collegeEmail.split('@')[1], // Extract college name from email
-        collegeAddress: formData.collegeAddress,
-        collegeEmail: formData.collegeEmail,
-        studentEmail: formData.collegeEmail,
-        status: 'pending',
-        requestDate: new Date().toISOString(),
-      };
-
-      console.log('Submitting college request to Sanity:', sanityDoc);
-      const result = await sanityClient.create(sanityDoc);
-      console.log('College request saved to Sanity:', result);
-
-      Alert.alert(
-        'Request Submitted!',
-        'Your college request has been submitted successfully. We will verify your details and add your college within 24-48 hours.',
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              // Navigate back to signup
-              // You can use router.back() if you have router
-            },
-          },
-        ]
-      );
-    } catch (error) {
-      console.error('Error submitting college request:', error);
-      Alert.alert(
-        'Error',
-        'Failed to submit your request. Please try again or contact support@thriftz.in'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <KeyboardAvoidingView 
@@ -139,129 +50,84 @@ export default function RequestCollegePage() {
           {/* Description */}
           <View style={styles.description}>
             <ThemedText style={[styles.descriptionText, { color: colors.text }]}>
-              Don't see your college listed? Fill out the form below and we'll verify your details to add your college to Thriftz.
-            </ThemedText>
-            <ThemedText style={[styles.emailText, { color: colors.tint }]}>
-              support@thriftz.in
+              Don't see your college listed? Send us an email with your college details and we'll verify your information to add your college to Thriftz.
             </ThemedText>
           </View>
 
-          {/* Form */}
-          <View style={styles.form}>
-            {/* Name */}
-            <View style={styles.inputGroup}>
-              <ThemedText style={[styles.label, { color: colors.text }]}>
-                Your Name *
+          {/* Email Information */}
+          <View style={styles.emailInfo}>
+            <View style={styles.emailHeader}>
+              <IconSymbol size={32} name="paperplane.fill" color="#007AFF" />
+              <ThemedText style={[styles.emailTitle, { color: colors.text }]}>
+                Send Your Request to:
               </ThemedText>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.neutral,
-                    color: colors.text,
-                    borderColor: colors.border,
-                  },
-                ]}
-                placeholder="Enter your full name"
-                placeholderTextColor={colors.textSecondary}
-                value={formData.name}
-                onChangeText={(value) => handleInputChange('name', value)}
-              />
             </View>
-
-            {/* Enrollment Number */}
-            <View style={styles.inputGroup}>
-              <ThemedText style={[styles.label, { color: colors.text }]}>
-                College Enrollment Number *
-              </ThemedText>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.neutral,
-                    color: colors.text,
-                    borderColor: colors.border,
-                  },
-                ]}
-                placeholder="Enter your enrollment number"
-                placeholderTextColor={colors.textSecondary}
-                value={formData.enrollmentNumber}
-                onChangeText={(value) => handleInputChange('enrollmentNumber', value)}
-              />
-            </View>
-
-            {/* College Address */}
-            <View style={styles.inputGroup}>
-              <ThemedText style={[styles.label, { color: colors.text }]}>
-                College Address *
-              </ThemedText>
-              <TextInput
-                style={[
-                  styles.input,
-                  styles.textArea,
-                  {
-                    backgroundColor: colors.neutral,
-                    color: colors.text,
-                    borderColor: colors.border,
-                  },
-                ]}
-                placeholder="Enter your college address"
-                placeholderTextColor={colors.textSecondary}
-                value={formData.collegeAddress}
-                onChangeText={(value) => handleInputChange('collegeAddress', value)}
-                multiline
-                numberOfLines={3}
-              />
-            </View>
-
-            {/* College Email */}
-            <View style={styles.inputGroup}>
-              <ThemedText style={[styles.label, { color: colors.text }]}>
-                College Email ID *
-              </ThemedText>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.neutral,
-                    color: colors.text,
-                    borderColor: colors.border,
-                  },
-                ]}
-                placeholder="Enter your college email ID"
-                placeholderTextColor={colors.textSecondary}
-                value={formData.collegeEmail}
-                onChangeText={(value) => handleInputChange('collegeEmail', value)}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
-
-            {/* Submit Button */}
-            <TouchableOpacity
-              style={[
-                styles.submitButton,
-                { backgroundColor: colors.tint },
-                loading && styles.submitButtonDisabled,
-              ]}
-              onPress={handleSubmit}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
-              ) : (
-                <ThemedText style={styles.submitButtonText}>
-                  Submit Request
-                </ThemedText>
-              )}
+            
+            <TouchableOpacity style={styles.emailButton}>
+              <ThemedText style={styles.emailAddress}>support@thriftz.in</ThemedText>
             </TouchableOpacity>
 
-            {/* Note */}
-            <View style={styles.note}>
-              <ThemedText style={[styles.noteText, { color: colors.textSecondary }]}>
-                Note: We will verify your details within 24-48 hours. Once verified, your college will be added to Thriftz and you'll be able to sign up.
+            <View style={styles.infoSection}>
+              <ThemedText style={[styles.infoTitle, { color: colors.text }]}>
+                Please include the following information in your email:
+              </ThemedText>
+              
+              <View style={styles.infoList}>
+                <View style={styles.infoItem}>
+                  <IconSymbol size={16} name="checkmark.circle" color="#4CAF50" />
+                  <ThemedText style={[styles.infoText, { color: colors.text }]}>
+                    Your Full Name
+                  </ThemedText>
+                </View>
+                
+                <View style={styles.infoItem}>
+                  <IconSymbol size={16} name="checkmark.circle" color="#4CAF50" />
+                  <ThemedText style={[styles.infoText, { color: colors.text }]}>
+                    College Name
+                  </ThemedText>
+                </View>
+                
+                <View style={styles.infoItem}>
+                  <IconSymbol size={16} name="checkmark.circle" color="#4CAF50" />
+                  <ThemedText style={[styles.infoText, { color: colors.text }]}>
+                    College Address
+                  </ThemedText>
+                </View>
+                
+                <View style={styles.infoItem}>
+                  <IconSymbol size={16} name="checkmark.circle" color="#4CAF50" />
+                  <ThemedText style={[styles.infoText, { color: colors.text }]}>
+                    Registration/Enrollment Number
+                  </ThemedText>
+                </View>
+                
+                <View style={styles.infoItem}>
+                  <IconSymbol size={16} name="checkmark.circle" color="#4CAF50" />
+                  <ThemedText style={[styles.infoText, { color: colors.text }]}>
+                    College Email ID
+                  </ThemedText>
+                </View>
+              </View>
+            </View>
+
+            {/* Timeline */}
+            <View style={styles.timeline}>
+              <IconSymbol size={20} name="bolt.fill" color="#FF9800" />
+              <ThemedText style={[styles.timelineText, { color: colors.textSecondary }]}>
+                We'll review your request and add your college within 24-48 hours after verification.
               </ThemedText>
             </View>
+          </View>
+
+          {/* Back Button */}
+          <View style={styles.backSection}>
+            <Link href="/(auth)/signup" asChild>
+              <TouchableOpacity style={[styles.backToSignupButton, { backgroundColor: colors.tint }]}>
+                <ThemedText style={styles.backToSignupText}>
+                  Back to Sign Up
+                </ThemedText>
+              </TouchableOpacity>
+            </Link>
           </View>
         </View>
       </ScrollView>
@@ -307,58 +173,88 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     color: '#333',
   },
-  emailText: {
-    fontSize: 16,
+  emailInfo: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 24,
+    marginBottom: 30,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  emailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  emailTitle: {
+    fontSize: 18,
     fontWeight: '600',
-    color: '#007AFF',
-  },
-  form: {
-    gap: 20,
-  },
-  inputGroup: {
-    gap: 8,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
+    marginLeft: 12,
     color: '#333',
   },
-  input: {
-    height: 50,
+  emailButton: {
+    backgroundColor: '#007AFF',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
     borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    fontSize: 16,
-  },
-  textArea: {
-    height: 80,
-    paddingTop: 12,
-  },
-  submitButton: {
-    height: 50,
-    borderRadius: 12,
-    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
+    marginBottom: 24,
   },
-  submitButtonDisabled: {
-    opacity: 0.6,
+  emailAddress: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
   },
-  submitButtonText: {
+  infoSection: {
+    marginBottom: 20,
+  },
+  infoTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 16,
+    color: '#333',
+  },
+  infoList: {
+    gap: 12,
+  },
+  infoItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  infoText: {
+    fontSize: 16,
+    marginLeft: 12,
+    color: '#333',
+  },
+  timeline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF3E0',
+    padding: 12,
+    borderRadius: 8,
+  },
+  timelineText: {
+    fontSize: 14,
+    marginLeft: 8,
+    color: '#666',
+  },
+  backSection: {
+    alignItems: 'center',
+  },
+  backToSignupButton: {
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+  },
+  backToSignupText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
-    textAlign: 'center',
-  },
-  note: {
-    marginTop: 20,
-    padding: 16,
-    backgroundColor: 'rgba(0,0,0,0.05)',
-    borderRadius: 12,
-  },
-  noteText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#666',
   },
 });
