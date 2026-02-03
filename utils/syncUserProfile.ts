@@ -107,6 +107,7 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
       };
 
       console.log("Update payload:", updateData);
+      console.log("College reference structure:", JSON.stringify(updateData.college, null, 2));
 
       const mutateUrl = `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}/data/mutate/${SANITY_DATASET}`;
       const mutations = [
@@ -161,10 +162,16 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
         monthlyListingsUsed: 0,
         monthlyProductAdsUsed: 0,
         lastListingReset: new Date().toISOString(),
+        extraListingsPurchased: 0,
+        totalCredits: 0,
+        lifetimeCreditsEarned: 0,
+        creditsHistory: [],
+        hasCreatedFirstListing: false,
         isAdmin: false,
       };
 
       console.log("Create payload:", newProfile);
+      console.log("College reference structure:", JSON.stringify(newProfile.college, null, 2));
 
       const mutateUrl = `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}/data/mutate/${SANITY_DATASET}`;
       const mutations = [

@@ -10,6 +10,7 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
 } from "firebase/auth";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 interface AuthContextType {
@@ -42,9 +43,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Background sync with Sanity
       if (firebaseUser) {
-        syncUserProfile(firebaseUser).catch(() => {
-          console.log("Profile sync failed, but user is still authenticated");
-        });
+        try {
+          const pendingCollegeId = await AsyncStorage.getItem(
+            "pendingCollegeId",
+          );
+
+          if (pendingCollegeId) {
+            await syncUserProfile(firebaseUser, pendingCollegeId);
+            await AsyncStorage.removeItem("pendingCollegeId");
+          }
+        } catch (error) {
+          console.log(
+            "Profile sync failed, but user is still authenticated",
+          );
+        }
 
         // Check if user has phone number and show prompt if needed (only on first login)
         try {
@@ -107,6 +119,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error("Name, email, password, and college are required");
       }
 
+      await AsyncStorage.setItem("pendingCollegeId", collegeId);
+
       // Create Firebase auth account
       console.log("Creating Firebase user...");
       const userCredential = await createUserWithEmailAndPassword(
@@ -139,6 +153,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         "User profile synced successfully to Sanity:",
         firebaseUser.uid,
       );
+
+      await AsyncStorage.removeItem("pendingCollegeId");
     } catch (error: any) {
       console.error("❌ Signup failed:", error.message);
       throw new Error(error.message || "Failed to sign up");

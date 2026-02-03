@@ -1,5 +1,6 @@
 import adContent from "./adContent";
 import adPosition from "./adPosition";
+import college from "./college";
 import contactForm from "./contactForm";
 import discountCode from "./discountCode";
 import eventsOffers from "./eventsOffers";
@@ -34,6 +35,7 @@ export const schemaTypes = [
   productListing, 
   requestProduct, 
   userProfile, 
+  college,
   userPosition,
   task,
   roommateFinder, 
