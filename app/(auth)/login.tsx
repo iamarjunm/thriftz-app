@@ -1,12 +1,13 @@
 import { ThemedText } from "@/components/themed-text";
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { sanityClient } from "@/lib/sanity";
 import { Link, router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Image,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -20,6 +21,82 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
+  
+  // Animation for logo
+  const logoAnim = useState(new Animated.Value(0))[0];
+  const titleAnim = useState(new Animated.Value(0))[0];
+  
+  // Liquid animation values
+  const liquidAnim1 = useRef(new Animated.Value(0)).current;
+  const liquidAnim2 = useRef(new Animated.Value(0)).current;
+  const liquidAnim3 = useRef(new Animated.Value(0)).current;
+  
+  useEffect(() => {
+    // Logo animation
+    Animated.timing(logoAnim, {
+      toValue: 1,
+      duration: 800,
+      useNativeDriver: true,
+    }).start();
+    
+    // Title animation (slightly delayed)
+    Animated.timing(titleAnim, {
+      toValue: 1,
+      duration: 600,
+      delay: 300,
+      useNativeDriver: true,
+    }).start();
+    
+    // Liquid background animations
+    const animateLiquid = () => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(liquidAnim1, {
+            toValue: 1,
+            duration: 8000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(liquidAnim1, {
+            toValue: 0,
+            duration: 8000,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+      
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(liquidAnim2, {
+            toValue: 1,
+            duration: 10000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(liquidAnim2, {
+            toValue: 0,
+            duration: 10000,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+      
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(liquidAnim3, {
+            toValue: 1,
+            duration: 12000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(liquidAnim3, {
+            toValue: 0,
+            duration: 12000,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    };
+    
+    animateLiquid();
+  }, []);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -108,18 +185,143 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
+    <View style={styles.container}>
+      {/* Liquid Background */}
+      <View style={styles.liquidBackground}>
+        <Animated.View
+          style={[
+            styles.liquidBlob,
+            {
+              backgroundColor: '#5227FF',
+              opacity: 0.3,
+              transform: [
+                {
+                  translateX: liquidAnim1.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-100, 100],
+                  }),
+                },
+                {
+                  translateY: liquidAnim1.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-50, 50],
+                  }),
+                },
+                {
+                  scale: liquidAnim1.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [1, 1.2, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.liquidBlob,
+            {
+              backgroundColor: '#FF9FFC',
+              opacity: 0.25,
+              transform: [
+                {
+                  translateX: liquidAnim2.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [80, -80],
+                  }),
+                },
+                {
+                  translateY: liquidAnim2.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [60, -60],
+                  }),
+                },
+                {
+                  scale: liquidAnim2.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [0.8, 1.1, 0.8],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.liquidBlob,
+            {
+              backgroundColor: '#B19EEF',
+              opacity: 0.2,
+              transform: [
+                {
+                  translateX: liquidAnim3.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-60, 60],
+                  }),
+                },
+                {
+                  translateY: liquidAnim3.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [80, -80],
+                  }),
+                },
+                {
+                  scale: liquidAnim3.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [1.1, 0.9, 1.1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+      </View>
+      
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboardContainer}
+      >
       <View style={styles.content}>
         {/* Logo/Header */}
         <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <IconSymbol size={40} name="storefront.fill" color="#000" />
-          </View>
-          <ThemedText style={styles.title}>Welcome Back</ThemedText>
-          <ThemedText style={styles.subtitle}>Sign in to Thriftz</ThemedText>
+          <Animated.View 
+            style={[
+              styles.logoContainer,
+              {
+                opacity: logoAnim,
+                transform: [
+                  {
+                    scale: logoAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.8, 1],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <Image 
+              source={require("@/assets/images/thriftz.png")} 
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </Animated.View>
+          <Animated.View 
+            style={{
+              opacity: titleAnim,
+              transform: [
+                {
+                  translateY: titleAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [20, 0],
+                  }),
+                },
+              ],
+            }}
+          >
+            <ThemedText style={styles.title}>Welcome Back</ThemedText>
+            <ThemedText style={styles.subtitle}>Sign in to your account</ThemedText>
+          </Animated.View>
         </View>
 
         {/* Email Input */}
@@ -184,42 +386,77 @@ export default function LoginScreen() {
           </Link>
         </View>
       </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#fafafa",
+  },
+  liquidBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
+  liquidBlob: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    filter: 'blur(40px)',
+  },
+  keyboardContainer: {
+    flex: 1,
   },
   content: {
     flex: 1,
-    paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingHorizontal: 32,
+    paddingVertical: 40,
     justifyContent: "center",
   },
   header: {
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 40,
   },
   logoContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#f5f5f5",
+    width: 120,
+    height: 120,
+    borderRadius: 30,
+    backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: 24,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  logo: {
+    width: 80,
+    height: 80,
   },
   title: {
-    fontSize: 20,
+    fontSize: 28,
     fontWeight: "700",
-    color: "#000",
-    marginBottom: 2,
+    color: "#1a1a1a",
+    marginBottom: 8,
+    textAlign: "center",
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: 16,
     color: "#666",
+    textAlign: "center",
+    lineHeight: 22,
   },
   emailInputContainer: {
     flexDirection: "row",
@@ -241,45 +478,63 @@ const styles = StyleSheet.create({
     color: "#666",
   },
   inputContainer: {
-    marginBottom: 8,
+    marginBottom: 20,
   },
   label: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600",
-    marginBottom: 4,
+    marginBottom: 8,
     color: "#333",
   },
   input: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    backgroundColor: "#f8f8f8",
-    fontSize: 13,
-    color: "#000",
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: "#fff",
+    fontSize: 16,
+    color: "#1a1a1a",
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: "#e5e5e5",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   forgotPassword: {
     alignSelf: "flex-end",
-    marginBottom: 12,
+    marginBottom: 24,
   },
   forgotPasswordText: {
-    fontSize: 12,
-    color: "#000",
+    fontSize: 14,
+    color: "#007AFF",
     fontWeight: "500",
   },
   loginButton: {
-    paddingVertical: 12,
-    borderRadius: 6,
-    backgroundColor: "#000",
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: "#1a1a1a",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 20,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
   },
   loginButtonDisabled: {
     opacity: 0.6,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   loginButtonText: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: "600",
     color: "#fff",
   },
@@ -287,14 +542,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
+    marginTop: 16,
   },
   signupText: {
-    fontSize: 12,
+    fontSize: 14,
     color: "#666",
   },
   signupLink: {
-    fontSize: 12,
-    color: "#000",
+    fontSize: 14,
+    color: "#007AFF",
     fontWeight: "600",
   },
 });

@@ -3,18 +3,20 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { sanityClient } from "@/lib/sanity";
 import { Link, router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Animated,
+    FlatList,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    TextInput,
+    TouchableOpacity,
+    View
 } from "react-native";
 
 interface College {
@@ -36,6 +38,15 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const [loadingColleges, setLoadingColleges] = useState(true);
   const { signUp } = useAuth();
+  
+  // Animation for logo
+  const logoAnim = useState(new Animated.Value(0))[0];
+  const titleAnim = useState(new Animated.Value(0))[0];
+  
+  // Liquid animation values
+  const liquidAnim1 = useRef(new Animated.Value(0)).current;
+  const liquidAnim2 = useRef(new Animated.Value(0)).current;
+  const liquidAnim3 = useRef(new Animated.Value(0)).current;
 
   // Fetch colleges on mount
   useEffect(() => {
@@ -57,6 +68,71 @@ export default function SignupScreen() {
       }
     };
     fetchColleges();
+    
+    // Logo animation
+    Animated.timing(logoAnim, {
+      toValue: 1,
+      duration: 800,
+      useNativeDriver: true,
+    }).start();
+    
+    // Title animation (slightly delayed)
+    Animated.timing(titleAnim, {
+      toValue: 1,
+      duration: 600,
+      delay: 300,
+      useNativeDriver: true,
+    }).start();
+    
+    // Liquid background animations
+    const animateLiquid = () => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(liquidAnim1, {
+            toValue: 1,
+            duration: 8000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(liquidAnim1, {
+            toValue: 0,
+            duration: 8000,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+      
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(liquidAnim2, {
+            toValue: 1,
+            duration: 10000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(liquidAnim2, {
+            toValue: 0,
+            duration: 10000,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+      
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(liquidAnim3, {
+            toValue: 1,
+            duration: 12000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(liquidAnim3, {
+            toValue: 0,
+            duration: 12000,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    };
+    
+    animateLiquid();
   }, []);
 
   const validateEmailDomain = useCallback(
@@ -142,283 +218,438 @@ export default function SignupScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      <View style={styles.content}>
-        {/* Logo/Header */}
-        <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <IconSymbol size={40} name="storefront.fill" color="#000" />
-          </View>
-          <ThemedText style={styles.title}>Create Account</ThemedText>
-          <ThemedText style={styles.subtitle}>Join Thriftz today</ThemedText>
-        </View>
-
-        {/* College Selection */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Select Your College *</ThemedText>
-          <TouchableOpacity
-            style={[
-              styles.collegeButton,
-              !selectedCollege && styles.collegeButtonEmpty,
-            ]}
-            onPress={() => setShowCollegeModal(true)}
-            disabled={loading || loadingColleges}
-          >
-            <ThemedText
-              style={
-                selectedCollege
-                  ? styles.collegeButtonText
-                  : styles.collegeButtonPlaceholder
-              }
-            >
-              {selectedCollege
-                ? selectedCollege.name
-                : "Tap to select your college"}
-            </ThemedText>
-            <IconSymbol
-              size={20}
-              name="chevron.down"
-              color={selectedCollege ? "#000" : "#999"}
+    <View style={styles.container}>
+      {/* Liquid Background */}
+      <View style={styles.liquidBackground}>
+        <Animated.View
+          style={[
+            styles.liquidBlob,
+            {
+              backgroundColor: '#5227FF',
+              opacity: 0.3,
+              transform: [
+                {
+                  translateX: liquidAnim1.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-100, 100],
+                  }),
+                },
+                {
+                  translateY: liquidAnim1.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-50, 50],
+                  }),
+                },
+                {
+                  scale: liquidAnim1.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [1, 1.2, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.liquidBlob,
+            {
+              backgroundColor: '#FF9FFC',
+              opacity: 0.25,
+              transform: [
+                {
+                  translateX: liquidAnim2.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [80, -80],
+                  }),
+                },
+                {
+                  translateY: liquidAnim2.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [60, -60],
+                  }),
+                },
+                {
+                  scale: liquidAnim2.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [0.8, 1.1, 0.8],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.liquidBlob,
+            {
+              backgroundColor: '#B19EEF',
+              opacity: 0.2,
+              transform: [
+                {
+                  translateX: liquidAnim3.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-60, 60],
+                  }),
+                },
+                {
+                  translateY: liquidAnim3.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [80, -80],
+                  }),
+                },
+                {
+                  scale: liquidAnim3.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [1.1, 0.9, 1.1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+      </View>
+      
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboardContainer}
+      >
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.content}>
+          {/* Logo/Header */}
+          <View style={styles.header}>
+            <Animated.Image 
+              source={require("@/assets/images/thriftz.png")} 
+              style={[
+                styles.logo,
+                {
+                  opacity: logoAnim,
+                  transform: [
+                    {
+                      scale: logoAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.8, 1],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+              resizeMode="contain"
             />
-          </TouchableOpacity>
-        </View>
+            <Animated.View 
+              style={{
+                opacity: titleAnim,
+                transform: [
+                  {
+                    translateY: titleAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [20, 0],
+                    }),
+                  },
+                ],
+              }}
+            >
+              <ThemedText style={styles.title}>Create Account</ThemedText>
+              <ThemedText style={styles.subtitle}>Join Thriftz and start saving</ThemedText>
+            </Animated.View>
+          </View>
 
-        {/* Name Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Full Name</ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your name"
-            placeholderTextColor="#999"
-            value={name}
-            onChangeText={setName}
-            autoCapitalize="words"
-            editable={!loading}
-          />
-        </View>
+          {/* College Selection */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>Select Your College *</ThemedText>
+            <TouchableOpacity
+              style={[
+                styles.collegeButton,
+                !selectedCollege && styles.collegeButtonEmpty,
+              ]}
+              onPress={() => setShowCollegeModal(true)}
+              disabled={loading || loadingColleges}
+            >
+              <ThemedText
+                style={
+                  selectedCollege
+                    ? styles.collegeButtonText
+                    : styles.collegeButtonPlaceholder
+                }
+              >
+                {selectedCollege
+                  ? selectedCollege.name
+                  : "Tap to select your college"}
+              </ThemedText>
+              <IconSymbol
+                size={20}
+                name="chevron.down"
+                color={selectedCollege ? "#000" : "#999"}
+              />
+            </TouchableOpacity>
+          </View>
 
-        {/* Email Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Email</ThemedText>
-          <View style={styles.emailInputContainer}>
+          {/* Name Input */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>Full Name</ThemedText>
             <TextInput
-              style={styles.emailInput}
-              placeholder="username"
+              style={styles.input}
+              placeholder="Enter your name"
               placeholderTextColor="#999"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
               editable={!loading}
             />
-            <ThemedText style={styles.emailSuffix}>
-              {selectedCollege ? selectedCollege.emailDomain : "@college.edu"}
-            </ThemedText>
           </View>
-        </View>
 
-        {/* Password Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Password</ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="Min. 6 characters"
-            placeholderTextColor="#999"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            editable={!loading}
-          />
-        </View>
-
-        {/* Confirm Password Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Confirm Password</ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="Confirm password"
-            placeholderTextColor="#999"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            secureTextEntry
-            editable={!loading}
-          />
-        </View>
-
-        {/* Phone Input (Optional) */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>
-            Phone Number{" "}
-            <ThemedText style={styles.optionalLabel}>(Optional)</ThemedText>
-          </ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g., +91 9876543210"
-            placeholderTextColor="#999"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            editable={!loading}
-          />
-        </View>
-
-        {/* Signup Button */}
-        <TouchableOpacity
-          style={[
-            styles.signupButton,
-            (loading || !selectedCollege) && styles.signupButtonDisabled,
-          ]}
-          onPress={handleSignup}
-          disabled={loading || !selectedCollege}
-          activeOpacity={0.8}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <ThemedText style={styles.signupButtonText}>
-              Create Account
-            </ThemedText>
-          )}
-        </TouchableOpacity>
-
-        {/* Terms */}
-        <ThemedText style={styles.termsText}>
-          By signing up, you agree to our{" "}
-          <Link href="/(auth)/terms" asChild>
-            <ThemedText style={styles.termsLink}>Terms</ThemedText>
-          </Link>{" "}
-          and{" "}
-          <Link href="/(auth)/privacy" asChild>
-            <ThemedText style={styles.termsLink}>Privacy</ThemedText>
-          </Link>
-        </ThemedText>
-
-        {/* Login Link */}
-        <View style={styles.loginContainer}>
-          <ThemedText style={styles.loginText}>Have an account? </ThemedText>
-          <Link href="/(auth)/login" asChild>
-            <TouchableOpacity disabled={loading}>
-              <ThemedText style={styles.loginLink}>Sign In</ThemedText>
-            </TouchableOpacity>
-          </Link>
-        </View>
-      </View>
-
-      {/* College Selection Modal */}
-      <Modal
-        visible={showCollegeModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowCollegeModal(false)}
-      >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <ThemedText style={styles.modalTitle}>
-                Select Your College
-              </ThemedText>
-              <TouchableOpacity
-                onPress={() => setShowCollegeModal(false)}
-                style={styles.modalCloseButton}
-              >
-                <IconSymbol size={24} name="chevron.left" color="#000" />
-              </TouchableOpacity>
-            </View>
-
-            {loadingColleges ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#000" />
-              </View>
-            ) : (
-              <FlatList
-                data={colleges}
-                keyExtractor={(item) => item._id}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={[
-                      styles.collegeItem,
-                      selectedCollege?._id === item._id &&
-                        styles.collegeItemSelected,
-                    ]}
-                    onPress={() => {
-                      setSelectedCollege(item);
-                      setShowCollegeModal(false);
-                    }}
-                  >
-                    <View style={styles.collegeItemContent}>
-                      <ThemedText style={styles.collegeItemName}>
-                        {item.name}
-                      </ThemedText>
-                      <ThemedText style={styles.collegeItemDomain}>
-                        {item.emailDomain}
-                      </ThemedText>
-                    </View>
-                    {selectedCollege?._id === item._id && (
-                      <IconSymbol
-                        size={20}
-                        name="checkmark.circle"
-                        color="#000"
-                      />
-                    )}
-                  </TouchableOpacity>
-                )}
-                scrollEnabled
+          {/* Email Input */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>Email</ThemedText>
+            <View style={styles.emailInputContainer}>
+              <TextInput
+                style={styles.emailInput}
+                placeholder="username"
+                placeholderTextColor="#999"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                editable={!loading}
               />
+              <ThemedText style={styles.emailSuffix}>
+                {selectedCollege ? selectedCollege.emailDomain : "@college.edu"}
+              </ThemedText>
+            </View>
+          </View>
+
+          {/* Password Input */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>Password</ThemedText>
+            <TextInput
+              style={styles.input}
+              placeholder="Min. 6 characters"
+              placeholderTextColor="#999"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              editable={!loading}
+            />
+          </View>
+
+          {/* Confirm Password Input */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>Confirm Password</ThemedText>
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm password"
+              placeholderTextColor="#999"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry
+              editable={!loading}
+            />
+          </View>
+
+          {/* Phone Input (Optional) */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>
+              Phone Number{" "}
+              <ThemedText style={styles.optionalLabel}>(Optional)</ThemedText>
+            </ThemedText>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., +91 9876543210"
+              placeholderTextColor="#999"
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              editable={!loading}
+            />
+          </View>
+
+          {/* Signup Button */}
+          <TouchableOpacity
+            style={[
+              styles.signupButton,
+              (loading || !selectedCollege) && styles.signupButtonDisabled,
+            ]}
+            onPress={handleSignup}
+            disabled={loading || !selectedCollege}
+            activeOpacity={0.8}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <ThemedText style={styles.signupButtonText}>
+                Create Account
+              </ThemedText>
             )}
+          </TouchableOpacity>
+
+          {/* Terms */}
+          <ThemedText style={styles.termsText}>
+            By signing up, you agree to our{" "}
+            <Link href="/(auth)/terms" asChild>
+              <ThemedText style={styles.termsLink}>Terms</ThemedText>
+            </Link>{" "}
+            and{" "}
+            <Link href="/(auth)/privacy" asChild>
+              <ThemedText style={styles.termsLink}>Privacy</ThemedText>
+            </Link>
+          </ThemedText>
+
+          {/* Login Link */}
+          <View style={styles.loginContainer}>
+            <ThemedText style={styles.loginText}>Have an account? </ThemedText>
+            <Link href="/(auth)/login" asChild>
+              <TouchableOpacity disabled={loading}>
+                <ThemedText style={styles.loginLink}>Sign In</ThemedText>
+              </TouchableOpacity>
+            </Link>
           </View>
         </View>
-      </Modal>
-    </KeyboardAvoidingView>
+
+        {/* College Selection Modal */}
+        <Modal
+          visible={showCollegeModal}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowCollegeModal(false)}
+        >
+          <View style={styles.modalContainer}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <ThemedText style={styles.modalTitle}>
+                  Select Your College
+                </ThemedText>
+                <TouchableOpacity
+                  onPress={() => setShowCollegeModal(false)}
+                  style={styles.modalCloseButton}
+                >
+                  <IconSymbol size={24} name="chevron.left" color="#000" />
+                </TouchableOpacity>
+              </View>
+
+              {loadingColleges ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="large" color="#000" />
+                </View>
+              ) : (
+                <FlatList
+                  data={colleges}
+                  keyExtractor={(item) => item._id}
+                  renderItem={({ item }) => (
+                    <TouchableOpacity
+                      style={[
+                        styles.collegeItem,
+                        selectedCollege?._id === item._id &&
+                          styles.collegeItemSelected,
+                      ]}
+                      onPress={() => {
+                        setSelectedCollege(item);
+                        setShowCollegeModal(false);
+                      }}
+                    >
+                      <View style={styles.collegeItemContent}>
+                        <ThemedText style={styles.collegeItemName}>
+                          {item.name}
+                        </ThemedText>
+                        <ThemedText style={styles.collegeItemDomain}>
+                          {item.emailDomain}
+                        </ThemedText>
+                      </View>
+                      {selectedCollege?._id === item._id && (
+                        <IconSymbol
+                          size={20}
+                          name="checkmark.circle"
+                          color="#000"
+                        />
+                      )}
+                    </TouchableOpacity>
+                  )}
+                  scrollEnabled
+                />
+              )}
+            </View>
+          </View>
+        </Modal>
+      </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#fafafa",
+  },
+  liquidBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
+  liquidBlob: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    filter: 'blur(40px)',
+  },
+  keyboardContainer: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 32,
+    paddingVertical: 40,
+    paddingBottom: 80,
   },
   content: {
-    flex: 1,
-    paddingHorizontal: 32,
     justifyContent: "center",
+    minHeight: "100%",
   },
   header: {
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 32,
+    paddingTop: 20,
   },
-  logoContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#f5f5f5",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
+  logo: {
+    width: 100,
+    height: 100,
+    marginBottom: 24,
   },
   title: {
-    fontSize: 20,
+    fontSize: 28,
     fontWeight: "700",
-    color: "#000",
-    marginBottom: 2,
+    color: "#1a1a1a",
+    marginBottom: 8,
+    textAlign: "center",
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: 16,
     color: "#666",
+    textAlign: "center",
+    lineHeight: 22,
   },
   inputContainer: {
-    marginBottom: 8,
+    marginBottom: 20,
   },
   label: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600",
-    marginBottom: 4,
+    marginBottom: 8,
     color: "#333",
   },
   optionalLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "400",
     color: "#999",
   },
@@ -426,93 +657,129 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    backgroundColor: "#f8f8f8",
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: "#e5e5e5",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   collegeButtonEmpty: {
-    borderColor: "#ddd",
+    borderColor: "#e5e5e5",
   },
   collegeButtonText: {
-    fontSize: 13,
-    color: "#000",
+    fontSize: 16,
+    color: "#1a1a1a",
     flex: 1,
   },
   collegeButtonPlaceholder: {
-    fontSize: 13,
+    fontSize: 16,
     color: "#999",
     flex: 1,
   },
   emailInputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f8f8f8",
-    borderRadius: 8,
-    paddingHorizontal: 14,
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: "#e5e5e5",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   emailInput: {
     flex: 1,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: "#000",
+    paddingVertical: 16,
+    fontSize: 16,
+    color: "#1a1a1a",
   },
   emailSuffix: {
     fontSize: 14,
     color: "#666",
   },
   input: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: "#f8f8f8",
-    fontSize: 15,
-    color: "#000",
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: "#fff",
+    fontSize: 16,
+    color: "#1a1a1a",
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: "#e5e5e5",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   signupButton: {
-    paddingVertical: 12,
-    borderRadius: 6,
-    backgroundColor: "#000",
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: "#1a1a1a",
     alignItems: "center",
-    marginTop: 4,
-    marginBottom: 8,
+    marginTop: 8,
+    marginBottom: 20,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
   },
   signupButtonDisabled: {
     opacity: 0.6,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   signupButtonText: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: "600",
     color: "#fff",
   },
   termsText: {
-    fontSize: 11,
+    fontSize: 12,
     color: "#666",
     textAlign: "center",
-    marginBottom: 8,
+    marginBottom: 16,
+    lineHeight: 18,
   },
   termsLink: {
-    color: "#000",
+    color: "#007AFF",
     fontWeight: "500",
   },
   loginContainer: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
+    marginTop: 8,
   },
   loginText: {
-    fontSize: 12,
+    fontSize: 14,
     color: "#666",
   },
   loginLink: {
-    fontSize: 12,
-    color: "#000",
+    fontSize: 14,
+    color: "#007AFF",
     fontWeight: "600",
   },
   // Modal styles
@@ -523,24 +790,24 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: "#fff",
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     maxHeight: "80%",
-    paddingTop: 16,
+    paddingTop: 20,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 10,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
     borderBottomWidth: 1,
     borderBottomColor: "#f0f0f0",
   },
   modalTitle: {
-    fontSize: 14,
+    fontSize: 18,
     fontWeight: "600",
-    color: "#000",
+    color: "#1a1a1a",
   },
   modalCloseButton: {
     padding: 4,
@@ -554,8 +821,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: "#f5f5f5",
   },
@@ -566,13 +833,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   collegeItemName: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: "600",
-    color: "#000",
-    marginBottom: 2,
+    color: "#1a1a1a",
+    marginBottom: 4,
   },
   collegeItemDomain: {
-    fontSize: 11,
+    fontSize: 13,
     color: "#999",
   },
 });

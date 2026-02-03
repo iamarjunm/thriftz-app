@@ -59,6 +59,7 @@
   "devDependencies": {
     "@types/react": "~19.1.0",
     "@types/react-native-razorpay": "^2.2.6",
+    "@types/three": "^0.182.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
     "expo-module-scripts": "^5.0.8",
