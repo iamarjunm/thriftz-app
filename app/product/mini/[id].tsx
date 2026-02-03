@@ -51,6 +51,7 @@ export default function MiniProductScreen() {
     stats,
     loading: reviewsLoading,
     refetch: refetchReviews,
+    refetchImmediately,
   } = useMiniStoreProductReviews(id || "");
 
   // Fetch all products for suggestions
@@ -550,7 +551,7 @@ export default function MiniProductScreen() {
         </View>
 
         <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
+          <View style={styles.sectionHeader}>
             <View>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>
                 Reviews {stats.total > 0 && `(${stats.total})`}
@@ -825,6 +826,7 @@ export default function MiniProductScreen() {
             storeId={product.store._id}
             storeName={product.store.name}
             onSuccess={refetchReviews}
+            onImmediateRefetch={refetchImmediately}
           />
         )}
       </View>
@@ -1069,6 +1071,16 @@ const styles = StyleSheet.create({
   qualityTitle: {
     fontSize: 16,
     fontWeight: "700",
+    marginBottom: 8,
+  },
+  qualityText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  reviewStatsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     marginTop: 4,
   },
   reviewStatsText: {
@@ -1222,6 +1234,14 @@ const styles = StyleSheet.create({
   suggestedCard: {
     width: 200,
   },
+  productsRow: {
+    gap: 12,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  productCard: {
+    width: 200,
+  },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1231,14 +1251,6 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontSize: 14,
     fontWeight: "600",
-  },
-  productsRow: {
-    gap: 12,
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  productCard: {
-    width: 200,
   },
   bottomBar: {
     position: "absolute",

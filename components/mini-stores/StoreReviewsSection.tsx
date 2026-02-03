@@ -2,7 +2,7 @@ import { ReviewCard } from '@/components/mini-stores/ReviewCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { StarRating } from '@/components/ui/StarRating';
 import { useTheme } from '@/contexts/ThemeContext';
-import { markSanityReviewHelpful, SanityMiniStoreReview, useSanityMiniStoreReviews } from '@/hooks/useSanityReviews';
+import { markReviewHelpful, useMiniStoreReviews } from '@/hooks/useMiniStoreReviews';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -34,7 +34,7 @@ export function StoreReviewsSection({
 }: StoreReviewsSectionProps) {
   const { colors } = useTheme();
   const router = useRouter();
-  const { reviews, stats, loading, error } = useSanityMiniStoreReviews(storeId);
+  const { reviews, stats, loading, error } = useMiniStoreReviews(storeId);
   
   // Use initial values if provided, otherwise use fetched stats
   const displayRating = initialRating !== undefined ? initialRating : stats.averageRating;
@@ -46,7 +46,7 @@ export function StoreReviewsSection({
   };
 
   const handleHelpful = async (reviewId: string, currentCount: number) => {
-    const result = await markSanityReviewHelpful(reviewId, currentCount);
+    const result = await markReviewHelpful(reviewId, currentCount);
     if (result.success) {
       // The hook will automatically refresh the data
       Alert.alert('Success', 'Review marked as helpful!');
@@ -173,7 +173,7 @@ export function StoreReviewsSection({
       >
         {reviews.length > 0 ? (
           <View style={styles.reviewsList}>
-            {reviews.map((review: SanityMiniStoreReview) => (
+            {reviews.map((review) => (
               <ReviewCard
                 key={review._id}
                 review={review}

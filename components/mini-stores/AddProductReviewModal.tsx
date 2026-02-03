@@ -23,6 +23,7 @@ interface AddProductReviewModalProps {
   storeId: string;
   storeName: string;
   onSuccess?: () => void;
+  onImmediateRefetch?: () => void;
 }
 
 const REVIEW_TAGS = [
@@ -42,6 +43,7 @@ export function AddProductReviewModal({
   storeId,
   storeName,
   onSuccess,
+  onImmediateRefetch,
 }: AddProductReviewModalProps) {
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
@@ -102,9 +104,12 @@ export function AddProductReviewModal({
       });
 
       if (result.success) {
+        // Trigger immediate refetch to show the new review right away
+        onImmediateRefetch?.();
+        
         Alert.alert(
           "Review submitted!",
-          "Thank you for your review. It will be visible once approved by our team.",
+          "Thank you for your review. It has been published successfully!",
           [
             {
               text: "OK",
@@ -321,7 +326,7 @@ export function AddProductReviewModal({
           >
             <IconSymbol name="info.circle.fill" size={16} color={colors.tint} />
             <Text style={[styles.noteText, { color: colors.textSecondary }]}>
-              Your review will be visible once approved by our team.
+              Your review will be published immediately and visible to other users.
             </Text>
           </View>
         </ScrollView>

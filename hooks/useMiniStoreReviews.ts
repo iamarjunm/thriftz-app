@@ -1,6 +1,16 @@
+import { createClient } from '@sanity/client';
 import { useEffect, useState } from 'react';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://mujthriftz.in/api';
+
+// Create Sanity client directly
+const sanityClient = createClient({
+  projectId: 'd1luwhf2',
+  dataset: 'production',
+  apiVersion: '2024-01-01',
+  token: 'skjrxgsL8YXlkxiwYXTISMRU3FLKyeGSboaLyd9ZnnFcdfP3EPrs750y3vaOilG8GxOcQEd8E7epCuDOeRD9T5oopG0H8gupZKwfyRAp46anXfxdkiL9Twx4cqK1hEmqyVZnNkb05D3hKbIqPM2v83SKQALjTsKKPJ5KVVD6igX6R3ZWDzX0',
+  useCdn: false,
+});
 
 export interface MiniStoreReview {
   _id: string;
@@ -71,60 +81,116 @@ export function useMiniStoreReviews(storeId?: string) {
       setError(null);
 
       try {
-        // Fetch reviews
-        const reviewsResponse = await fetch(
-          `${API_URL}/reviews?targetId=${storeId}&reviewType=store&limit=50`,
-          {
-            headers: {
-              'Cache-Control': 'no-cache',
-              'Pragma': 'no-cache'
+        // First, try to fetch from Sanity (primary source)
+        try {
+          console.log('Fetching store reviews from Sanity for store:', storeId);
+          const sanityQuery = `*[_type == "miniStoreReview" && store._ref == "${storeId}" && isApproved == true] | order(_createdAt desc) [0...50]`;
+          const sanityReviews = await sanityClient.fetch(sanityQuery);
+          
+          console.log('Sanity store reviews fetched:', sanityReviews);
+          
+          if (sanityReviews && sanityReviews.length > 0) {
+            // Transform Sanity reviews to match our interface
+            const transformedReviews = sanityReviews.map((review: any) => ({
+              _id: review._id,
+              _createdAt: review._createdAt,
+              store: {
+                _id: review.store?._ref,
+                name: 'Store', // We'll need to fetch this separately if needed
+              },
+              reviewer: review.reviewer,
+              rating: review.rating,
+              title: review.title,
+              comment: review.comment,
+              isVerifiedPurchase: review.isVerifiedPurchase || false,
+              isApproved: review.isApproved,
+              isHelpful: review.isHelpful || 0,
+              tags: review.tags || [],
+              images: review.images || [],
+              storeResponse: review.storeResponse,
+            }));
+            
+            setReviews(transformedReviews);
+            
+            // Calculate stats from Sanity reviews
+            const totalReviews = transformedReviews.length;
+            const averageRating = totalReviews > 0 
+              ? transformedReviews.reduce((sum: number, review: any) => sum + review.rating, 0) / totalReviews 
+              : 0;
+            
+            const ratingDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+            transformedReviews.forEach((review: any) => {
+              const ratingKey = review.rating as keyof typeof ratingDistribution;
+              if (ratingKey in ratingDistribution) {
+                ratingDistribution[ratingKey]++;
+              }
+            });
+            
+            setStats({
+              averageRating,
+              totalReviews,
+              ratingDistribution,
+            });
+            
+            console.log('Store stats calculated from Sanity:', { averageRating, totalReviews });
+          }
+        } catch (sanityError) {
+          console.error('Error fetching from Sanity:', sanityError);
+          // Fallback to API if Sanity fails
+        }
+
+        // Fallback to API if Sanity has no reviews or fails
+        if (reviews.length === 0) {
+          console.log('Fallback to API for store reviews');
+          const reviewsResponse = await fetch(
+            `${API_URL}/reviews?targetId=${storeId}&reviewType=store&limit=50`,
+            {
+              headers: {
+                'Cache-Control': 'no-cache',
+                'Pragma': 'no-cache'
+              }
+            }
+          );
+
+          if (reviewsResponse.ok) {
+            const reviewsData = await reviewsResponse.json();
+            setReviews(reviewsData.data || []);
+          }
+
+          // Fetch stats from API
+          const statsResponse = await fetch(
+            `${API_URL}/reviews?targetId=${storeId}&reviewType=store&stats=true`,
+            {
+              headers: {
+                'Cache-Control': 'no-cache',
+                'Pragma': 'no-cache'
+              }
+            }
+          );
+
+          if (statsResponse.ok) {
+            const statsData = await statsResponse.json();
+            
+            if (statsData.success && statsData.data) {
+              const { averageRating, total, ratings } = statsData.data;
+              setStats({
+                averageRating: averageRating || 0,
+                totalReviews: total || 0,
+                ratingDistribution: {
+                  5: ratings['5'] || 0,
+                  4: ratings['4'] || 0,
+                  3: ratings['3'] || 0,
+                  2: ratings['2'] || 0,
+                  1: ratings['1'] || 0
+                }
+              });
             }
           }
-        );
-
-        if (!reviewsResponse.ok) {
-          throw new Error('Failed to fetch reviews');
         }
-
-        const reviewsData = await reviewsResponse.json();
-        setReviews(reviewsData.data || []);
-
-        // Fetch stats
-        const statsResponse = await fetch(
-          `${API_URL}/reviews?targetId=${storeId}&reviewType=store&stats=true`,
-          {
-            headers: {
-              'Cache-Control': 'no-cache',
-              'Pragma': 'no-cache'
-            }
-          }
-        );
-
-        if (!statsResponse.ok) {
-          throw new Error('Failed to fetch review stats');
-        }
-
-        const statsData = await statsResponse.json();
-        
-        if (statsData.success && statsData.data) {
-          const { averageRating, total, ratings } = statsData.data;
-          setStats({
-            averageRating: averageRating || 0,
-            totalReviews: total || 0,
-            ratingDistribution: {
-              5: ratings['5'] || 0,
-              4: ratings['4'] || 0,
-              3: ratings['3'] || 0,
-              2: ratings['2'] || 0,
-              1: ratings['1'] || 0
-            }
-          });
-        }
-
-        setLoading(false);
       } catch (err: any) {
         console.error('Error fetching reviews:', err);
         setError(err.message);
+      } finally {
         setLoading(false);
       }
     };
