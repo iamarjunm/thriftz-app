@@ -13,13 +13,16 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [detectedCollege, setDetectedCollege] = useState<any>(null);
+  const [showCollegeDialog, setShowCollegeDialog] = useState(false);
+  const [colleges, setColleges] = useState<any[]>([]);
   const { signIn } = useAuth();
   
   // Animation for logo
@@ -32,6 +35,23 @@ export default function LoginScreen() {
   const liquidAnim3 = useRef(new Animated.Value(0)).current;
   
   useEffect(() => {
+    // Fetch colleges from Sanity
+    const fetchColleges = async () => {
+      try {
+        const query = `*[_type == "college" && isActive == true] {
+          _id,
+          name,
+          emailDomain,
+          logo
+        } | order(name asc)`;
+        const data = await sanityClient.fetch(query);
+        setColleges(data || []);
+      } catch (err) {
+        console.error("Error fetching colleges:", err);
+      }
+    };
+    fetchColleges();
+
     // Logo animation
     Animated.timing(logoAnim, {
       toValue: 1,
@@ -98,81 +118,59 @@ export default function LoginScreen() {
     animateLiquid();
   }, []);
 
+  // Handle email change to detect college
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    
+    // Check if email contains @ symbol
+    if (text.includes('@')) {
+      const domain = text.substring(text.indexOf('@'));
+      
+      // Special case for Gmail
+      if (domain === '@gmail.com') {
+        setDetectedCollege({ name: 'Gmail', isGmail: true });
+        setShowCollegeDialog(true);
+        return;
+      }
+      
+      const college = colleges.find(c => c.emailDomain === domain);
+      
+      if (college) {
+        setDetectedCollege({ ...college, isGmail: false });
+        setShowCollegeDialog(true);
+      } else {
+        setDetectedCollege(null);
+        setShowCollegeDialog(false);
+      }
+    } else {
+      setDetectedCollege(null);
+      setShowCollegeDialog(false);
+    }
+  };
+
   const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert("Error", "Please fill in all fields");
       return;
     }
 
+    // Validate that email contains @ symbol
+    if (!email.includes('@')) {
+      Alert.alert("Error", "Please enter your full email address (including @domain)");
+      return;
+    }
+
     setLoading(true);
     try {
-      // Check if email is a full email or just username
+      // Use the full email as entered
       let loginEmail = email;
 
-      if (!email.includes("@")) {
-        // Email is just a username, need to find college and construct full email
-        const collegeQuery = `*[_type == "college" && emailDomain == $emailDomain][0] {
-          _id,
-          name,
-          emailDomain
-        }`;
+      console.log("Login button pressed with:", {
+        email: loginEmail,
+        password: "***",
+      });
 
-        // Extract domain from username (assuming format: username@example.com or just username)
-        // If no @, we need to check all colleges and find which one the user belongs to
-        // For now, we'll fetch all colleges and try to find a match
-        const allCollegesQuery = `*[_type == "college" && isActive == true] {
-          _id,
-          name,
-          emailDomain
-        }`;
-
-        const colleges = await sanityClient.fetch(allCollegesQuery);
-
-        if (colleges.length === 0) {
-          Alert.alert("Error", "No colleges found");
-          setLoading(false);
-          return;
-        }
-
-        // Try each college's email domain
-        let collegeFound = false;
-        let foundCollege = null;
-
-        for (const college of colleges) {
-          loginEmail = `${email}${college.emailDomain}`;
-          try {
-            // Try to sign in with this email
-            await signIn(loginEmail, password);
-            collegeFound = true;
-            foundCollege = college;
-            break;
-          } catch (error) {
-            // Continue to next college
-            continue;
-          }
-        }
-
-        if (!collegeFound) {
-          Alert.alert("Login Failed", "Invalid email or password");
-          setLoading(false);
-          return;
-        }
-      } else {
-        // Email is already full email format
-        try {
-          await signIn(loginEmail, password);
-        } catch (error) {
-          Alert.alert(
-            "Login Failed",
-            error instanceof Error
-              ? error.message
-              : "Invalid email or password",
-          );
-          setLoading(false);
-          return;
-        }
-      }
-
+      await signIn(loginEmail, password);
       router.replace("/(tabs)");
     } catch (error) {
       Alert.alert(
@@ -327,12 +325,26 @@ export default function LoginScreen() {
         {/* Email Input */}
         <View style={styles.inputContainer}>
           <ThemedText style={styles.label}>Email</ThemedText>
+          
+          {/* College Detection Dialog - Positioned above email field */}
+          {showCollegeDialog && detectedCollege && (
+            <View style={styles.collegeDialogAboveField}>
+              <View style={styles.dialogArrow}></View>
+              <ThemedText style={styles.collegeDialogText}>
+                {detectedCollege.isGmail 
+                  ? "Bonjour! Login with your college email ID to experience Thriftz for Campus 🎓"
+                  : `What's up today in ${detectedCollege.name}! 🎓`
+                }
+              </ThemedText>
+            </View>
+          )}
+          
           <TextInput
             style={styles.input}
-            placeholder="Enter your full email or username"
+            placeholder="Enter your full email address"
             placeholderTextColor="#999"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={handleEmailChange}
             keyboardType="email-address"
             autoCapitalize="none"
             editable={!loading}
@@ -354,11 +366,13 @@ export default function LoginScreen() {
         </View>
 
         {/* Forgot Password */}
-        <TouchableOpacity style={styles.forgotPassword}>
-          <ThemedText style={styles.forgotPasswordText}>
-            Forgot Password?
-          </ThemedText>
-        </TouchableOpacity>
+        <View style={styles.forgotPasswordContainer}>
+          <Link href="/(auth)/password-recovery" asChild>
+            <TouchableOpacity disabled={loading}>
+              <ThemedText style={styles.forgotPasswordLink}>Forgot Password?</ThemedText>
+            </TouchableOpacity>
+          </Link>
+        </View>
 
         {/* Login Button */}
         <TouchableOpacity
@@ -451,12 +465,14 @@ const styles = StyleSheet.create({
     color: "#1a1a1a",
     marginBottom: 8,
     textAlign: "center",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   subtitle: {
     fontSize: 16,
     color: "#666",
     textAlign: "center",
     lineHeight: 22,
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   emailInputContainer: {
     flexDirection: "row",
@@ -485,6 +501,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginBottom: 8,
     color: "#333",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   input: {
     paddingVertical: 16,
@@ -503,6 +520,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   forgotPassword: {
     alignSelf: "flex-end",
@@ -512,6 +530,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#007AFF",
     fontWeight: "500",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   loginButton: {
     paddingVertical: 16,
@@ -534,9 +553,10 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   loginButtonText: {
+    color: "#fff",
     fontSize: 16,
     fontWeight: "600",
-    color: "#fff",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   signupContainer: {
     flexDirection: "row",
@@ -547,10 +567,85 @@ const styles = StyleSheet.create({
   signupText: {
     fontSize: 14,
     color: "#666",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   signupLink: {
     fontSize: 14,
     color: "#007AFF",
     fontWeight: "600",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
+  },
+  forgotPasswordContainer: {
+    alignItems: "flex-end",
+    marginBottom: 20,
+  },
+  forgotPasswordLink: {
+    fontSize: 14,
+    color: "#007AFF",
+    fontWeight: "500",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
+  },
+  collegeDialog: {
+    backgroundColor: "#1a1a1a",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+    marginBottom: 20,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 5,
+    alignSelf: "center",
+  },
+  collegeDialogAboveField: {
+    backgroundColor: "#F8F6FF",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginBottom: 8,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
+    position: "relative",
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderColor: "rgba(138, 43, 226, 0.1)",
+  },
+  dialogArrow: {
+    position: "absolute",
+    bottom: -6,
+    left: 20,
+    width: 12,
+    height: 12,
+    backgroundColor: "#F8F6FF",
+    transform: [{ rotate: "45deg" }],
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: "rgba(138, 43, 226, 0.1)",
+  },
+  collegeDialogText: {
+    color: "#4A148C",
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "center",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
 });

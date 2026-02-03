@@ -632,12 +632,14 @@ const styles = StyleSheet.create({
     color: "#1a1a1a",
     marginBottom: 8,
     textAlign: "center",
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   subtitle: {
     fontSize: 16,
     color: "#666",
     textAlign: "center",
     lineHeight: 22,
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   inputContainer: {
     marginBottom: 20,
@@ -647,11 +649,13 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginBottom: 8,
     color: "#333",
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   optionalLabel: {
     fontSize: 12,
     fontWeight: "400",
     color: "#999",
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   collegeButton: {
     flexDirection: "row",
@@ -679,11 +683,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#1a1a1a",
     flex: 1,
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   collegeButtonPlaceholder: {
     fontSize: 16,
     color: "#999",
     flex: 1,
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   emailInputContainer: {
     flexDirection: "row",
@@ -707,10 +713,12 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     fontSize: 16,
     color: "#1a1a1a",
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   emailSuffix: {
     fontSize: 14,
     color: "#666",
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   input: {
     paddingVertical: 16,
@@ -729,6 +737,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   signupButton: {
     paddingVertical: 16,
@@ -755,6 +764,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     color: "#fff",
+    fontFamily: Platform.OS === 'ios' ? 'San Francisco' : 'Roboto',
   },
   termsText: {
     fontSize: 12,
