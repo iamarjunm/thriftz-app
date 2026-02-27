@@ -46,8 +46,7 @@
       "expo-web-browser"
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
     },
     "extra": {
       "sanityProjectId": "d1luwhf2",
@@ -69,15 +68,11 @@
       "razorpayKeySecret": "bTLeH0rnFhdSevo0Rh4oi92h",
       "router": {},
       "eas": {
-        "projectId": "b9b9333e-e12f-4f41-a1af-62654215f602"
+        "projectId": "3008ea73-172d-41bc-9002-f3ca7fc36845"
       }
     },
-    "owner": "iamarjun.m",
     "runtimeVersion": {
       "policy": "appVersion"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/b9b9333e-e12f-4f41-a1af-62654215f602"
     }
   }
 }
