@@ -2,11 +2,10 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getUserProfile, updateUserProfile } from "@/lib/sanity";
-import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { updateProfile } from "firebase/auth";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Image,
@@ -36,38 +35,21 @@ type ProfileData = {
   profileImage?: string;
 };
 
-function apiBaseUrl() {
-  const url = Constants.expoConfig?.extra?.apiUrl;
-  if (!url || typeof url !== "string") return "https://mujthriftz.in/api";
-  return url.replace(/\/$/, "");
-}
 
-async function authHeader() {
-  const { auth } = await import("@/lib/firebase");
-  const user = auth.currentUser;
-  if (!user) throw new Error("Not authenticated");
-  const token = await user.getIdToken();
-  return { Authorization: `Bearer ${token}` };
-}
 
 async function uploadProfileImage(uri: string) {
-  const base = apiBaseUrl();
-  const headers = await authHeader();
-  const form = new FormData();
-  form.append("image", {
-    uri,
-    name: `profile_${Date.now()}.jpg`,
-    type: "image/jpeg",
-  } as any);
-  const res = await fetch(`${base}/sanity/upload-image`, {
-    method: "POST",
-    headers: { ...headers } as any,
-    body: form,
+  const { sanityClient } = await import("@/lib/sanity");
+  const response = await fetch(uri);
+  if (!response.ok) {
+    throw new Error("Failed to fetch image file");
+  }
+
+  const blob = await response.blob();
+  const asset = await sanityClient.assets.upload("image", blob, {
+    filename: `profile_${Date.now()}.jpg`,
   });
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success)
-    throw new Error(json?.details || json?.error || "Failed to upload image");
-  return json.asset;
+
+  return asset;
 }
 
 export default function EditProfileScreen() {
@@ -294,7 +276,7 @@ export default function EditProfileScreen() {
         <Field
           label="Email"
           value={user?.email || ""}
-          onChangeText={() => {}}
+          onChangeText={() => { }}
           colors={colors}
           editable={false}
         />

@@ -8,8 +8,8 @@ import { useUserPurchases } from "@/hooks/useUserPurchases";
 import { getUserProfile } from "@/lib/sanity";
 import { resetOnboarding } from "@/utils/onboardingUtils";
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   Alert,
   RefreshControl,
@@ -35,30 +35,32 @@ export default function ProfileScreen() {
     (product: any) => product.seller?.uid === user?.uid,
   );
 
-  useEffect(() => {
-    let mounted = true;
-    if (!user?.uid) {
-      setSanityName(null);
-      setProfileImageUrl(null);
-      return;
-    }
-    getUserProfile(String(user.uid))
-      .then((p: any) => {
-        if (!mounted) return;
-        setSanityName(p?.fullName ? String(p.fullName) : null);
-        setProfileImageUrl(
-          p?.profileImageUrl ? String(p.profileImageUrl) : null,
-        );
-      })
-      .catch(() => {
-        if (!mounted) return;
+  useFocusEffect(
+    useCallback(() => {
+      let mounted = true;
+      if (!user?.uid) {
         setSanityName(null);
         setProfileImageUrl(null);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [user?.uid]);
+        return;
+      }
+      getUserProfile(String(user.uid))
+        .then((p: any) => {
+          if (!mounted) return;
+          setSanityName(p?.fullName ? String(p.fullName) : null);
+          setProfileImageUrl(
+            p?.profileImageUrl ? String(p.profileImageUrl) : null,
+          );
+        })
+        .catch(() => {
+          if (!mounted) return;
+          setSanityName(null);
+          setProfileImageUrl(null);
+        });
+      return () => {
+        mounted = false;
+      };
+    }, [user?.uid])
+  );
 
   const handleSignOut = async () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [

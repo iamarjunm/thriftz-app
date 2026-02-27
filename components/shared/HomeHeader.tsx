@@ -4,8 +4,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useUnreadMessages } from "@/contexts/UnreadMessagesContext";
 import { getUserProfile } from "@/lib/sanity";
-import { useRouter } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Image,
   Pressable,
@@ -50,27 +50,29 @@ function HomeHeaderComponent({
     return name || "there";
   }, [user?.displayName]);
 
-  useEffect(() => {
-    let mounted = true;
-    if (!user?.uid) {
-      setProfileImageUrl(null);
-      return;
-    }
-    getUserProfile(String(user.uid))
-      .then((p: any) => {
-        if (!mounted) return;
-        setProfileImageUrl(
-          p?.profileImageUrl ? String(p.profileImageUrl) : null,
-        );
-      })
-      .catch(() => {
-        if (!mounted) return;
+  useFocusEffect(
+    useCallback(() => {
+      let mounted = true;
+      if (!user?.uid) {
         setProfileImageUrl(null);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [user?.uid]);
+        return;
+      }
+      getUserProfile(String(user.uid))
+        .then((p: any) => {
+          if (!mounted) return;
+          setProfileImageUrl(
+            p?.profileImageUrl ? String(p.profileImageUrl) : null,
+          );
+        })
+        .catch(() => {
+          if (!mounted) return;
+          setProfileImageUrl(null);
+        });
+      return () => {
+        mounted = false;
+      };
+    }, [user?.uid])
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
