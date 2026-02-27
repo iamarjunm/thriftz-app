@@ -1,5 +1,6 @@
 import adContent from "./adContent";
 import adPosition from "./adPosition";
+import cancelledOrder from "./cancelledOrder";
 import college from "./college";
 import contactForm from "./contactForm";
 import discountCode from "./discountCode";
@@ -32,16 +33,16 @@ import userProfile from "./userProfile";
 import userSubscription from "./userSubscription";
 
 export const schemaTypes = [
-  productListing, 
-  requestProduct, 
-  userProfile, 
+  productListing,
+  requestProduct,
+  userProfile,
   college,
   userPosition,
   task,
-  roommateFinder, 
-  miniStore, 
-  miniStoreProduct, 
-  miniStoreOrder, 
+  roommateFinder,
+  miniStore,
+  miniStoreProduct,
+  miniStoreOrder,
   miniStoreDesignSchema,
   subscriptionPlan,
   userSubscription,
@@ -65,4 +66,5 @@ export const schemaTypes = [
   recruitment,
   reward,
   collegeRequest,
+  cancelledOrder,
 ]
