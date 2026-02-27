@@ -1,10 +1,9 @@
-import { View, StyleSheet, Dimensions, TouchableOpacity, Animated, Platform } from 'react-native';
-import { useEffect, useRef } from 'react';
 import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/contexts/ThemeContext';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import type { IconSymbolName } from '@/components/ui/icon-symbol';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useEffect, useRef } from 'react';
+import { Animated, Dimensions, Image, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import type { OnboardingItem } from './OnboardingFlow';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -15,12 +14,7 @@ const isSmallScreen = SCREEN_HEIGHT < 700;
 const isMediumScreen = SCREEN_HEIGHT >= 700 && SCREEN_HEIGHT < 850;
 
 type OnboardingScreenProps = {
-  item: {
-    id: string;
-    title: string;
-    description: string;
-    icon: IconSymbolName;
-  };
+  item: OnboardingItem;
   onNext: () => void;
   onSkip: () => void;
   isLast: boolean;
@@ -35,7 +29,7 @@ export function OnboardingScreen({ item, onNext, isLast, currentIndex, totalScre
   const slideAnim = useRef(new Animated.Value(50)).current;
 
   useEffect(() => {
-    // Animate icon entrance
+    // Animate item entrance
     Animated.parallel([
       Animated.spring(scaleAnim, {
         toValue: 1,
@@ -56,21 +50,11 @@ export function OnboardingScreen({ item, onNext, isLast, currentIndex, totalScre
     ]).start();
   }, [currentIndex]);
 
-  return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Decorative gradient circles */}
-      <View style={styles.decorativeContainer}>
-        <LinearGradient
-          colors={[`${colors.tint}30`, `${colors.tint}05`]}
-          style={[styles.gradientCircle, styles.gradientCircle1]}
-        />
-        <LinearGradient
-          colors={[`${colors.highlight}25`, `${colors.highlight}05`]}
-          style={[styles.gradientCircle, styles.gradientCircle2]}
-        />
-      </View>
+  const iconSize = isSmallScreen ? 60 : isMediumScreen ? 80 : 100;
 
-      {/* Icon Container with Animation */}
+  return (
+    <View style={styles.container}>
+      {/* Visual Content (Icon or Image) */}
       <Animated.View
         style={[
           styles.iconWrapper,
@@ -80,23 +64,24 @@ export function OnboardingScreen({ item, onNext, isLast, currentIndex, totalScre
           },
         ]}
       >
-        <LinearGradient
-          colors={[`${colors.tint}20`, `${colors.tint}10`]}
-          style={styles.iconContainer}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <View style={[styles.iconInnerCircle, { backgroundColor: `${colors.tint}15` }]}>
-            <IconSymbol 
-              size={isSmallScreen ? 60 : isMediumScreen ? 80 : 100} 
-              name={item.icon} 
-              color={colors.tint} 
+        {item.isImage ? (
+          <Image
+            source={item.imageSource || require('@/assets/icon_main.png')}
+            style={styles.mainImage}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={[styles.iconContainer, { backgroundColor: '#ffffff', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 20 }]}>
+            <IconSymbol
+              size={iconSize}
+              name={item.icon || 'star.fill'}
+              color="#1a1a1a"
             />
           </View>
-        </LinearGradient>
+        )}
       </Animated.View>
 
-      {/* Content with Slide Animation */}
+      {/* Text Content */}
       <Animated.View
         style={[
           styles.content,
@@ -106,11 +91,11 @@ export function OnboardingScreen({ item, onNext, isLast, currentIndex, totalScre
           },
         ]}
       >
-        <ThemedText type="title" style={[styles.title, { color: colors.text }]}>
+        <ThemedText style={styles.title}>
           {item.title}
         </ThemedText>
 
-        <ThemedText style={[styles.description, { color: colors.textSecondary }]}>
+        <ThemedText style={styles.description}>
           {item.description}
         </ThemedText>
 
@@ -122,35 +107,24 @@ export function OnboardingScreen({ item, onNext, isLast, currentIndex, totalScre
               style={[
                 styles.progressDot,
                 index === currentIndex
-                  ? { backgroundColor: colors.tint, width: scaleSize(32) }
-                  : { backgroundColor: `${colors.textSecondary}30`, width: scaleSize(8) },
+                  ? { backgroundColor: '#1a1a1a', width: scaleSize(32) }
+                  : { backgroundColor: 'rgba(26, 26, 26, 0.2)', width: scaleSize(8) },
               ]}
             />
           ))}
         </View>
 
-        {/* Next/Get Started Button */}
+        {/* Action Button */}
         <TouchableOpacity
           onPress={onNext}
-          style={[styles.button, { backgroundColor: colors.tint }]}
+          style={styles.button}
           activeOpacity={0.8}
         >
-          <LinearGradient
-            colors={[colors.tint, `${colors.tint}dd`]}
-            style={styles.buttonGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
+          <View style={styles.buttonGradient}>
             <ThemedText style={styles.buttonText}>
-              {isLast ? "Get Started 🚀" : "Continue"}
+              {isLast ? "Get Started" : "Continue"}
             </ThemedText>
-            <IconSymbol
-              size={20}
-              name="chevron.right"
-              color="#fff"
-              style={styles.buttonIcon}
-            />
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
       </Animated.View>
     </View>
@@ -162,77 +136,50 @@ const styles = StyleSheet.create({
     flex: 1,
     width: SCREEN_WIDTH,
     paddingTop: Platform.OS === 'ios' ? scaleSize(60) : scaleSize(40),
-  },
-  decorativeContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    overflow: 'hidden',
-  },
-  gradientCircle: {
-    position: 'absolute',
-    borderRadius: 9999,
-  },
-  gradientCircle1: {
-    width: scaleSize(300),
-    height: scaleSize(300),
-    top: -scaleSize(150),
-    right: -scaleSize(100),
-  },
-  gradientCircle2: {
-    width: scaleSize(250),
-    height: scaleSize(250),
-    bottom: scaleSize(100),
-    left: -scaleSize(80),
+    backgroundColor: 'transparent',
   },
   iconWrapper: {
     alignItems: 'center',
     marginTop: isSmallScreen ? scaleSize(30) : scaleSize(60),
     marginBottom: isSmallScreen ? scaleSize(40) : isMediumScreen ? scaleSize(60) : scaleSize(80),
   },
-  iconContainer: {
-    width: isSmallScreen ? scaleSize(140) : isMediumScreen ? scaleSize(170) : scaleSize(200),
-    height: isSmallScreen ? scaleSize(140) : isMediumScreen ? scaleSize(170) : scaleSize(200),
-    borderRadius: isSmallScreen ? scaleSize(70) : isMediumScreen ? scaleSize(85) : scaleSize(100),
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 10,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 10,
+  mainImage: {
+    width: isSmallScreen ? scaleSize(180) : scaleSize(220),
+    height: isSmallScreen ? scaleSize(180) : scaleSize(220),
+    borderRadius: scaleSize(40),
+    overflow: 'hidden',
   },
-  iconInnerCircle: {
-    width: isSmallScreen ? scaleSize(110) : isMediumScreen ? scaleSize(135) : scaleSize(160),
-    height: isSmallScreen ? scaleSize(110) : isMediumScreen ? scaleSize(135) : scaleSize(160),
-    borderRadius: isSmallScreen ? scaleSize(55) : isMediumScreen ? scaleSize(67.5) : scaleSize(80),
+  iconContainer: {
+    width: isSmallScreen ? scaleSize(120) : scaleSize(150),
+    height: isSmallScreen ? scaleSize(120) : scaleSize(150),
+    borderRadius: scaleSize(40),
     justifyContent: 'center',
     alignItems: 'center',
+    elevation: 10,
   },
   content: {
     flex: 1,
-    paddingHorizontal: scaleSize(40),
+    paddingHorizontal: scaleSize(24),
     justifyContent: 'space-between',
     paddingBottom: Platform.OS === 'ios' ? scaleSize(50) : scaleSize(40),
   },
   title: {
-    fontSize: isSmallScreen ? scaleFont(24) : isMediumScreen ? scaleFont(28) : scaleFont(32),
-    fontWeight: 'bold',
-    marginBottom: scaleSize(20),
+    fontSize: isSmallScreen ? scaleFont(24) : isMediumScreen ? scaleFont(28) : scaleFont(30),
+    lineHeight: isSmallScreen ? scaleFont(32) : isMediumScreen ? scaleFont(36) : scaleFont(38),
+    fontWeight: '800',
+    marginBottom: scaleSize(16),
     textAlign: 'center',
-    lineHeight: isSmallScreen ? scaleFont(32) : isMediumScreen ? scaleFont(36) : scaleFont(40),
+    color: '#1a1a1a',
+    letterSpacing: -0.5,
   },
   description: {
-    fontSize: isSmallScreen ? scaleFont(15) : scaleFont(18),
+    fontSize: isSmallScreen ? scaleFont(16) : scaleFont(18),
     textAlign: 'center',
-    lineHeight: isSmallScreen ? scaleFont(22) : scaleFont(28),
+    lineHeight: scaleFont(26),
     marginBottom: scaleSize(40),
-    paddingHorizontal: scaleSize(10),
+    paddingHorizontal: scaleSize(16),
+    color: '#333333',
+    fontWeight: '500',
   },
   progressContainer: {
     flexDirection: 'row',
@@ -247,14 +194,12 @@ const styles = StyleSheet.create({
   },
   button: {
     width: '100%',
-    borderRadius: scaleSize(16),
+    borderRadius: scaleSize(100),
     overflow: 'hidden',
+    backgroundColor: '#1a1a1a',
     shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 8,
   },
@@ -264,15 +209,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: scaleSize(18),
     paddingHorizontal: scaleSize(32),
-    gap: scaleSize(8),
   },
   buttonText: {
     fontSize: isSmallScreen ? scaleFont(16) : scaleFont(18),
     fontWeight: '700',
-    color: '#fff',
+    color: '#ffffff',
     letterSpacing: 0.5,
-  },
-  buttonIcon: {
-    marginLeft: scaleSize(4),
   },
 });

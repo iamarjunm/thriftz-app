@@ -44,11 +44,11 @@ export default function LoginScreen() {
   const paddingHorizontal = isSmallScreen ? 20 : isLargeScreen ? 40 : 32;
   const paddingVertical = isSmallScreen ? 20 : isLargeScreen ? 60 : 40;
 
-  
+
   // Animation for logo
   const logoAnim = useState(new Animated.Value(0))[0];
   const titleAnim = useState(new Animated.Value(0))[0];
-  
+
   // Random messages for college detection
   const collegeMessages = [
     "Welcome back to [College Name]! Ready to save some money?",
@@ -61,12 +61,12 @@ export default function LoginScreen() {
     "[College Name] crew! New arrivals just for you!",
     "Welcome back to [College Name]! Ready to save some money?"
   ];
-  
+
   // Liquid animation values
   const liquidAnim1 = useRef(new Animated.Value(0)).current;
   const liquidAnim2 = useRef(new Animated.Value(0)).current;
   const liquidAnim3 = useRef(new Animated.Value(0)).current;
-  
+
   useEffect(() => {
     // Fetch colleges from Sanity
     const fetchColleges = async () => {
@@ -91,7 +91,7 @@ export default function LoginScreen() {
       duration: 800,
       useNativeDriver: true,
     }).start();
-    
+
     // Title animation (slightly delayed)
     Animated.timing(titleAnim, {
       toValue: 1,
@@ -99,7 +99,7 @@ export default function LoginScreen() {
       delay: 300,
       useNativeDriver: true,
     }).start();
-    
+
     // Liquid background animations
     const animateLiquid = () => {
       Animated.loop(
@@ -116,7 +116,7 @@ export default function LoginScreen() {
           }),
         ])
       ).start();
-      
+
       Animated.loop(
         Animated.sequence([
           Animated.timing(liquidAnim2, {
@@ -131,7 +131,7 @@ export default function LoginScreen() {
           }),
         ])
       ).start();
-      
+
       Animated.loop(
         Animated.sequence([
           Animated.timing(liquidAnim3, {
@@ -147,7 +147,7 @@ export default function LoginScreen() {
         ])
       ).start();
     };
-    
+
     animateLiquid();
   }, []);
 
@@ -158,14 +158,14 @@ export default function LoginScreen() {
       if (messageTimer) {
         clearTimeout(messageTimer);
       }
-      
+
       // Set new timer to cycle messages every 5 seconds
       const timer = setTimeout(() => {
         setCurrentMessageIndex((prevIndex) => (prevIndex + 1) % collegeMessages.length);
       }, 5000);
-      
+
       setMessageTimer(timer);
-      
+
       return () => {
         if (timer) {
           clearTimeout(timer);
@@ -183,20 +183,20 @@ export default function LoginScreen() {
   // Handle email change to detect college
   const handleEmailChange = (text: string) => {
     setEmail(text);
-    
+
     // Check if email contains @ symbol
     if (text.includes('@')) {
       const domain = text.substring(text.indexOf('@'));
-      
+
       // Special case for Gmail
       if (domain === '@gmail.com') {
         setDetectedCollege({ name: 'Gmail', isGmail: true });
         setShowCollegeDialog(true);
         return;
       }
-      
+
       const college = colleges.find(c => c.emailDomain === domain);
-      
+
       if (college) {
         setDetectedCollege({ ...college, isGmail: false });
         setShowCollegeDialog(true);
@@ -338,131 +338,131 @@ export default function LoginScreen() {
           ]}
         />
       </View>
-      
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardContainer}
       >
-      <View style={styles.content}>
-        {/* Logo/Header */}
-        <View style={styles.header}>
-          <Animated.View 
-            style={[
-              {
-                opacity: logoAnim,
+        <View style={styles.content}>
+          {/* Logo/Header */}
+          <View style={styles.header}>
+            <Animated.View
+              style={[
+                {
+                  opacity: logoAnim,
+                  transform: [
+                    {
+                      scale: logoAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.8, 1],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              <Image
+                source={require("@/assets/icon_main.png")}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+            </Animated.View>
+            <Animated.View
+              style={{
+                opacity: titleAnim,
                 transform: [
                   {
-                    scale: logoAnim.interpolate({
+                    translateY: titleAnim.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [0.8, 1],
+                      outputRange: [20, 0],
                     }),
                   },
                 ],
-              },
-            ]}
-          >
-            <Image 
-              source={require("@/assets/images/thriftz.png")} 
-              style={styles.logo}
-              resizeMode="contain"
+              }}
+            >
+              <ThemedText style={styles.title}>Welcome Back</ThemedText>
+              <ThemedText style={styles.subtitle}>Sign in to your account</ThemedText>
+            </Animated.View>
+          </View>
+
+          {/* Email Input */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>Email</ThemedText>
+
+            {/* College Detection Dialog - Positioned above email field */}
+            {showCollegeDialog && detectedCollege && (
+              <View style={styles.collegeDialogAboveField}>
+                <View style={styles.dialogArrow}></View>
+                <ThemedText style={styles.collegeDialogText}>
+                  {detectedCollege.isGmail
+                    ? "Bonjour! Login with your college email ID to experience Thriftz for Campus"
+                    : collegeMessages[currentMessageIndex].replace('[College Name]', detectedCollege.name)
+                  }
+                </ThemedText>
+              </View>
+            )}
+
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your full email address"
+              placeholderTextColor="#999"
+              value={email}
+              onChangeText={handleEmailChange}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              editable={!loading}
             />
-          </Animated.View>
-          <Animated.View 
-            style={{
-              opacity: titleAnim,
-              transform: [
-                {
-                  translateY: titleAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [20, 0],
-                  }),
-                },
-              ],
-            }}
+          </View>
+
+          {/* Password Input */}
+          <View style={styles.inputContainer}>
+            <ThemedText style={styles.label}>Password</ThemedText>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter password"
+              placeholderTextColor="#999"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              editable={!loading}
+            />
+          </View>
+
+          {/* Forgot Password */}
+          <View style={styles.forgotPasswordContainer}>
+            <Link href="/(auth)/password-recovery" asChild>
+              <TouchableOpacity disabled={loading}>
+                <ThemedText style={styles.forgotPasswordLink}>Forgot Password?</ThemedText>
+              </TouchableOpacity>
+            </Link>
+          </View>
+
+          {/* Login Button */}
+          <TouchableOpacity
+            style={[styles.loginButton, loading && styles.loginButtonDisabled]}
+            onPress={handleLogin}
+            disabled={loading}
+            activeOpacity={0.8}
           >
-            <ThemedText style={styles.title}>Welcome Back</ThemedText>
-            <ThemedText style={styles.subtitle}>Sign in to your account</ThemedText>
-          </Animated.View>
-        </View>
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <ThemedText style={styles.loginButtonText}>Sign In</ThemedText>
+            )}
+          </TouchableOpacity>
 
-        {/* Email Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Email</ThemedText>
-          
-          {/* College Detection Dialog - Positioned above email field */}
-          {showCollegeDialog && detectedCollege && (
-            <View style={styles.collegeDialogAboveField}>
-              <View style={styles.dialogArrow}></View>
-              <ThemedText style={styles.collegeDialogText}>
-                {detectedCollege.isGmail 
-                  ? "Bonjour! Login with your college email ID to experience Thriftz for Campus"
-                  : collegeMessages[currentMessageIndex].replace('[College Name]', detectedCollege.name)
-                }
-              </ThemedText>
-            </View>
-          )}
-          
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your full email address"
-            placeholderTextColor="#999"
-            value={email}
-            onChangeText={handleEmailChange}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            editable={!loading}
-          />
+          {/* Sign Up Link */}
+          <View style={styles.signupContainer}>
+            <ThemedText style={styles.signupText}>
+              Don't have an account?{" "}
+            </ThemedText>
+            <Link href="/(auth)/signup" asChild>
+              <TouchableOpacity disabled={loading}>
+                <ThemedText style={styles.signupLink}>Create Account</ThemedText>
+              </TouchableOpacity>
+            </Link>
+          </View>
         </View>
-
-        {/* Password Input */}
-        <View style={styles.inputContainer}>
-          <ThemedText style={styles.label}>Password</ThemedText>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter password"
-            placeholderTextColor="#999"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            editable={!loading}
-          />
-        </View>
-
-        {/* Forgot Password */}
-        <View style={styles.forgotPasswordContainer}>
-          <Link href="/(auth)/password-recovery" asChild>
-            <TouchableOpacity disabled={loading}>
-              <ThemedText style={styles.forgotPasswordLink}>Forgot Password?</ThemedText>
-            </TouchableOpacity>
-          </Link>
-        </View>
-
-        {/* Login Button */}
-        <TouchableOpacity
-          style={[styles.loginButton, loading && styles.loginButtonDisabled]}
-          onPress={handleLogin}
-          disabled={loading}
-          activeOpacity={0.8}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <ThemedText style={styles.loginButtonText}>Sign In</ThemedText>
-          )}
-        </TouchableOpacity>
-
-        {/* Sign Up Link */}
-        <View style={styles.signupContainer}>
-          <ThemedText style={styles.signupText}>
-            Don't have an account?{" "}
-          </ThemedText>
-          <Link href="/(auth)/signup" asChild>
-            <TouchableOpacity disabled={loading}>
-              <ThemedText style={styles.signupLink}>Create Account</ThemedText>
-            </TouchableOpacity>
-          </Link>
-        </View>
-      </View>
       </KeyboardAvoidingView>
     </View>
   );

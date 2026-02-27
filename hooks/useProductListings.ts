@@ -56,9 +56,8 @@ export type ProductListing = {
 
 const QUERY_TEMPLATE = (
   collegeId?: string,
-) => `*[_type == "productListing" && !isAvailable != true ${
-  collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
-}] | order(_createdAt desc) {
+) => `*[_type == "productListing" && !isAvailable != true ${collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
+  }] | order(_createdAt desc) {
   _id,
   _createdAt,
   _updatedAt,
@@ -195,9 +194,8 @@ export function useProductBySlug(slug: string) {
       try {
         setLoading(true);
         setError(null);
-        const query = `*[_type == "productListing" && slug.current == $slug && !isAvailable != true ${
-          college?._id ? `&& seller->college._ref == "${college._id}"` : ""
-        }][0] {
+        const query = `*[_type == "productListing" && (slug.current == $slug || _id == $slug) && !isAvailable != true ${college?._id ? `&& seller->college._ref == "${college._id}"` : ""
+          }][0] {
           _id,
           _createdAt,
           _updatedAt,

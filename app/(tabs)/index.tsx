@@ -115,8 +115,8 @@ export default function HomeScreen() {
     const spotlight =
       featuredSpotlightProducts.length > 0
         ? featuredSpotlightProducts[
-            featuredSpotlightIndex % featuredSpotlightProducts.length
-          ]
+        featuredSpotlightIndex % featuredSpotlightProducts.length
+        ]
         : null;
 
     if (!spotlight) return featuredProducts;
@@ -280,7 +280,7 @@ export default function HomeScreen() {
           </ScrollView>
 
           <ProductCarousel
-            title="Featured listings"
+            title="Recently uploaded"
             data={featuredProducts}
             onSeeAll={() => router.push("/buy-lend-search")}
           />

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, Image, StyleSheet, View } from "react-native";
 
 interface ThriftzLoaderProps {
@@ -11,44 +11,28 @@ export function ThriftzLoader({ size = "medium", color }: ThriftzLoaderProps) {
   const rotateAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Pulse animation
-    const pulse = Animated.loop(
+    // Bounce animation
+    const bounce = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
-          toValue: 1.15,
-          duration: 800,
+          toValue: -15, // Move up by 15px
+          duration: 300,
           useNativeDriver: true,
         }),
         Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 800,
+          toValue: 0, // Fall back to 0
+          duration: 400,
           useNativeDriver: true,
         }),
       ]),
     );
 
-    // Rotate animation
-    const rotate = Animated.loop(
-      Animated.timing(rotateAnim, {
-        toValue: 1,
-        duration: 2000,
-        useNativeDriver: true,
-      }),
-    );
-
-    pulse.start();
-    rotate.start();
+    bounce.start();
 
     return () => {
-      pulse.stop();
-      rotate.stop();
+      bounce.stop();
     };
   }, []);
-
-  const rotateInterpolate = rotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "360deg"],
-  });
 
   const sizeMap = {
     small: 28,
@@ -64,17 +48,18 @@ export function ThriftzLoader({ size = "medium", color }: ThriftzLoaderProps) {
         style={[
           styles.logoContainer,
           {
-            transform: [{ scale: pulseAnim }, { rotate: rotateInterpolate }],
+            transform: [{ translateY: pulseAnim }],
           },
         ]}
       >
         <Image
-          source={require("@/assets/thriftz.png")}
+          source={require("@/assets/icon_main.png")}
           style={[
             styles.logo,
             {
               width: logoSize,
               height: logoSize,
+              borderRadius: logoSize / 5, // A nice slight rounding for the bounce effect
             },
           ]}
           resizeMode="contain"
