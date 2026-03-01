@@ -4,7 +4,7 @@
     "slug": "thriftz-app",
     "version": "1.0.2",
     "orientation": "portrait",
-    "icon": "./assets/thriftz.png",
+    "icon": "./assets/icon_main.png",
     "scheme": "thriftzapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
