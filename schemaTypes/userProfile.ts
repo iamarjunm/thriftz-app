@@ -62,7 +62,19 @@ export default defineType({
       name: "bio",
       title: "Biography",
       type: "text",
-      rows: 4,
+      rows: 2,
+      description: "Short bio (max 100 characters). No phone numbers or URLs allowed.",
+      validation: (Rule) =>
+        Rule.max(100).custom((bio: string) => {
+          if (!bio) return true;
+          // Simple check for urls
+          const urlRegex = /(https?:\/\/[^\s]+)|(www\.[^\s]+)|([a-zA-Z0-9-]+\.[a-zA-Z]{2,}(\/[^\s]*)?)/i;
+          if (urlRegex.test(bio)) return "URLs are not allowed in bio";
+          // Simple check for phone numbers (looks for 7+ digits)
+          const phoneRegex = /(?:\+?\d[\d\-\s()]{6,}\d)/;
+          if (phoneRegex.test(bio)) return "Phone numbers are not allowed in bio";
+          return true;
+        }),
     },
     {
       name: "socialLinks",

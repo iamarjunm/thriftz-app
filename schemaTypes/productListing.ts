@@ -145,7 +145,7 @@ export default defineType({
       title: "Images",
       type: "array",
       of: [{ type: "image" }],
-      options: { 
+      options: {
         hotspot: true,
         layout: "grid"
       },
@@ -208,6 +208,21 @@ export default defineType({
       type: "boolean",
       initialValue: false,
       description: "Check if this product is boosted for better visibility"
+    },
+    {
+      name: "approvalStatus",
+      title: "Approval Status",
+      type: "string",
+      options: {
+        list: [
+          { title: "Pending", value: "pending" },
+          { title: "Approved", value: "approved" },
+          { title: "Rejected", value: "rejected" }
+        ],
+        layout: "radio"
+      },
+      initialValue: "approved",
+      description: "All user listings default to approved. Admins can reject to remove from feed & stats."
     },
     {
       name: "createdAt",

@@ -43,9 +43,10 @@ export type ProductListing = {
   isAvailable: boolean;
   expirationDate?: string;
   isBoosted: boolean;
+  approvalStatus: 'pending' | 'approved' | 'rejected';
 };
 
-const QUERY = `*[_type == "productListing" && seller.uid == $uid && isAvailable == true] | order(_createdAt desc) {
+const QUERY = `*[_type == "productListing" && seller->uid == $uid && isAvailable == true] | order(_createdAt desc) {
   _id,
   _createdAt,
   _updatedAt,
@@ -73,7 +74,8 @@ const QUERY = `*[_type == "productListing" && seller.uid == $uid && isAvailable 
   tags,
   isAvailable,
   expirationDate,
-  isBoosted
+  isBoosted,
+  approvalStatus
 }`;
 
 export function useUserProductListings() {
@@ -88,7 +90,7 @@ export function useUserProductListings() {
         setProducts([]);
         return;
       }
-      
+
       const result = await sanityClient.fetch<ProductListing[]>(QUERY, { uid: user.uid });
       setProducts(result);
     } catch (error) {

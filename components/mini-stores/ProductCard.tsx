@@ -8,15 +8,15 @@ import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    Alert,
-    Animated,
-    Dimensions,
-    Image,
-    Pressable,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  Alert,
+  Animated,
+  Dimensions,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -153,14 +153,21 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
           {product.title}
         </Text>
 
-        {/* Store Info */}
+        {/* Store Info and Badge */}
         {product.store && (
-          <Text
-            style={[styles.storeName, { color: colors.textSecondary }]}
-            numberOfLines={1}
-          >
-            {product.store.name}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text
+              style={[styles.storeName, { color: colors.textSecondary, flexShrink: 1 }]}
+              numberOfLines={1}
+            >
+              {product.store.name}
+            </Text>
+            <View style={[styles.sellerLevelBadge, { backgroundColor: `${colors.tint}15` }]}>
+              <Text style={[styles.sellerLevelText, { color: colors.tint }]}>
+                Verified
+              </Text>
+            </View>
+          </View>
         )}
 
         {/* Stock Status */}
@@ -260,6 +267,15 @@ const styles = StyleSheet.create({
   storeName: {
     fontSize: 11,
     fontWeight: "500",
+  },
+  sellerLevelBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  sellerLevelText: {
+    fontSize: 9,
+    fontWeight: "700",
   },
   stockWarning: {
     fontSize: 10,

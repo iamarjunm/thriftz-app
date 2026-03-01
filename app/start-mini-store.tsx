@@ -2,18 +2,23 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
-import { Alert, Animated, Dimensions, Image, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  Animated,
+  Image,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const SUPPORT_EMAIL = 'support@thriftz.in';
 const WHATSAPP_E164 = '+917204185491';
 const INSTAGRAM_HANDLE = 'thriftz.marketplace';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-// Responsive sizing functions
-const scaleSize = (size: number) => (SCREEN_WIDTH / 375) * size;
-const scaleFont = (size: number) => Math.min((SCREEN_WIDTH / 375) * size, size * 1.2);
 
 export default function StartMiniStoreScreen() {
   const router = useRouter();
@@ -25,7 +30,26 @@ export default function StartMiniStoreScreen() {
   const liquidAnim2 = useRef(new Animated.Value(0)).current;
   const liquidAnim3 = useRef(new Animated.Value(0)).current;
 
+  // Entrance animation
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const translateYAnim = useRef(new Animated.Value(20)).current;
+
   useEffect(() => {
+    // Entrance animation
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateYAnim, {
+        toValue: 0,
+        tension: 50,
+        friction: 9,
+        useNativeDriver: true,
+      })
+    ]).start();
+
     const animateLiquid = () => {
       Animated.loop(
         Animated.sequence([
@@ -50,7 +74,7 @@ export default function StartMiniStoreScreen() {
     };
 
     animateLiquid();
-  }, [liquidAnim1, liquidAnim2, liquidAnim3]);
+  }, [liquidAnim1, liquidAnim2, liquidAnim3, fadeAnim, translateYAnim]);
 
   const openEmail = useCallback(async () => {
     const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Mini Store Enquiry')}`;
@@ -65,10 +89,7 @@ export default function StartMiniStoreScreen() {
   const openWhatsApp = useCallback(async () => {
     const phone = WHATSAPP_E164.replace(/[^0-9]/g, '');
     const text = encodeURIComponent('Hi Thriftz team! I want to start my own mini store.');
-    const url = Platform.select({
-      ios: `https://wa.me/${phone}?text=${text}`,
-      default: `https://wa.me/${phone}?text=${text}`,
-    })!;
+    const url = `https://wa.me/${phone}?text=${text}`;
 
     const can = await Linking.canOpenURL(url);
     if (!can) {
@@ -88,13 +109,25 @@ export default function StartMiniStoreScreen() {
     Linking.openURL(url);
   }, []);
 
+  const renderFeatureItem = (title: string, desc: string, icon: 'bag.fill' | 'sparkles' | 'list.bullet' | 'star.fill') => (
+    <View style={styles.featureItem}>
+      <View style={[styles.featureIconWrap, { backgroundColor: colors.background }]}>
+        <IconSymbol name={icon} size={20} color={colors.text} />
+      </View>
+      <View style={styles.featureTextWrap}>
+        <Text style={[styles.featureTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.featureDesc, { color: colors.textSecondary }]}>{desc}</Text>
+      </View>
+    </View>
+  );
+
   return (
-    <View style={styles.container}>
-      {/* Liquid Aurora Background */}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Liquid Background - Similar to Login */}
       <View style={styles.liquidBackground}>
         <Animated.View
           style={[
-            styles.liquidBlob,
+            styles.liquidBlobTop,
             {
               backgroundColor: '#5227FF',
               opacity: 0.15,
@@ -108,7 +141,7 @@ export default function StartMiniStoreScreen() {
         />
         <Animated.View
           style={[
-            styles.liquidBlob,
+            styles.liquidBlobBottom,
             {
               backgroundColor: '#FF9FFC',
               opacity: 0.15,
@@ -122,7 +155,7 @@ export default function StartMiniStoreScreen() {
         />
         <Animated.View
           style={[
-            styles.liquidBlob,
+            styles.liquidBlobCenter,
             {
               backgroundColor: '#B19EEF',
               opacity: 0.1,
@@ -134,101 +167,120 @@ export default function StartMiniStoreScreen() {
             },
           ]}
         />
-        {/* Subtle dark overlay for dark mode readability */}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background === '#000000' || colors.background === '#121212' ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.7)' }]} />
       </View>
 
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
-            style={[styles.backButton, { backgroundColor: colors.background === '#000000' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }]}
+            style={styles.backButton}
             onPress={() => router.back()}
+            activeOpacity={0.7}
           >
             <IconSymbol name="chevron.left" size={24} color={colors.text} />
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
-          {/* Hero Section */}
-          <View style={styles.heroSection}>
-            <Image
-              source={require('@/assets/icon_main.png')}
-              style={styles.heroImage}
-              resizeMode="contain"
-            />
-            <Text style={[styles.heroTitle, { color: colors.text }]}>Sell on Campus</Text>
-            <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-              Launch your own student-led brand. We handle the storefront, marketing, and payments—you focus on what you do best.
-            </Text>
-          </View>
-
-          {/* Premium Glassmorphism Contact Card */}
-          <View style={[styles.glassCard, { backgroundColor: colors.background === '#000000' ? 'rgba(30,30,30,0.6)' : 'rgba(255,255,255,0.8)' }]}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Get in Touch</Text>
-
-            <TouchableOpacity style={styles.actionRow} onPress={openWhatsApp} activeOpacity={0.7}>
-              <View style={[styles.actionIcon, { backgroundColor: '#22C55E15' }]}>
-                <IconSymbol name="message.fill" size={20} color="#22C55E" />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]}
+        >
+          <Animated.View
+            style={{
+              opacity: fadeAnim,
+              transform: [{ translateY: translateYAnim }]
+            }}
+          >
+            {/* Hero Section */}
+            <View style={styles.heroSection}>
+              <View style={[styles.iconContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Image
+                  source={require('@/assets/icon_main.png')}
+                  style={styles.heroImage}
+                  resizeMode="contain"
+                />
               </View>
-              <View style={styles.actionTextContainer}>
-                <Text style={[styles.actionTitle, { color: colors.text }]}>Message on WhatsApp</Text>
-                <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>Instant response</Text>
-              </View>
-              <IconSymbol name="chevron.right" size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
 
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <Text style={[styles.heroTitle, { color: colors.text }]}>Start Your Store</Text>
+              <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
+                Launch your own student-led brand. We handle the storefront, marketing, and payments.
+              </Text>
+            </View>
 
-            <TouchableOpacity style={styles.actionRow} onPress={openInstagram} activeOpacity={0.7}>
-              <View style={[styles.actionIcon, { backgroundColor: '#E4405F15' }]}>
-                <IconSymbol name="heart.fill" size={20} color="#E4405F" />
-              </View>
-              <View style={styles.actionTextContainer}>
-                <Text style={[styles.actionTitle, { color: colors.text }]}>DM on Instagram</Text>
-                <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>{INSTAGRAM_HANDLE}</Text>
-              </View>
-              <IconSymbol name="chevron.right" size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
+            {/* Features Simple List */}
+            <View style={[styles.sectionContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>What we provide</Text>
+              {renderFeatureItem('Zero Hassle Payments', 'Direct bank transfers, fully audited.', 'bag.fill')}
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              {renderFeatureItem('Custom Branding', 'Beautiful storefront and custom banners.', 'sparkles')}
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              {renderFeatureItem('Data Insights', 'Powerful analytics for your store.', 'list.bullet')}
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              {renderFeatureItem('Premium Support', 'Priority assistance 24/7.', 'star.fill')}
+            </View>
 
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            {/* Contact Simple List */}
+            <View style={[styles.sectionContainer, { backgroundColor: colors.card, borderColor: colors.border, marginTop: 20 }]}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Get in Touch</Text>
 
-            <TouchableOpacity style={styles.actionRow} onPress={openEmail} activeOpacity={0.7}>
-              <View style={[styles.actionIcon, { backgroundColor: `${colors.tint}15` }]}>
-                <IconSymbol name="paperplane.fill" size={20} color={colors.tint} />
-              </View>
-              <View style={styles.actionTextContainer}>
-                <Text style={[styles.actionTitle, { color: colors.text }]}>Send an Email</Text>
-                <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>{SUPPORT_EMAIL}</Text>
-              </View>
-              <IconSymbol name="chevron.right" size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Features Card - Sleek layout */}
-          <View style={[styles.glassCard, { backgroundColor: colors.background === '#000000' ? 'rgba(30,30,30,0.6)' : 'rgba(255,255,255,0.8)' }]}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>What we provide</Text>
-
-            {[
-              { title: 'Zero Hassle Payments', desc: 'Direct bank transfers, fully audited.', icon: 'banknote' },
-              { title: 'Custom Branding', desc: 'Beautiful storefront and custom banners.', icon: 'paintbrush.fill' },
-              { title: 'Data Insights', desc: 'Powerful analytics for your store.', icon: 'chart.bar.fill' },
-              { title: 'Premium Support', desc: 'Priority assistance 24/7.', icon: 'star.fill' },
-            ].map((feature, idx) => (
-              <View key={idx} style={styles.featureRow}>
-                <View style={[styles.featureIconContainer, { backgroundColor: colors.background === '#000000' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }]}>
-                  <IconSymbol name={feature.icon as any} size={16} color={colors.text} />
+              <TouchableOpacity style={styles.actionRow} onPress={openWhatsApp} activeOpacity={0.7}>
+                <View style={[styles.actionIcon, { backgroundColor: 'rgba(34,197,94,0.1)' }]}>
+                  <IconSymbol name="message.fill" size={20} color="#22C55E" />
                 </View>
-                <View style={styles.featureTextContainer}>
-                  <Text style={[styles.featureTitle, { color: colors.text }]}>{feature.title}</Text>
-                  <Text style={[styles.featureDesc, { color: colors.textSecondary }]}>{feature.desc}</Text>
+                <View style={styles.actionTextContainer}>
+                  <Text style={[styles.actionTitle, { color: colors.text }]}>WhatsApp Us</Text>
+                  <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>Instant response</Text>
                 </View>
-              </View>
-            ))}
-          </View>
+                <IconSymbol name="chevron.right" size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
 
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+              <TouchableOpacity style={styles.actionRow} onPress={openInstagram} activeOpacity={0.7}>
+                <View style={[styles.actionIcon, { backgroundColor: 'rgba(228,64,95,0.1)' }]}>
+                  <IconSymbol name="heart.fill" size={20} color="#E4405F" />
+                </View>
+                <View style={styles.actionTextContainer}>
+                  <Text style={[styles.actionTitle, { color: colors.text }]}>Instagram DM</Text>
+                  <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>{INSTAGRAM_HANDLE}</Text>
+                </View>
+                <IconSymbol name="chevron.right" size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+              <TouchableOpacity style={styles.actionRow} onPress={openEmail} activeOpacity={0.7}>
+                <View style={[styles.actionIcon, { backgroundColor: `${colors.tint}15` }]}>
+                  <IconSymbol name="paperplane.fill" size={20} color={colors.tint} />
+                </View>
+                <View style={styles.actionTextContainer}>
+                  <Text style={[styles.actionTitle, { color: colors.text }]}>Email Support</Text>
+                  <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>{SUPPORT_EMAIL}</Text>
+                </View>
+                <IconSymbol name="chevron.right" size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
         </ScrollView>
       </SafeAreaView>
+
+      {/* Persistent Bottom Action Button */}
+      <View style={[
+        styles.bottomActionContainer,
+        {
+          paddingBottom: Math.max(insets.bottom, 20),
+          backgroundColor: colors.background,
+          borderTopColor: colors.border
+        }
+      ]}>
+        <TouchableOpacity
+          style={[styles.primaryButton, { backgroundColor: colors.text }]}
+          activeOpacity={0.8}
+          onPress={openWhatsApp}
+        >
+          <Text style={[styles.primaryButtonText, { color: colors.background }]}>Message Us to Start Base</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -236,7 +288,6 @@ export default function StartMiniStoreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000', // Underlay
   },
   liquidBackground: {
     position: 'absolute',
@@ -245,132 +296,171 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     overflow: 'hidden',
+    opacity: 0.8,
   },
-  liquidBlob: {
+  liquidBlobTop: {
     position: 'absolute',
-    width: scaleSize(300),
-    height: scaleSize(300),
-    borderRadius: scaleSize(150),
-    // @ts-ignore
-    filter: 'blur(60px)',
+    top: -50,
+    left: -50,
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    filter: 'blur(50px)' as any,
+  },
+  liquidBlobBottom: {
+    position: 'absolute',
+    bottom: -50,
+    right: -50,
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    filter: 'blur(50px)' as any,
+  },
+  liquidBlobCenter: {
+    position: 'absolute',
+    top: '30%',
+    left: '20%',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    filter: 'blur(60px)' as any,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: scaleSize(20),
-    paddingVertical: scaleSize(10),
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    zIndex: 10,
   },
   backButton: {
-    width: scaleSize(44),
-    height: scaleSize(44),
-    borderRadius: scaleSize(22),
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   content: {
-    paddingHorizontal: scaleSize(24),
-    paddingTop: scaleSize(10),
-    gap: scaleSize(24),
+    paddingHorizontal: 20,
+    paddingTop: 8,
   },
   heroSection: {
     alignItems: 'center',
-    paddingVertical: scaleSize(20),
-    marginBottom: scaleSize(10),
+    paddingTop: 8,
+    paddingBottom: 32,
+  },
+  iconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    borderWidth: 1,
   },
   heroImage: {
-    width: scaleSize(100),
-    height: scaleSize(100),
-    borderRadius: scaleSize(28),
-    marginBottom: scaleSize(24),
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
+    width: 50,
+    height: 50,
   },
   heroTitle: {
-    fontSize: scaleFont(32),
+    fontSize: 28,
     fontWeight: '800',
-    marginBottom: scaleSize(12),
+    marginBottom: 8,
     textAlign: 'center',
+    letterSpacing: -0.5,
     fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   heroSubtitle: {
-    fontSize: scaleFont(16),
-    lineHeight: scaleFont(24),
+    fontSize: 16,
+    lineHeight: 22,
     textAlign: 'center',
-    paddingHorizontal: scaleSize(10),
+    paddingHorizontal: 16,
     fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
-  glassCard: {
-    borderRadius: scaleSize(24),
-    padding: scaleSize(24),
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 30,
-    elevation: 8,
+  sectionContainer: {
+    borderRadius: 20,
+    padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
   },
-  cardTitle: {
-    fontSize: scaleFont(20),
+  sectionTitle: {
+    fontSize: 18,
     fontWeight: '700',
-    marginBottom: scaleSize(20),
+    marginBottom: 16,
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
+  },
+  featureItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  featureIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+  },
+  featureTextWrap: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  featureTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 2,
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
+  },
+  featureDesc: {
+    fontSize: 13,
     fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: scaleSize(12),
+    paddingVertical: 10,
   },
   actionIcon: {
-    width: scaleSize(48),
-    height: scaleSize(48),
-    borderRadius: scaleSize(24),
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: scaleSize(16),
+    marginRight: 16,
   },
   actionTextContainer: {
     flex: 1,
   },
   actionTitle: {
-    fontSize: scaleFont(16),
+    fontSize: 15,
     fontWeight: '600',
     fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
-    marginBottom: scaleSize(4),
+    marginBottom: 2,
   },
   actionSubtitle: {
-    fontSize: scaleFont(14),
+    fontSize: 13,
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   divider: {
     height: 1,
-    opacity: 0.5,
-    marginVertical: scaleSize(4),
+    marginVertical: 4,
   },
-  featureRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: scaleSize(16),
+  bottomActionContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingTop: 16,
+    paddingHorizontal: 20,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  featureIconContainer: {
-    width: scaleSize(36),
-    height: scaleSize(36),
-    borderRadius: scaleSize(18),
+  primaryButton: {
+    width: '100%',
+    height: 56,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: scaleSize(16),
   },
-  featureTextContainer: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontSize: scaleFont(15),
-    fontWeight: '600',
-    marginBottom: scaleSize(2),
+  primaryButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
     fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
-  },
-  featureDesc: {
-    fontSize: scaleFont(13),
-  },
+  }
 });

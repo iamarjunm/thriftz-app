@@ -1,350 +1,216 @@
-import { IconSymbol } from "@/components/ui/icon-symbol";
-import { useTheme } from "@/contexts/ThemeContext";
-import { getImageUrl, sanityClient } from "@/lib/sanity";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Image,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
-import {
-    SafeAreaView,
-    useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { ProductCard } from '@/components/buy-lend/ProductCard';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useTheme } from '@/contexts/ThemeContext';
+import { getUserProfile, sanityClient } from '@/lib/sanity';
+import { Image } from 'expo-image';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-type UserProfile = {
-  _id: string;
-  uid: string;
-  fullName: string;
-  email?: string;
-  phone?: string;
-  profileImage?: any;
-  bio?: string;
-  joinedDate: string;
+type UserStats = {
+  totalListings: number;
+  keptInCirculation: number;
+  sellerLevel: string;
 };
 
-type UserListing = {
-  _id: string;
-  title: string;
-  slug: { current: string };
-  price?: number;
-  rentalRate?: { amount: number };
-  images?: any[];
-  listingType: "sell" | "lend";
-};
-
-export default function UserProfileScreen() {
+export default function PublicProfileScreen() {
+  const { uid } = useLocalSearchParams();
   const router = useRouter();
-  const { uid } = useLocalSearchParams<{ uid: string }>();
   const { colors, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
 
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [listings, setListings] = useState<UserListing[]>([]);
+  const [profile, setProfile] = useState<any>(null);
+  const [stats, setStats] = useState<UserStats>({ totalListings: 0, keptInCirculation: 0, sellerLevel: 'Starter Seller' });
+  const [listings, setListings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!uid) return;
-
-    const fetchUserProfile = async () => {
+    const fetchData = async () => {
+      if (!uid) return;
+      setLoading(true);
       try {
-        setLoading(true);
-        setError(null);
+        // 1. Fetch Profile Info
+        const p = await getUserProfile(String(uid));
+        setProfile(p);
 
-        // Fetch user profile
-        const userQuery = `*[_type == "userProfile" && uid == $uid][0] {
-          _id,
-          uid,
-          fullName,
-          email,
-          phone,
-          profileImage,
-          bio,
-          joinedDate
-        }`;
-        const userData = await sanityClient.fetch(userQuery, { uid });
+        // 2. Fetch User Stats (Approved + specific UID)
+        const query = `*[_type == "productListing" && seller->uid == $uid] {
+                    price,
+                    listingType
+                }`;
+        const products = await sanityClient.fetch(query, { uid });
 
-        if (!userData) {
-          setError("User profile not found");
-          setLoading(false);
-          return;
-        }
-
-        setUser(userData);
-
-        // Fetch user's listings
-        const listingsQuery = `*[_type == "productListing" && seller._ref == $userId && isAvailable == true] | order(_createdAt desc) {
-          _id,
-          title,
-          slug,
-          price,
-          rentalRate,
-          images,
-          listingType
-        }`;
-        const listingsData = await sanityClient.fetch(listingsQuery, {
-          userId: userData._id,
+        let sum = 0;
+        products.forEach((prod: any) => {
+          if (prod.listingType === 'sell' && prod.price) {
+            sum += prod.price;
+          }
         });
-        setListings(listingsData || []);
-      } catch (err) {
-        console.error("Error fetching user profile:", err);
-        setError(
-          err instanceof Error ? err.message : "Failed to load user profile",
-        );
+
+        const count = products.length;
+        let level = 'Starter Seller';
+        if (count >= 5 && count < 20) level = 'Active Seller';
+        if (count >= 20) level = 'Power Seller';
+
+        setStats({
+          totalListings: count,
+          keptInCirculation: sum,
+          sellerLevel: level
+        });
+
+        // 3. Fetch recent listings to display
+        const listingQuery = `*[_type == "productListing" && seller->uid == $uid && isAvailable == true] | order(_createdAt desc)[0...10] {
+                    _id,
+                    title,
+                    price,
+                    rentalRate,
+                    images,
+                    condition,
+                    category,
+                    listingType,
+                    isBoosted,
+                    slug,
+                    _createdAt,
+                    seller->{
+                        fullName,
+                        profileImage
+                    }
+                }`;
+        const fetchedListings = await sanityClient.fetch(listingQuery, { uid });
+        setListings(fetchedListings || []);
+
+      } catch (error) {
+        console.error("Error fetching public profile:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchUserProfile();
+    fetchData();
   }, [uid]);
 
   if (loading) {
     return (
-      <SafeAreaView
-        style={[styles.container, { backgroundColor: colors.background }]}
-      >
-        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-        <View style={styles.loadingContainer}>
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={["top"]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+            <IconSymbol name="chevron.left" size={24} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
+          <View style={{ width: 40 }} />
+        </View>
+        <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={colors.tint} />
         </View>
       </SafeAreaView>
     );
   }
 
-  if (error || !user) {
+  if (!profile) {
     return (
-      <SafeAreaView
-        style={[styles.container, { backgroundColor: colors.background }]}
-      >
-        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={["top"]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <IconSymbol name="chevron.left" size={22} color={colors.text} />
+          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+            <IconSymbol name="chevron.left" size={24} color={colors.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>
-            Profile
-          </Text>
-          <View style={{ width: 22 }} />
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
+          <View style={{ width: 40 }} />
         </View>
-        <View style={styles.errorContainer}>
-          <IconSymbol
-            name="exclamationmark.bubble.fill"
-            size={48}
-            color={colors.tint}
-          />
-          <Text style={[styles.errorTitle, { color: colors.text }]}>
-            Profile not found
-          </Text>
-          <Text style={[styles.errorMessage, { color: colors.textSecondary }]}>
-            {error || "This user profile doesn't exist"}
-          </Text>
-          <TouchableOpacity
-            style={[styles.backButton, { backgroundColor: colors.tint }]}
-            onPress={() => router.back()}
-          >
-            <Text style={styles.backButtonText}>Go back</Text>
-          </TouchableOpacity>
+        <View style={styles.centerContainer}>
+          <Text style={{ color: colors.textSecondary }}>User not found.</Text>
         </View>
       </SafeAreaView>
     );
   }
 
-  const profileImageUrl = user.profileImage
-    ? getImageUrl(user.profileImage, 300, 300)
-    : null;
-  const joinedYear = new Date(user.joinedDate).getFullYear();
+  // Safely parse joined date. (The 1970 bug happens if createdAt is missing or invalid)
+  let joinedYear = '';
+  if (profile._createdAt) {
+    const date = new Date(profile._createdAt);
+    if (!isNaN(date.getTime())) {
+      joinedYear = date.getFullYear().toString();
+    }
+  }
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
-    >
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <IconSymbol name="chevron.left" size={22} color={colors.text} />
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>
-          Profile
-        </Text>
-        <View style={{ width: 22 }} />
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
+        <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom, 24),
-        }}
-      >
-        {/* Profile Header */}
-        <View
-          style={[
-            styles.profileHeader,
-            {
-              backgroundColor: isDark ? colors.neutral : "#F3F4F6",
-            },
-          ]}
-        >
-          {profileImageUrl ? (
-            <Image
-              source={{ uri: profileImageUrl }}
-              style={styles.profileImage}
-            />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.topSection}>
+          {profile.profileImageUrl ? (
+            <Image source={{ uri: profile.profileImageUrl }} style={styles.avatarLarge} />
           ) : (
-            <View
-              style={[
-                styles.profileImagePlaceholder,
-                { backgroundColor: colors.border },
-              ]}
-            >
-              <IconSymbol name="person.fill" size={48} color={colors.tint} />
+            <View style={[styles.avatarLarge, { backgroundColor: `${colors.tint}20` }]}>
+              <IconSymbol size={48} name="person.circle.fill" color={colors.tint} />
             </View>
           )}
 
-          <Text style={[styles.name, { color: colors.text }]}>
-            {user.fullName}
-          </Text>
-
-          {user.bio && (
-            <Text style={[styles.bio, { color: colors.textSecondary }]}>
-              {user.bio}
+          <View style={styles.nameRow}>
+            <Text style={[styles.nameText, { color: colors.text }]}>
+              {profile.fullName || "User"}
             </Text>
-          )}
+            <IconSymbol name="checkmark.circle" size={20} color={colors.tint} />
+          </View>
 
-          <View style={styles.statsContainer}>
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: colors.tint }]}>
-                {listings.length}
+          <View style={styles.badgeRow}>
+            {joinedYear ? (
+              <Text style={[styles.memberSince, { color: colors.textSecondary }]}>
+                Member since {joinedYear}
               </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                Listings
-              </Text>
-            </View>
-            <View
-              style={[styles.statDivider, { backgroundColor: colors.border }]}
-            />
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: colors.tint }]}>
-                {joinedYear}
-              </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                Joined
+            ) : null}
+            <View style={[styles.sellerBadge, { backgroundColor: `${colors.tint}15` }]}>
+              <Text style={[styles.sellerBadgeText, { color: colors.tint }]}>
+                {stats.sellerLevel}
               </Text>
             </View>
           </View>
 
-          <View style={styles.contactInfo}>
-            {user.email && (
-              <View style={styles.contactItem}>
-                <IconSymbol
-                  name="paperplane.fill"
-                  size={16}
-                  color={colors.tint}
-                />
-                <Text style={[styles.contactText, { color: colors.text }]}>
-                  {user.email}
-                </Text>
-              </View>
-            )}
-            {user.phone && (
-              <View style={styles.contactItem}>
-                <IconSymbol name="heart.fill" size={16} color={colors.tint} />
-                <Text style={[styles.contactText, { color: colors.text }]}>
-                  {user.phone}
-                </Text>
-              </View>
-            )}
+          {profile.bio && (
+            <Text style={[styles.bioText, { color: colors.textSecondary }]}>
+              {profile.bio}
+            </Text>
+          )}
+        </View>
+
+        {/* Extracted Stats Row */}
+        <View style={[styles.statsRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.statBox}>
+            <IconSymbol name="tag.fill" size={20} color={colors.text} />
+            <Text style={[styles.statValue, { color: colors.text }]}>{stats.totalListings}</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Listings</Text>
+          </View>
+          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.statBox}>
+            <IconSymbol name="sparkles" size={20} color={colors.tint} />
+            <Text style={[styles.statValue, { color: colors.tint }]}>₹{stats.keptInCirculation.toLocaleString('en-IN')}</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>In Circulation</Text>
           </View>
         </View>
 
-        {/* Listings Section */}
-        {listings.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Active Listings
-            </Text>
-            <View style={styles.listingsGrid}>
-              {listings.map((listing) => {
-                const imageUrl =
-                  listing.images && listing.images.length > 0
-                    ? getImageUrl(listing.images[0], 400, 400)
-                    : null;
-                const price =
-                  listing.listingType === "sell"
-                    ? listing.price
-                    : listing.rentalRate?.amount;
-
-                return (
-                  <TouchableOpacity
-                    key={listing._id}
-                    style={[
-                      styles.listingCard,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                    onPress={() =>
-                      router.push(`/product/buy-lend/${listing.slug.current}`)
-                    }
-                  >
-                    <View
-                      style={[
-                        styles.listingImage,
-                        {
-                          backgroundColor: isDark ? colors.neutral : "#F5F5F5",
-                        },
-                      ]}
-                    >
-                      {imageUrl ? (
-                        <Image
-                          source={{ uri: imageUrl }}
-                          style={styles.listingImageFill}
-                        />
-                      ) : (
-                        <IconSymbol
-                          name="bag.fill"
-                          size={32}
-                          color={colors.border}
-                        />
-                      )}
-                    </View>
-                    <View style={styles.listingInfo}>
-                      <Text
-                        style={[styles.listingTitle, { color: colors.text }]}
-                        numberOfLines={2}
-                      >
-                        {listing.title}
-                      </Text>
-                      <Text
-                        style={[styles.listingPrice, { color: colors.tint }]}
-                      >
-                        ₹{price?.toLocaleString("en-IN")}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        ) : (
-          <View style={styles.emptyListings}>
-            <IconSymbol
-              name="bag.fill"
-              size={40}
-              color={colors.textSecondary}
-            />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              No active listings
-            </Text>
+        {/* Recent Active Listings */}
+        {listings.length > 0 && (
+          <View style={styles.listingsSection}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Items</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carouselContent}>
+              {listings.map((item) => (
+                <View key={item._id} style={styles.productWrapper}>
+                  <ProductCard
+                    product={item}
+                    onPress={() => router.push({
+                      pathname: '/product/buy-lend/[slug]',
+                      params: { slug: item.slug?.current || item._id }
+                    } as any)}
+                  />
+                </View>
+              ))}
+            </ScrollView>
           </View>
         )}
       </ScrollView>
@@ -353,169 +219,117 @@ export default function UserProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: "600",
+    fontWeight: '700',
   },
-  loadingContainer: {
+  centerContainer: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  errorContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+  content: {
+    paddingVertical: 16,
+    gap: 24,
+  },
+  topSection: {
+    alignItems: 'center',
     paddingHorizontal: 24,
   },
-  errorTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    marginTop: 16,
+  avatarLarge: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginBottom: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginBottom: 8,
   },
-  errorMessage: {
-    fontSize: 16,
-    marginBottom: 24,
-    textAlign: "center",
+  nameText: {
+    fontSize: 24,
+    fontWeight: '800',
   },
-  backButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  backButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-    fontSize: 16,
-  },
-  profileHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 24,
-    alignItems: "center",
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
+    marginBottom: 16,
   },
-  profileImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    marginBottom: 8,
-  },
-  profileImagePlaceholder: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  name: {
-    fontSize: 28,
-    fontWeight: "800",
-    textAlign: "center",
-  },
-  bio: {
+  memberSince: {
     fontSize: 14,
-    textAlign: "center",
-    lineHeight: 20,
+    fontWeight: '500',
   },
-  statsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 24,
-    marginVertical: 16,
-    width: "100%",
+  sellerBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
   },
-  statItem: {
-    alignItems: "center",
-    gap: 4,
+  sellerBadgeText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
-  statValue: {
-    fontSize: 20,
-    fontWeight: "700",
+  bioText: {
+    fontSize: 15,
+    textAlign: 'center',
+    lineHeight: 22,
+    paddingHorizontal: 16,
   },
-  statLabel: {
-    fontSize: 12,
+  statsRow: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    paddingVertical: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  statBox: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
   },
   statDivider: {
     width: 1,
-    height: 32,
+    height: '100%',
   },
-  contactInfo: {
-    width: "100%",
-    gap: 12,
+  statValue: {
+    fontSize: 20,
+    fontWeight: '800',
   },
-  contactItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+  statLabel: {
+    fontSize: 13,
+    fontWeight: '500',
   },
-  contactText: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  section: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
+  listingsSection: {
+    gap: 16,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 20,
+    fontWeight: '700',
+    paddingHorizontal: 16,
   },
-  listingsGrid: {
-    gap: 12,
+  carouselContent: {
+    paddingHorizontal: 16,
+    gap: 16,
   },
-  listingCard: {
-    borderRadius: 12,
-    overflow: "hidden",
-    borderWidth: 1,
-    flexDirection: "row",
-    height: 120,
-  },
-  listingImage: {
-    width: 120,
-    height: 120,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  listingImageFill: {
-    width: "100%",
-    height: "100%",
-  },
-  listingInfo: {
-    flex: 1,
-    padding: 12,
-    justifyContent: "space-between",
-  },
-  listingTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  listingPrice: {
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  emptyListings: {
-    paddingVertical: 48,
-    alignItems: "center",
-    gap: 12,
-  },
-  emptyText: {
-    fontSize: 16,
-    fontWeight: "500",
-  },
+  productWrapper: {
+    width: 200,
+  }
 });

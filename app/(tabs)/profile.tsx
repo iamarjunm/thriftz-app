@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useProductListings } from "@/hooks/useProductListings";
 import { useUserPurchases } from "@/hooks/useUserPurchases";
+import { useUserStats } from "@/hooks/useUserStats";
 import { getUserProfile } from "@/lib/sanity";
 import { resetOnboarding } from "@/utils/onboardingUtils";
 import { Image } from "expo-image";
@@ -25,10 +26,12 @@ export default function ProfileScreen() {
   const [sanityName, setSanityName] = useState<string | null>(null);
   const [sanityPhone, setSanityPhone] = useState<string | null>(null);
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [sanityBio, setSanityBio] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   // Real-time data fetching
   const { purchases, refetch: refetchPurchases } = useUserPurchases(user?.uid);
+  const { stats, loading: statsLoading, refetch: refetchStats } = useUserStats();
   const { products: allProducts, refetch: refetchProducts } =
     useProductListings();
   const products = allProducts.filter(
@@ -50,11 +53,13 @@ export default function ProfileScreen() {
           setProfileImageUrl(
             p?.profileImageUrl ? String(p.profileImageUrl) : null,
           );
+          setSanityBio(p?.bio ? String(p.bio) : null);
         })
         .catch(() => {
           if (!mounted) return;
           setSanityName(null);
           setProfileImageUrl(null);
+          setSanityBio(null);
         });
       return () => {
         mounted = false;
@@ -95,7 +100,7 @@ export default function ProfileScreen() {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([refetchPurchases?.(), refetchProducts?.()]);
+      await Promise.all([refetchPurchases?.(), refetchProducts?.(), refetchStats?.()]);
     } finally {
       setRefreshing(false);
     }
@@ -133,15 +138,37 @@ export default function ProfileScreen() {
               />
             </View>
           )}
-          <ThemedText
-            type="title"
-            style={[styles.name, { color: colors.text }]}
-          >
-            {sanityName || user?.displayName || "Guest User"}
-          </ThemedText>
-          <ThemedText style={[styles.email, { color: colors.textSecondary }]}>
-            {user?.email || "Sign in to access your profile"}
-          </ThemedText>
+          {/* Verified Check & Name line */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+            <ThemedText type="title" style={{ color: colors.text }}>
+              {sanityName || user?.displayName || "Guest User"}
+            </ThemedText>
+            {user && (
+              <IconSymbol name="checkmark.circle" size={18} color={colors.tint} />
+            )}
+          </View>
+
+          {/* Member badge + Seller badge */}
+          {user && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <ThemedText style={{ color: colors.textSecondary, fontSize: 13 }}>
+                Member since {new Date(user.metadata.creationTime || Date.now()).getFullYear()}
+              </ThemedText>
+
+              <View style={[styles.sellerBadge, { backgroundColor: `${colors.tint}15` }]}>
+                <ThemedText style={[styles.sellerBadgeText, { color: colors.tint }]}>
+                  {stats.sellerLevel}
+                </ThemedText>
+              </View>
+            </View>
+          )}
+
+          {/* Bio */}
+          {sanityBio && (
+            <ThemedText style={[styles.bioText, { color: colors.textSecondary }]}>
+              {sanityBio}
+            </ThemedText>
+          )}
 
           {!user && (
             <TouchableOpacity
@@ -154,19 +181,55 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={[styles.statsContainer, { backgroundColor: colors.card }]}>
-        <StatCard
-          icon="cart.fill"
-          value={String(purchases?.length || 0)}
-          label="Purchases"
-        />
+      <View style={[styles.statsContainer, { backgroundColor: colors.card, borderBottomWidth: 1, borderTopWidth: 1, borderColor: colors.border }]}>
         <StatCard
           icon="tag.fill"
-          value={String(products?.length || 0)}
-          label="Listings"
+          value={String(stats.totalListings)}
+          label="Total Listings"
         />
-        <StatCard icon="star.fill" value="0" label="Reviews" />
+        <StatCard
+          icon="sparkles"
+          value={String(stats.listingsThisWeek)}
+          label="This Week"
+        />
       </View>
+
+      {/* Progress & Sustainability section */}
+      {user && (
+        <View style={[styles.engagementSection, { backgroundColor: colors.background }]}>
+          {stats.nextLevelProgress.nextLevelName && (
+            <View style={styles.progressContainer}>
+              <View style={styles.progressHeader}>
+                <ThemedText style={[styles.progressLabel, { color: colors.text }]}>
+                  Level Progress
+                </ThemedText>
+                <ThemedText style={[styles.progressValues, { color: colors.textSecondary }]}>
+                  {stats.nextLevelProgress.current} / {stats.nextLevelProgress.target} to {stats.nextLevelProgress.nextLevelName}
+                </ThemedText>
+              </View>
+              <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    {
+                      backgroundColor: colors.tint,
+                      width: `${Math.min(100, (stats.nextLevelProgress.current / stats.nextLevelProgress.target) * 100)}%`
+                    }
+                  ]}
+                />
+              </View>
+            </View>
+          )}
+
+          {/* Sustainability Line */}
+          <View style={styles.sustainabilityLine}>
+            <IconSymbol name="sparkles" size={16} color={colors.tint} />
+            <ThemedText style={[styles.sustainabilityText, { color: colors.textSecondary }]}>
+              <ThemedText style={{ color: colors.tint, fontWeight: '600', fontSize: 13 }}>♻ {stats.totalListings} Items Listed</ThemedText> | ₹{stats.keptInCirculation.toLocaleString()} Kept in Circulation
+            </ThemedText>
+          </View>
+        </View>
+      )}
 
       {/* Start Mini Store Button */}
       <TouchableOpacity
@@ -573,5 +636,61 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#FFFFFF",
     marginLeft: 12,
+  },
+  sellerBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  sellerBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  bioText: {
+    textAlign: "center",
+    paddingHorizontal: 32,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  engagementSection: {
+    padding: 20,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(150,150,150,0.1)',
+  },
+  progressContainer: {
+    marginBottom: 16,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  progressLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  progressValues: {
+    fontSize: 13,
+  },
+  progressBarBg: {
+    height: 6,
+    borderRadius: 3,
+    width: '100%',
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  sustainabilityLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingTop: 12,
+  },
+  sustainabilityText: {
+    fontSize: 13,
   },
 });

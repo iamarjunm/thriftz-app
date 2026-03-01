@@ -57,7 +57,7 @@ export type ProductListing = {
 const QUERY_TEMPLATE = (
   collegeId?: string,
 ) => `*[_type == "productListing" && !isAvailable != true ${collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
-  }] | order(_createdAt desc) {
+}] | order(_createdAt desc) {
   _id,
   _createdAt,
   _updatedAt,

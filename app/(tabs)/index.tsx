@@ -21,6 +21,7 @@ import { useRouter } from "expo-router";
 
 // Home Components
 import { HomeScreenSkeleton } from "@/components/home/HomeScreenSkeleton";
+import { LeaderboardWidget } from "@/components/home/LeaderboardWidget";
 import { ProductCarousel } from "@/components/home/ProductCarousel";
 import { PromoCarousel } from "@/components/home/PromoCarousel";
 import { WishlistPreview } from "@/components/home/WishlistPreview";
@@ -220,6 +221,8 @@ export default function HomeScreen() {
         >
           {/* Promo carousel */}
           <PromoCarousel />
+
+          <LeaderboardWidget />
 
           <View style={styles.sectionRow}>
             <ThemedText

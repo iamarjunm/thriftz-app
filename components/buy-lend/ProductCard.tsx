@@ -4,11 +4,11 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getImageUrl } from "@/lib/sanity";
 import {
-    Dimensions,
-    Image,
-    StyleSheet,
-    TouchableOpacity,
-    View,
+  Dimensions,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -129,22 +129,28 @@ export function ProductCard({
           {product.title}
         </ThemedText>
 
-        {/* Condition & Location */}
+        {/* Condition & Location & Seller Badge*/}
         <View style={styles.metaRow}>
           <View style={styles.conditionBadge}>
             <ThemedText style={styles.conditionText}>
               {product.condition}
             </ThemedText>
           </View>
-          {product.location && (
-            <View style={styles.locationContainer}>
-              <IconSymbol name="location.fill" size={10} color="#9CA3AF" />
-              <ThemedText style={styles.locationText} numberOfLines={1}>
-                {product.location}
-              </ThemedText>
-            </View>
-          )}
+          <View style={[styles.sellerLevelBadge, { backgroundColor: `${colors.tint}15` }]}>
+            <ThemedText style={[styles.sellerLevelText, { color: colors.tint }]}>
+              Verified
+            </ThemedText>
+          </View>
         </View>
+
+        {product.location && (
+          <View style={styles.locationContainer}>
+            <IconSymbol name="location.fill" size={10} color="#9CA3AF" />
+            <ThemedText style={styles.locationText} numberOfLines={1}>
+              {product.location}
+            </ThemedText>
+          </View>
+        )}
 
         {/* Footer */}
         <View style={styles.footer}>
@@ -235,7 +241,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   conditionBadge: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F3F4F6",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -243,8 +249,17 @@ const styles = StyleSheet.create({
   conditionText: {
     fontSize: 10,
     fontWeight: "600",
-    color: "#6B7280",
+    color: "#4B5563",
     textTransform: "capitalize",
+  },
+  sellerLevelBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  sellerLevelText: {
+    fontSize: 10,
+    fontWeight: "700",
   },
   locationContainer: {
     flexDirection: "row",

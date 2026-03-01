@@ -4,15 +4,39 @@ import { TabBarIcon } from '@/components/navigation/TabBarIcon';
 import { type IconSymbolName } from '@/components/ui/icon-symbol';
 import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { getUserProfile } from '@/lib/sanity';
+import { PhonePromptDialog } from '@/components/PhonePromptDialog';
 import { Tabs } from 'expo-router';
 import { Platform, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
 
 export default function TabLayout() {
   const { colors } = useTheme();
   const { cart } = useCart();
   const { width } = useWindowDimensions();
+  const { user } = useAuth();
   const isLargeScreen = width >= 768;
   const tabBarRadius = isLargeScreen ? 28 : 24;
+
+  const [showPhonePrompt, setShowPhonePrompt] = useState(false);
+
+  useEffect(() => {
+    async function checkPhonePrompt() {
+      if (user?.uid) {
+        try {
+          const profile = await getUserProfile(user.uid);
+          if (profile && !profile.phone) {
+            // Delay to prevent flashing during initial load
+            setTimeout(() => setShowPhonePrompt(true), 1500);
+          }
+        } catch (err) {
+          console.error("Failed to check user profile for phone prompt:", err);
+        }
+      }
+    }
+    checkPhonePrompt();
+  }, [user]);
 
   const cartCount = (cart.items || []).reduce((sum, it) => sum + Number(it.quantity || 1), 0);
 
@@ -33,7 +57,7 @@ export default function TabLayout() {
   return (
     <View style={{ flex: 1, position: 'relative' }}>
       {/* Black ambient light effect for navbar */}
-      <View 
+      <View
         style={{
           position: 'absolute',
           bottom: 0,
@@ -125,7 +149,14 @@ export default function TabLayout() {
             href: null, // This hides it from the tab bar
           }}
         />
+        />
       </Tabs>
+
+      <PhonePromptDialog
+        visible={showPhonePrompt}
+        onDismiss={() => setShowPhonePrompt(false)}
+        onSuccess={() => setShowPhonePrompt(false)}
+      />
     </View>
   );
 }
