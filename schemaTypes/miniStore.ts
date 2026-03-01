@@ -8,10 +8,10 @@ export default defineType({
   type: "document",
   fields: [
     { name: "name", title: "Store Name", type: "string", validation: Rule => Rule.required() },
-    { 
-      name: "entryCode", 
-      title: "Entry Code", 
-      type: "string", 
+    {
+      name: "entryCode",
+      title: "Entry Code",
+      type: "string",
       description: "16-digit randomized code for admin portal access (auto-generated)",
       validation: Rule => Rule.required().length(16).regex(/^\d{16}$/, { name: "16-digit-number" }),
       readOnly: false,
@@ -20,10 +20,10 @@ export default defineType({
         return Math.floor(1000000000000000 + Math.random() * 9000000000000000).toString();
       }
     },
-    { 
-      name: "regenerateEntryCode", 
-      title: "Regenerate Entry Code", 
-      type: "boolean", 
+    {
+      name: "regenerateEntryCode",
+      title: "Regenerate Entry Code",
+      type: "boolean",
       description: "Check this box to generate a new entry code (uncheck after saving)",
       initialValue: false
     },
@@ -66,11 +66,19 @@ export default defineType({
       validation: Rule => Rule.required().min(1)
     },
     { name: "owner", title: "Owner", type: "reference", to: [{ type: "userProfile" }], validation: Rule => Rule.required() },
+    {
+      name: "college",
+      title: "College",
+      type: "reference",
+      to: [{ type: "college" }],
+      description: "The college this mini store belongs to",
+      validation: Rule => Rule.required()
+    },
     { name: "bannerImages", title: "Banner Images", type: "array", of: [{ type: "image" }], options: { hotspot: true } },
-    { 
-      name: "designPreset", 
-      title: "Store Design Preset", 
-      type: "reference", 
+    {
+      name: "designPreset",
+      title: "Store Design Preset",
+      type: "reference",
       to: [{ type: "miniStoreDesignSchema" }],
       description: "Choose a design preset for your store's look and feel.",
     },

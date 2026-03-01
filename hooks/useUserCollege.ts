@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { sanityClient } from "@/lib/sanity";
+import { sanityClient, updateUserProfile } from "@/lib/sanity";
 import { useEffect, useState } from "react";
 
 export interface UserCollege {
@@ -35,10 +35,46 @@ export function useUserCollege() {
         }`;
 
         const result = await sanityClient.fetch(query, { uid: user.uid });
-        console.log("User college result:", result?.college);
-        setCollege(result?.college || null);
+        let userCollege = result?.college || null;
 
-        if (!result?.college) {
+        if (!userCollege && user.email) {
+          console.warn("No college found in profile. Attempting to match by email domain...");
+          // Extract the email domain
+          const emailDomain = user.email.substring(user.email.lastIndexOf('@')).toLowerCase();
+
+          if (emailDomain) {
+            const collegeQuery = `*[_type == "college" && emailDomain == $domain && isActive == true][0] {
+              _id,
+              name,
+              emailDomain
+            }`;
+
+            const matchedCollege = await sanityClient.fetch(collegeQuery, { domain: emailDomain });
+
+            if (matchedCollege) {
+              console.log("Successfully found college by email domain:", matchedCollege.name);
+              userCollege = matchedCollege;
+
+              // Permanently fix the user's profile by saving the college reference
+              try {
+                await updateUserProfile(user.uid, {
+                  college: {
+                    _type: "reference",
+                    _ref: matchedCollege._id
+                  }
+                });
+                console.log("Permanently attached college to user profile:", matchedCollege._id);
+              } catch (updateErr) {
+                console.warn("Failed to update user profile with fallback college:", updateErr);
+              }
+            }
+          }
+        }
+
+        console.log("Final User college result:", userCollege);
+        setCollege(userCollege);
+
+        if (!userCollege) {
           console.warn(
             "No college found for user. User may need to complete profile.",
           );

@@ -24,6 +24,13 @@ export default defineType({
       validation: (Rule) => Rule.email(),
     },
     {
+      name: "college",
+      title: "College",
+      type: "reference",
+      to: [{ type: "college" }],
+      description: "The college this user belongs to",
+    },
+    {
       name: "phone",
       title: "Phone Number",
       type: "string",
@@ -78,7 +85,7 @@ export default defineType({
       to: [{ type: "userSubscription" }],
       description: "Reference to the user's current active subscription (optional for free users)"
     },
-     {
+    {
       name: "hasCreatedFirstListing",
       title: "Has Created First Listing",
       type: "boolean",
@@ -139,29 +146,30 @@ export default defineType({
       of: [{
         type: 'object',
         fields: [
-          {name: 'date', type: 'datetime', title: 'Date', initialValue: () => new Date().toISOString()},
-          {name: 'amount', type: 'number', title: 'Amount'},
-          {name: 'type', type: 'string', title: 'Type', 
+          { name: 'date', type: 'datetime', title: 'Date', initialValue: () => new Date().toISOString() },
+          { name: 'amount', type: 'number', title: 'Amount' },
+          {
+            name: 'type', type: 'string', title: 'Type',
             options: {
               list: [
-                {title: 'Sign Up Bonus', value: 'signup'},
-                {title: 'Referral Bonus', value: 'referral'},
-                {title: 'Purchase', value: 'purchase'},
-                {title: 'Redemption', value: 'redemption'},
-                 {title: 'Listing Spend', value: 'listing'},
-                {title: 'Admin Adjustment', value: 'admin'},
-                {title: 'Activity Reward', value: 'activity'},
-                {title: 'Other', value: 'other'}
+                { title: 'Sign Up Bonus', value: 'signup' },
+                { title: 'Referral Bonus', value: 'referral' },
+                { title: 'Purchase', value: 'purchase' },
+                { title: 'Redemption', value: 'redemption' },
+                { title: 'Listing Spend', value: 'listing' },
+                { title: 'Admin Adjustment', value: 'admin' },
+                { title: 'Activity Reward', value: 'activity' },
+                { title: 'Other', value: 'other' }
               ]
             }
           },
-          {name: 'description', type: 'string', title: 'Description'},
-          {name: 'referenceId', type: 'string', title: 'Reference ID'},
+          { name: 'description', type: 'string', title: 'Description' },
+          { name: 'referenceId', type: 'string', title: 'Reference ID' },
         ]
       }],
       description: 'History of all credit transactions',
     }),
-    
+
     // Referral System
     defineField({
       name: 'referralCode',
@@ -174,7 +182,7 @@ export default defineType({
       name: 'referredBy',
       title: 'Referred By',
       type: 'reference',
-      to: [{type: 'userProfile'}],
+      to: [{ type: 'userProfile' }],
       description: 'The user who referred this user',
     }),
     defineField({
@@ -182,13 +190,13 @@ export default defineType({
       title: 'Referral Stats',
       type: 'object',
       fields: [
-        {name: 'totalReferrals', type: 'number', title: 'Total Referrals', initialValue: 0},
-        {name: 'activeReferrals', type: 'number', title: 'Active Referrals', initialValue: 0},
-        {name: 'creditsEarned', type: 'number', title: 'Credits Earned', initialValue: 0},
+        { name: 'totalReferrals', type: 'number', title: 'Total Referrals', initialValue: 0 },
+        { name: 'activeReferrals', type: 'number', title: 'Active Referrals', initialValue: 0 },
+        { name: 'creditsEarned', type: 'number', title: 'Credits Earned', initialValue: 0 },
       ],
       description: 'Statistics about user\'s referrals',
     }),
-    
+
     // Rewards
     defineField({
       name: 'rewardHistory',
@@ -196,7 +204,7 @@ export default defineType({
       type: 'array',
       of: [{
         type: 'reference',
-        to: [{type: 'reward'}],
+        to: [{ type: 'reward' }],
         options: {
           disableNew: true,
         }
@@ -209,7 +217,7 @@ export default defineType({
       type: 'array',
       of: [{
         type: 'reference',
-        to: [{type: 'reward'}],
+        to: [{ type: 'reward' }],
         options: {
           disableNew: true,
         }
