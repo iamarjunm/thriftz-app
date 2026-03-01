@@ -136,11 +136,6 @@ export function ProductCard({
               {product.condition}
             </ThemedText>
           </View>
-          <View style={[styles.sellerLevelBadge, { backgroundColor: `${colors.tint}15` }]}>
-            <ThemedText style={[styles.sellerLevelText, { color: colors.tint }]}>
-              Verified
-            </ThemedText>
-          </View>
         </View>
 
         {product.location && (

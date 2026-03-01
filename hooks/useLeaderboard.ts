@@ -16,12 +16,24 @@ export function useLeaderboard(collegeId?: string) {
     const [loading, setLoading] = useState(true);
 
     const processListings = (listings: any[]) => {
+        // Deduplicate listings based on title or slug to handle historical double-submit bugs
+        const uniqueListingsMap = new Map();
+        listings.forEach(l => {
+            const key = l.slug?.current || l.title || l._id;
+            // Only keep the most recent or first encountered
+            if (!uniqueListingsMap.has(key)) {
+                uniqueListingsMap.set(key, l);
+            }
+        });
+        const uniqueListings = Array.from(uniqueListingsMap.values());
+
         const sellerCounts: Record<string, { count: number, name: string, image: any, value: number }> = {};
 
-        listings.forEach((listing: any) => {
+        uniqueListings.forEach((listing: any) => {
             if (!listing.seller) return;
 
-            const sid = listing.seller._id;
+            // Use Firebase UID if available instead of Sanity doc ID, allows linking to public profile
+            const sid = listing.seller.uid || listing.seller._id;
             if (!sellerCounts[sid]) {
                 sellerCounts[sid] = {
                     count: 0,
@@ -61,8 +73,12 @@ export function useLeaderboard(collegeId?: string) {
             const nationalQuery = `*[_type == "productListing"] {
                 price,
                 listingType,
+                title,
+                slug,
+                _id,
                 seller->{
                     _id,
+                    uid,
                     fullName,
                     profileImage
                 }
@@ -80,8 +96,12 @@ export function useLeaderboard(collegeId?: string) {
                 const collegeQuery = `*[_type == "productListing" && seller->college._ref == "${collegeId}"] {
                     price,
                     listingType,
+                    title,
+                    slug,
+                    _id,
                     seller->{
                         _id,
+                        uid,
                         fullName,
                         profileImage
                     }

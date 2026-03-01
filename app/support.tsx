@@ -2,19 +2,41 @@ import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
-import { Linking, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import { LayoutAnimation, Linking, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+const FAQS = [
+  {
+    question: "How do I create a listing?",
+    answer: "Go to the 'Sell' tab at the bottom, tap 'Create New Listing', fill out the item details including photos, description, and price, and tap Publish."
+  },
+  {
+    question: "How do I make a purchase?",
+    answer: "Browse the marketplace or search for specific items. When you find what you want, tap to view details and use the 'Contact Seller' or 'Buy' button to arrange the purchase directly."
+  },
+  {
+    question: "How do I contact support?",
+    answer: "You can email us at support@thriftz.in or reach out to us on Instagram @thriftz.marketplace. Our team typically responds within 24 hours."
+  }
+];
 
 export default function SupportScreen() {
   const { colors } = useTheme();
   const router = useRouter();
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
   const handleContactPress = (type: 'instagram' | 'email') => {
     if (type === 'instagram') {
-      Linking.openURL('https://instagram.com/muj_thriftz');
+      Linking.openURL('https://instagram.com/thriftz.marketplace');
     } else if (type === 'email') {
-      Linking.openURL('mailto:mujthriftz@gmail.com');
+      Linking.openURL('mailto:support@thriftz.in');
     }
+  };
+
+  const toggleFaq = (index: number) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpandedIndex(expandedIndex === index ? null : index);
   };
 
   return (
@@ -35,7 +57,7 @@ export default function SupportScreen() {
             <IconSymbol name="message.fill" size={24} color={colors.icon} />
             <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Contact Us</ThemedText>
           </View>
-          
+
           <ThemedText style={[styles.sectionDescription, { color: colors.textSecondary }]}>
             Get in touch with us through any of the following channels:
           </ThemedText>
@@ -49,7 +71,7 @@ export default function SupportScreen() {
             </View>
             <View style={styles.contactInfo}>
               <ThemedText style={[styles.contactTitle, { color: colors.text }]}>Instagram</ThemedText>
-              <ThemedText style={[styles.contactValue, { color: colors.textSecondary }]}>@muj_thriftz</ThemedText>
+              <ThemedText style={[styles.contactValue, { color: colors.textSecondary }]}>@thriftz.marketplace</ThemedText>
             </View>
           </TouchableOpacity>
 
@@ -62,7 +84,7 @@ export default function SupportScreen() {
             </View>
             <View style={styles.contactInfo}>
               <ThemedText style={[styles.contactTitle, { color: colors.text }]}>Email</ThemedText>
-              <ThemedText style={[styles.contactValue, { color: colors.textSecondary }]}>mujthriftz@gmail.com</ThemedText>
+              <ThemedText style={[styles.contactValue, { color: colors.textSecondary }]}>support@thriftz.in</ThemedText>
             </View>
           </TouchableOpacity>
         </View>
@@ -72,11 +94,11 @@ export default function SupportScreen() {
             <IconSymbol name="clock" size={24} color={colors.icon} />
             <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Support Hours</ThemedText>
           </View>
-          
+
           <ThemedText style={[styles.sectionDescription, { color: colors.textSecondary }]}>
             We're here to help you 24/7
           </ThemedText>
-          
+
           <View style={[styles.infoBox, { backgroundColor: colors.background }]}>
             <ThemedText style={[styles.infoText, { color: colors.text }]}>
               Monday - Friday: 9:00 AM - 6:00 PM
@@ -92,22 +114,32 @@ export default function SupportScreen() {
             <IconSymbol name="questionmark.circle.fill" size={24} color={colors.icon} />
             <ThemedText style={[styles.sectionTitle, { color: colors.text }]}>Frequently Asked Questions</ThemedText>
           </View>
-          
-          <TouchableOpacity style={styles.faqItem}>
-            <ThemedText style={[styles.faqQuestion, { color: colors.text }]}>How do I create a listing?</ThemedText>
-            <IconSymbol name="chevron.right" size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.faqItem}>
-            <ThemedText style={[styles.faqQuestion, { color: colors.text }]}>How do I make a purchase?</ThemedText>
-            <IconSymbol name="chevron.right" size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.faqItem}>
-            <ThemedText style={[styles.faqQuestion, { color: colors.text }]}>How do I contact support?</ThemedText>
-            <IconSymbol name="chevron.right" size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
+
+          {FAQS.map((faq, index) => (
+            <View key={index} style={[styles.faqContainer, { backgroundColor: colors.background }]}>
+              <TouchableOpacity
+                style={styles.faqItem}
+                onPress={() => toggleFaq(index)}
+                activeOpacity={0.7}
+              >
+                <ThemedText style={[styles.faqQuestion, { color: colors.text }]}>{faq.question}</ThemedText>
+                <IconSymbol
+                  name={expandedIndex === index ? "chevron.up" : "chevron.down"}
+                  size={16}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+              {expandedIndex === index && (
+                <View style={styles.faqAnswerContainer}>
+                  <ThemedText style={[styles.faqAnswer, { color: colors.textSecondary }]}>
+                    {faq.answer}
+                  </ThemedText>
+                </View>
+              )}
+            </View>
+          ))}
         </View>
+        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -194,17 +226,29 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 8,
   },
+  faqContainer: {
+    borderRadius: 12,
+    marginBottom: 8,
+    overflow: 'hidden',
+  },
   faqItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
-    borderRadius: 12,
-    marginBottom: 8,
   },
   faqQuestion: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     flex: 1,
+    marginRight: 16,
   },
+  faqAnswerContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  faqAnswer: {
+    fontSize: 14,
+    lineHeight: 20,
+  }
 });

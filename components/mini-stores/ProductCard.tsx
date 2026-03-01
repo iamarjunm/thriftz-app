@@ -162,11 +162,6 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
             >
               {product.store.name}
             </Text>
-            <View style={[styles.sellerLevelBadge, { backgroundColor: `${colors.tint}15` }]}>
-              <Text style={[styles.sellerLevelText, { color: colors.tint }]}>
-                Verified
-              </Text>
-            </View>
           </View>
         )}
 

@@ -3,7 +3,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { LeaderboardEntry, useLeaderboard } from '@/hooks/useLeaderboard';
 import { useUserCollege } from '@/hooks/useUserCollege';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Animated, Image, ImageBackground, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function LeaderboardScreen() {
@@ -11,6 +12,37 @@ export default function LeaderboardScreen() {
     const { collegeLeaderboard, nationalLeaderboard, highestValueSeller, loading } = useLeaderboard(college?._id);
     const { colors, isDark } = useTheme();
     const router = useRouter();
+
+    const liquidAnim1 = useRef(new Animated.Value(0)).current;
+    const liquidAnim2 = useRef(new Animated.Value(0)).current;
+    const liquidAnim3 = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        const animateLiquid = () => {
+            Animated.loop(
+                Animated.sequence([
+                    Animated.timing(liquidAnim1, { toValue: 1, duration: 8000, useNativeDriver: true }),
+                    Animated.timing(liquidAnim1, { toValue: 0, duration: 8000, useNativeDriver: true }),
+                ])
+            ).start();
+
+            Animated.loop(
+                Animated.sequence([
+                    Animated.timing(liquidAnim2, { toValue: 1, duration: 10000, useNativeDriver: true }),
+                    Animated.timing(liquidAnim2, { toValue: 0, duration: 10000, useNativeDriver: true }),
+                ])
+            ).start();
+
+            Animated.loop(
+                Animated.sequence([
+                    Animated.timing(liquidAnim3, { toValue: 1, duration: 12000, useNativeDriver: true }),
+                    Animated.timing(liquidAnim3, { toValue: 0, duration: 12000, useNativeDriver: true }),
+                ])
+            ).start();
+        };
+
+        animateLiquid();
+    }, [liquidAnim1, liquidAnim2, liquidAnim3]);
 
     if (loading) {
         return (
@@ -31,11 +63,13 @@ export default function LeaderboardScreen() {
 
     const renderSellerRow = (seller: LeaderboardEntry, index: number, isNational: boolean = false) => {
         const isTop3 = index < 3 && !isNational;
-        const rankColor = index === 0 ? colors.tint : index === 1 ? '#9CA3AF' : index === 2 ? '#D97706' : colors.textSecondary;
+        const rankColor = index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : index === 2 ? '#CD7F32' : colors.textSecondary;
 
         return (
-            <View
+            <TouchableOpacity
                 key={seller.sellerId}
+                onPress={() => router.push({ pathname: '/user/[uid]', params: { uid: seller.sellerId } })}
+                activeOpacity={0.7}
                 style={[
                     styles.row,
                     { backgroundColor: colors.card, borderColor: isTop3 ? rankColor : colors.border },
@@ -74,12 +108,57 @@ export default function LeaderboardScreen() {
                         {seller.listingsThisWeek} listings
                     </Text>
                 </View>
-            </View>
+            </TouchableOpacity>
         );
     };
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={["top"]}>
+            <View style={styles.liquidBackground}>
+                <Animated.View
+                    style={[
+                        styles.liquidBlob,
+                        {
+                            backgroundColor: '#5227FF',
+                            opacity: 0.1,
+                            transform: [
+                                { translateX: liquidAnim1.interpolate({ inputRange: [0, 1], outputRange: [-100, 100] }) },
+                                { translateY: liquidAnim1.interpolate({ inputRange: [0, 1], outputRange: [-50, 50] }) },
+                                { scale: liquidAnim1.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.2, 1] }) },
+                            ],
+                        },
+                    ]}
+                />
+                <Animated.View
+                    style={[
+                        styles.liquidBlob,
+                        {
+                            backgroundColor: '#FF9FFC',
+                            opacity: 0.1,
+                            transform: [
+                                { translateX: liquidAnim2.interpolate({ inputRange: [0, 1], outputRange: [80, -80] }) },
+                                { translateY: liquidAnim2.interpolate({ inputRange: [0, 1], outputRange: [60, -60] }) },
+                                { scale: liquidAnim2.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.8, 1.1, 0.8] }) },
+                            ],
+                        },
+                    ]}
+                />
+                <Animated.View
+                    style={[
+                        styles.liquidBlob,
+                        {
+                            backgroundColor: '#B19EEF',
+                            opacity: 0.1,
+                            transform: [
+                                { translateX: liquidAnim3.interpolate({ inputRange: [0, 1], outputRange: [-60, 60] }) },
+                                { translateY: liquidAnim3.interpolate({ inputRange: [0, 1], outputRange: [80, -80] }) },
+                                { scale: liquidAnim3.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1.1, 0.9, 1.1] }) },
+                            ],
+                        },
+                    ]}
+                />
+            </View>
+
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                     <IconSymbol name="chevron.left" size={24} color={colors.text} />
@@ -89,18 +168,23 @@ export default function LeaderboardScreen() {
             </View>
 
             <ScrollView contentContainerStyle={styles.content}>
-                <View style={styles.celebratoryHeader}>
-                    <Text style={styles.emojiRow}>🏆 🚀 ✨</Text>
-                    <Text style={[styles.mainTitle, { color: colors.tint }]}>Top Sellers</Text>
-                    {college && (
-                        <Text style={[styles.collegeSubtitle, { color: colors.text }]}>
-                            {college.name}
+                <ImageBackground
+                    source={require('@/assets/muj_ghibli.png')}
+                    style={styles.celebratoryHeader}
+                    imageStyle={{ borderRadius: 24, opacity: 0.85 }}
+                >
+                    <View style={styles.celebratoryOverlay}>
+                        <Text style={[styles.mainTitle, { color: '#FFFFFF' }]}>Top Sellers</Text>
+                        {college && (
+                            <Text style={[styles.collegeSubtitle, { color: '#DFDFFF' }]}>
+                                {college.name}
+                            </Text>
+                        )}
+                        <Text style={[styles.infoSubtitle, { color: 'rgba(255, 255, 255, 0.9)' }]}>
+                            Climb the ranks by listing items!
                         </Text>
-                    )}
-                    <Text style={[styles.infoSubtitle, { color: colors.textSecondary }]}>
-                        Climb the ranks by listing items!
-                    </Text>
-                </View>
+                    </View>
+                </ImageBackground>
 
                 {/* Campus Leaderboard */}
                 <View style={styles.section}>
@@ -205,17 +289,18 @@ const styles = StyleSheet.create({
         gap: 24,
     },
     celebratoryHeader: {
-        alignItems: 'center',
-        gap: 8,
-        paddingVertical: 20,
-        backgroundColor: 'rgba(124, 58, 237, 0.05)',
         borderRadius: 24,
+        overflow: 'hidden',
         borderWidth: 1,
-        borderColor: 'rgba(124, 58, 237, 0.1)',
+        borderColor: 'rgba(124, 58, 237, 0.2)',
+        backgroundColor: '#1E1B4B',
     },
-    emojiRow: {
-        fontSize: 32,
-        marginBottom: 4,
+    celebratoryOverlay: {
+        paddingVertical: 32,
+        paddingHorizontal: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(0, 0, 0, 0.4)',
     },
     mainTitle: {
         fontSize: 24,
@@ -324,5 +409,27 @@ const styles = StyleSheet.create({
         fontSize: 14,
         textAlign: 'center',
         fontWeight: '500',
+    },
+    liquidBackground: {
+        ...StyleSheet.absoluteFillObject,
+        overflow: 'hidden',
+        zIndex: -1,
+    },
+    liquidBlob: {
+        position: 'absolute',
+        width: 400,
+        height: 400,
+        borderRadius: 200,
+        top: '20%',
+        left: '10%',
+        // fallback blur for native, proper shadow on some platforms
+        shadowColor: "#5227FF",
+        shadowOffset: {
+            width: 0,
+            height: 0,
+        },
+        shadowOpacity: 0.8,
+        shadowRadius: 40,
+        elevation: 0,
     },
 });

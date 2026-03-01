@@ -4,7 +4,7 @@ import { auth } from "@/lib/firebase";
 import { createUserProfile, sanityClient } from "@/lib/sanity";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -78,6 +78,7 @@ export default function CreateListingScreen() {
 
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   const addKeyword = useCallback(() => {
     const trimmed = currentKeyword.trim().toLowerCase();
@@ -292,6 +293,8 @@ export default function CreateListingScreen() {
       return;
     }
 
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setLoading(true);
     try {
       const user = auth.currentUser;
@@ -371,14 +374,14 @@ export default function CreateListingScreen() {
         ...(listingType === "sell" ? { price: Number(price || 0) } : {}),
         ...(listingType === "lend"
           ? {
-              rentalRate: {
-                amount: Number(rentalAmount || 0),
-                duration: rentalDuration,
-                deposit: deposit.trim().length
-                  ? Number(deposit || 0)
-                  : undefined,
-              },
-            }
+            rentalRate: {
+              amount: Number(rentalAmount || 0),
+              duration: rentalDuration,
+              deposit: deposit.trim().length
+                ? Number(deposit || 0)
+                : undefined,
+            },
+          }
           : {}),
         seller: { _type: "reference", _ref: seller._id },
         isAvailable: true,
@@ -418,6 +421,7 @@ export default function CreateListingScreen() {
       Alert.alert("Create listing failed", e?.message || "Please try again");
     } finally {
       setLoading(false);
+      isSubmittingRef.current = false;
     }
   }, [
     canSubmit,
