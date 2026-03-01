@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Animated,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
+    Animated,
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+    useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -222,8 +222,6 @@ export default function HomeScreen() {
           {/* Promo carousel */}
           <PromoCarousel />
 
-          <LeaderboardWidget />
-
           <View style={styles.sectionRow}>
             <ThemedText
               style={[styles.sectionTitle, { color: BRAND_THEME.primary }]}
@@ -287,6 +285,8 @@ export default function HomeScreen() {
             data={featuredProducts}
             onSeeAll={() => router.push("/buy-lend-search")}
           />
+
+          <LeaderboardWidget />
 
           <ProductCarousel
             title="Featured products"
