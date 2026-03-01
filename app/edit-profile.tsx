@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -6,16 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { updateProfile } from "firebase/auth";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
-} from "react-native";
+import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -53,6 +45,7 @@ async function uploadProfileImage(uri: string) {
 }
 
 export default function EditProfileScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -108,7 +101,7 @@ export default function EditProfileScreen() {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert(
+        alert(
           "Permission required",
           "Please allow photo access to update your profile picture.",
         );
@@ -122,7 +115,7 @@ export default function EditProfileScreen() {
       if (result.canceled || !result.assets?.[0]?.uri) return;
       setProfileImageUri(result.assets[0].uri);
     } catch (e: any) {
-      Alert.alert("Image picker failed", e?.message || "Please try again");
+      alert("Image picker failed", e?.message || "Please try again");
     }
   }, []);
 
@@ -132,11 +125,11 @@ export default function EditProfileScreen() {
 
   const save = useCallback(async () => {
     if (!user?.uid) {
-      Alert.alert("Sign in required", "Please sign in to edit your profile.");
+      alert("Sign in required", "Please sign in to edit your profile.");
       return;
     }
     if (!canSave) {
-      Alert.alert("Invalid name", "Please enter your full name.");
+      alert("Invalid name", "Please enter your full name.");
       return;
     }
 
@@ -168,7 +161,7 @@ export default function EditProfileScreen() {
 
       router.back();
     } catch (e: any) {
-      Alert.alert("Failed to save", e?.message || "Please try again.");
+      alert("Failed to save", e?.message || "Please try again.");
     } finally {
       setSaving(false);
     }

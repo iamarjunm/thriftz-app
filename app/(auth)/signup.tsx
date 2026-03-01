@@ -1,12 +1,12 @@
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { sanityClient } from "@/lib/sanity";
 import { Link, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Dimensions,
   FlatList,
@@ -30,6 +30,7 @@ interface College {
 export default function SignupScreen() {
   const { signUp } = useAuth();
   const router = useRouter();
+  const { alert } = useCustomAlert();
 
   // Get screen dimensions for responsive design
   const { width, height } = Dimensions.get("window");
@@ -98,7 +99,7 @@ export default function SignupScreen() {
         setColleges(data || []);
       } catch (err) {
         console.error("Error fetching colleges:", err);
-        Alert.alert("Error", "Failed to load colleges");
+        alert("Error", "Failed to load colleges");
       } finally {
         setLoadingColleges(false);
       }
@@ -183,42 +184,42 @@ export default function SignupScreen() {
   const handleSignup = async () => {
     // Validate required fields
     if (!selectedCollege) {
-      Alert.alert("Error", "Please select your college");
+      alert("Error", "Please select your college");
       return;
     }
 
     if (!name.trim()) {
-      Alert.alert("Error", "Please enter your full name");
+      alert("Error", "Please enter your full name");
       return;
     }
 
     if (!email.trim()) {
-      Alert.alert("Error", "Please enter your email (without domain)");
+      alert("Error", "Please enter your email (without domain)");
       return;
     }
 
     if (!password) {
-      Alert.alert("Error", "Please enter a password");
+      alert("Error", "Please enter a password");
       return;
     }
 
     if (!confirmPassword) {
-      Alert.alert("Error", "Please confirm your password");
+      alert("Error", "Please confirm your password");
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert("Error", "Passwords do not match");
+      alert("Error", "Passwords do not match");
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert("Error", "Password must be at least 6 characters");
+      alert("Error", "Password must be at least 6 characters");
       return;
     }
 
     if (!validateEmailDomain(email, selectedCollege)) {
-      Alert.alert("Error", "Please enter a valid email for your college");
+      alert("Error", "Please enter a valid email for your college");
       return;
     }
 
@@ -241,13 +242,18 @@ export default function SignupScreen() {
         phone || undefined,
       );
 
-      console.log("✅ Signup completed successfully, navigating to tabs...");
-      router.replace("/(tabs)");
+      console.log("✅ Signup completed successfully, redirecting to login...");
+      alert("Account Created", "Your account has been created successfully. Please login with your new credentials.", [
+        {
+          text: "Login",
+          onPress: () => router.replace("/(auth)/login"),
+        },
+      ]);
     } catch (error) {
       console.error("❌ Signup error caught:", error);
       const errorMessage =
         error instanceof Error ? error.message : "Please try again";
-      Alert.alert("Signup Failed", errorMessage);
+      alert("Signup Failed", errorMessage);
     } finally {
       setLoading(false);
     }
@@ -659,7 +665,7 @@ export default function SignupScreen() {
                             style={[
                               styles.collegeItem,
                               selectedCollege?._id === item._id &&
-                                styles.collegeItemSelected,
+                              styles.collegeItemSelected,
                             ]}
                             onPress={() => {
                               setSelectedCollege(item);

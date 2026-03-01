@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { AddProductReviewModal } from "@/components/mini-stores/AddProductReviewModal";
 import { ProductCard } from "@/components/mini-stores/ProductCard";
 import { ProductReviewCard } from "@/components/mini-stores/ProductReviewCard";
@@ -13,20 +14,14 @@ import { getImageUrl } from "@/lib/sanity";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-    ActivityIndicator, Alert, Image,
-    ScrollView, Share, StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
-} from "react-native";
+import { ActivityIndicator, Image, ScrollView, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
     SafeAreaView,
     useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 export default function MiniProductScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { colors, isDark } = useTheme();
@@ -109,7 +104,7 @@ export default function MiniProductScreen() {
       }
     } catch (error) {
       console.error("Error sharing product:", error);
-      Alert.alert("Share Error", "Unable to share product. Please try again.");
+      alert("Share Error", "Unable to share product. Please try again.");
     }
   };
 
@@ -172,7 +167,7 @@ export default function MiniProductScreen() {
     if (!product) return;
 
     if (product.hasSizes && !selectedSize) {
-      Alert.alert(
+      alert(
         "Select a size",
         "Please select a size before adding this product to your cart.",
       );
@@ -184,7 +179,7 @@ export default function MiniProductScreen() {
       await addItem({ productId: product._id, quantity: 1, selectedSize });
       router.push('/(tabs)/cart'); // Redirect to cart directly
     } catch (e) {
-      Alert.alert(
+      alert(
         "Could not add to cart",
         e instanceof Error ? e.message : "Please try again.",
       );
@@ -197,7 +192,7 @@ export default function MiniProductScreen() {
     if (!product) return;
 
     if (product.hasSizes && !selectedSize) {
-      Alert.alert("Select a size", "Please select a size before purchasing.");
+      alert("Select a size", "Please select a size before purchasing.");
       return;
     }
 
@@ -206,7 +201,7 @@ export default function MiniProductScreen() {
       await addItem({ productId: product._id, quantity: 1, selectedSize });
       router.push("/(tabs)/cart");
     } catch (e) {
-      Alert.alert(
+      alert(
         "Could not process purchase",
         e instanceof Error ? e.message : "Please try again.",
       );

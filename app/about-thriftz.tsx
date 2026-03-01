@@ -1,8 +1,9 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Founder = {
@@ -31,6 +32,7 @@ type TimelineItem = {
 };
 
 export default function AboutThriftzScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors, isDark } = useTheme();
 
@@ -156,7 +158,7 @@ export default function AboutThriftzScreen() {
     if (!url) return;
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      Alert.alert('Cannot open link', url);
+      alert('Cannot open link', url);
       return;
     }
     Linking.openURL(url);
@@ -233,7 +235,7 @@ export default function AboutThriftzScreen() {
             <TouchableOpacity
               style={[styles.joinBtn, { backgroundColor: isDark ? '#FFFFFF' : '#FFFFFF' }]}
               activeOpacity={0.85}
-              onPress={() => Alert.alert('Join Thriftz', 'We will add openings here soon!')}
+              onPress={() => alert('Join Thriftz', 'We will add openings here soon!')}
             >
               <Text style={[styles.joinBtnText, { color: colors.tint }]}>View Openings</Text>
             </TouchableOpacity>

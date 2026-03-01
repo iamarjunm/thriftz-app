@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ReviewCard } from '@/components/mini-stores/ReviewCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { StarRating } from '@/components/ui/StarRating';
@@ -5,17 +6,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { markReviewHelpful, useMiniStoreReviews } from '@/hooks/useMiniStoreReviews';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-    ActivityIndicator,
-    Alert,
-    Dimensions,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, Dimensions, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface StoreReviewsSectionProps {
   storeId: string;
@@ -32,6 +23,7 @@ export function StoreReviewsSection({
   initialRating,
   initialReviewCount
 }: StoreReviewsSectionProps) {
+  const { alert } = useCustomAlert();
   const { colors } = useTheme();
   const router = useRouter();
   const { reviews, stats, loading, error } = useMiniStoreReviews(storeId);
@@ -49,9 +41,9 @@ export function StoreReviewsSection({
     const result = await markReviewHelpful(reviewId, currentCount);
     if (result.success) {
       // The hook will automatically refresh the data
-      Alert.alert('Success', 'Review marked as helpful!');
+      alert('Success', 'Review marked as helpful!');
     } else {
-      Alert.alert('Error', 'Failed to mark review as helpful');
+      alert('Error', 'Failed to mark review as helpful');
     }
   };
 

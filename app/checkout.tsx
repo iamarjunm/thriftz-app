@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { CartSummary } from "@/components/cart/CartSummary";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -9,14 +10,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -62,6 +56,7 @@ async function ensureUserProfileDocId(uid: string) {
 }
 
 export default function CheckoutScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -349,7 +344,7 @@ export default function CheckoutScreen() {
 
       await startRazorpay();
     } catch (e: any) {
-      Alert.alert("Could not place order", e?.message || "Please try again.");
+      alert("Could not place order", e?.message || "Please try again.");
     } finally {
       setPlacing(false);
     }

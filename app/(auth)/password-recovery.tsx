@@ -1,20 +1,12 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
 import { Link, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Animated,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Linking } from "react-native";
 
 export default function PasswordRecoveryScreen() {
+  const { alert } = useCustomAlert();
   const [loading, setLoading] = useState(false);
   
   // Animation for logo
@@ -108,13 +100,13 @@ export default function PasswordRecoveryScreen() {
       if (supported) {
         await Linking.openURL(mailUrl);
       } else {
-        Alert.alert(
+        alert(
           "Email Not Available",
           "Please send an email to support@thriftz.in with your password recovery request."
         );
       }
     } catch (error) {
-      Alert.alert(
+      alert(
         "Error",
         "Unable to open email app. Please send an email to support@thriftz.in"
       );

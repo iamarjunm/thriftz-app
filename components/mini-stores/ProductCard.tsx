@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useCart } from "@/contexts/CartContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -7,17 +8,7 @@ import { useWishlistAnimation } from "@/hooks/useWishlistAnimation";
 import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Alert,
-  Animated,
-  Dimensions,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
-} from "react-native";
+import { Animated, Dimensions, Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 const { width } = Dimensions.get("window");
 
@@ -28,6 +19,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
+  const { alert } = useCustomAlert();
   const { theme, colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addItem } = useCart();
@@ -79,7 +71,7 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
       router.push('/(tabs)/cart'); // Redirect to cart directly
     } catch (error) {
       console.error("Error adding to cart:", error);
-      Alert.alert("Error", "Failed to add item to cart. Please try again.");
+      alert("Error", "Failed to add item to cart. Please try again.");
     } finally {
       setIsAddingToCart(false);
     }

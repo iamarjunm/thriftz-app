@@ -1,19 +1,10 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { submitMiniStoreProductReview } from "@/hooks/useMiniStoreProductReviews";
 import { useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 interface AddProductReviewModalProps {
   visible: boolean;
@@ -45,6 +36,7 @@ export function AddProductReviewModal({
   onSuccess,
   onImmediateRefetch,
 }: AddProductReviewModalProps) {
+  const { alert } = useCustomAlert();
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
 
@@ -70,12 +62,12 @@ export function AddProductReviewModal({
 
   const handleSubmit = async () => {
     if (!user) {
-      Alert.alert("Sign in required", "Please sign in to submit a review.");
+      alert("Sign in required", "Please sign in to submit a review.");
       return;
     }
 
     if (rating === 0) {
-      Alert.alert(
+      alert(
         "Rating required",
         "Please select a rating before submitting.",
       );
@@ -83,7 +75,7 @@ export function AddProductReviewModal({
     }
 
     if (comment.trim().length < 10) {
-      Alert.alert("Comment too short", "Please write at least 10 characters.");
+      alert("Comment too short", "Please write at least 10 characters.");
       return;
     }
 
@@ -107,7 +99,7 @@ export function AddProductReviewModal({
         // Trigger immediate refetch to show the new review right away
         onImmediateRefetch?.();
         
-        Alert.alert(
+        alert(
           "Review submitted!",
           "Thank you for your review. It has been published successfully!",
           [
@@ -122,7 +114,7 @@ export function AddProductReviewModal({
         );
       } else {
         if (result.canReview === false) {
-          Alert.alert(
+          alert(
             "Purchase Required",
             result.error || "You can only review products from stores you have purchased from.",
             [
@@ -135,14 +127,14 @@ export function AddProductReviewModal({
             ],
           );
         } else {
-          Alert.alert(
+          alert(
             "Error",
             result.error || "Failed to submit review. Please try again.",
           );
         }
       }
     } catch (error) {
-      Alert.alert("Error", "Failed to submit review. Please try again.");
+      alert("Error", "Failed to submit review. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

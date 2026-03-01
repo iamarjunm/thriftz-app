@@ -1,12 +1,7 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { processPayment } from "@/lib/razorpaySDK";
 import React, { useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    StyleSheet,
-    Text,
-    TouchableOpacity
-} from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from "react-native";
 
 interface RazorpayPaymentButtonProps {
   amount: number;
@@ -69,14 +64,14 @@ export const RazorpayPaymentButton: React.FC<RazorpayPaymentButtonProps> = ({
       );
 
       // Payment successful
-      Alert.alert("Success", "Payment completed successfully!");
+      alert("Success", "Payment completed successfully!");
       onSuccess?.(paymentResponse);
     } catch (error: any) {
       console.error("Payment error:", error);
 
       const errorMessage =
         error.message || "An error occurred during payment. Please try again.";
-      Alert.alert("Payment Failed", errorMessage);
+      alert("Payment Failed", errorMessage);
       onError?.(error);
     } finally {
       setLoading(false);

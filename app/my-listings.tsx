@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -6,16 +7,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type Listing = {
@@ -30,6 +22,7 @@ type Listing = {
 };
 
 export default function MyListingsScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const { user } = useAuth();
@@ -87,7 +80,7 @@ export default function MyListingsScreen() {
   }, [fetchListings]);
 
   const deleteListing = useCallback(async (listing: Listing) => {
-    Alert.alert(
+    alert(
       "Delete Listing",
       "Are you sure you want to delete this listing?",
       [
@@ -102,7 +95,7 @@ export default function MyListingsScreen() {
                 prev.filter((item) => item._id !== listing._id),
               );
             } catch (e: any) {
-              Alert.alert("Failed", e?.message || "Could not delete listing");
+              alert("Failed", e?.message || "Could not delete listing");
             }
           },
         },

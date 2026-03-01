@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { AddReviewModal } from '@/components/mini-stores/AddReviewModal';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -5,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface StoreData {
@@ -18,6 +19,7 @@ interface StoreData {
 }
 
 export default function StoreReviewScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const { user } = useAuth();
@@ -30,7 +32,7 @@ export default function StoreReviewScreen() {
 
   useEffect(() => {
     if (!id) {
-      Alert.alert('Error', 'Store ID is required');
+      alert('Error', 'Store ID is required');
       router.back();
       return;
     }
@@ -70,7 +72,7 @@ export default function StoreReviewScreen() {
 
   const handleReviewSubmit = () => {
     if (!user) {
-      Alert.alert('Login Required', 'Please login to submit a review');
+      alert('Login Required', 'Please login to submit a review');
       return;
     }
     setShowReviewModal(true);
@@ -78,7 +80,7 @@ export default function StoreReviewScreen() {
 
   const handleReviewSuccess = () => {
     setShowReviewModal(false);
-    Alert.alert(
+    alert(
       'Success!', 
       'Your review has been published successfully!',
       [

@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useCart } from "@/contexts/CartContext";
@@ -7,13 +8,7 @@ import { sanityClient } from "@/lib/sanity";
 import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    StyleSheet,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type ShippingAddress = {
@@ -68,6 +63,7 @@ async function ensureUserProfileDocId(uid: string) {
 }
 
 export default function PaymentCallbackScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const { cart, clear } = useCart();
@@ -340,7 +336,7 @@ export default function PaymentCallbackScreen() {
           <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.tint }]}
             onPress={() => {
-              Alert.alert(
+              alert(
                 "Payment not completed",
                 "You can try again from checkout.",
               );

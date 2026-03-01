@@ -1,18 +1,10 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { auth } from '@/lib/firebase';
 import { sanityClient } from '@/lib/sanity';
 import React, { useEffect, useState } from 'react';
-import {
-    Alert,
-    Dimensions,
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Dimensions, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 interface PhoneUpdatePromptProps {
   visible: boolean;
@@ -21,6 +13,7 @@ interface PhoneUpdatePromptProps {
 }
 
 export function PhoneUpdatePrompt({ visible, onClose, userDisplayName }: PhoneUpdatePromptProps) {
+  const { alert } = useCustomAlert();
   const { colors } = useTheme();
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
@@ -47,14 +40,14 @@ export function PhoneUpdatePrompt({ visible, onClose, userDisplayName }: PhoneUp
 
       console.log('Phone number updated in Sanity:', result);
       
-      Alert.alert(
+      alert(
         'Success!',
         'Your phone number has been updated successfully.',
         [{ text: 'OK', onPress: onClose }]
       );
     } catch (error) {
       console.error('Error updating phone number:', error);
-      Alert.alert(
+      alert(
         'Error',
         'Failed to update phone number. Please try again.',
         [{ text: 'OK' }]
@@ -65,7 +58,7 @@ export function PhoneUpdatePrompt({ visible, onClose, userDisplayName }: PhoneUp
   };
 
   const handleSkip = () => {
-    Alert.alert(
+    alert(
       'Skip Phone Number',
       'You can update your phone number later in your profile settings. Having a phone number helps with order delivery and account security.',
       [

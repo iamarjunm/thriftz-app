@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useProductBySlug } from "@/hooks/useProductListings";
@@ -14,19 +15,7 @@ import React, {
     useRef,
     useState,
 } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import {
     SafeAreaView,
     useSafeAreaInsets,
@@ -71,6 +60,7 @@ async function authHeader() {
 }
 
 export default function ChatThreadScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -428,7 +418,7 @@ export default function ChatThreadScreen() {
       setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 50);
     } catch (e: any) {
       console.error("Chat load error:", e);
-      Alert.alert("Chat error", e?.message || "Failed to load chat");
+      alert("Chat error", e?.message || "Failed to load chat");
     } finally {
       setLoading(false);
     }
@@ -506,11 +496,11 @@ export default function ChatThreadScreen() {
     if (!trimmed) return;
     if (!conversationId) return;
     if (!uid) {
-      Alert.alert("Sign in required", "Please sign in to send messages.");
+      alert("Sign in required", "Please sign in to send messages.");
       return;
     }
     if (!otherUserId) {
-      Alert.alert("Error", "Could not determine the other participant.");
+      alert("Error", "Could not determine the other participant.");
       return;
     }
 
@@ -597,7 +587,7 @@ export default function ChatThreadScreen() {
         }
       }
     } catch (e: any) {
-      Alert.alert("Send failed", e?.message || "Please try again");
+      alert("Send failed", e?.message || "Please try again");
     } finally {
       setSending(false);
     }

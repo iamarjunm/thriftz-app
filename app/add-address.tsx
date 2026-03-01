@@ -1,18 +1,11 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { sanityClient } from "@/lib/sanity";
 import { ensureUserProfileDocId, getUid } from "@/lib/userProfileUtils";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -29,6 +22,7 @@ type ShippingAddress = {
 };
 
 export default function AddAddressScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -85,7 +79,7 @@ export default function AddAddressScreen() {
 
   const save = useCallback(async () => {
     if (!canSave) {
-      Alert.alert("Incomplete address", "Please fill all required fields.");
+      alert("Incomplete address", "Please fill all required fields.");
       return;
     }
     setLoading(true);
@@ -110,7 +104,7 @@ export default function AddAddressScreen() {
 
       router.back();
     } catch (e: any) {
-      Alert.alert("Failed to save", e?.message || "Please try again.");
+      alert("Failed to save", e?.message || "Please try again.");
     } finally {
       setLoading(false);
     }

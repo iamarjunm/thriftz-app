@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
 import type { IconSymbolName } from "@/components/ui/icon-symbol";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -11,16 +12,10 @@ import { resetOnboarding } from "@/utils/onboardingUtils";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-  Alert,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 
 export default function ProfileScreen() {
+  const { alert } = useCustomAlert();
   const { user, signOut } = useAuth();
   const { theme, themeMode, colors, isDark, setThemeMode } = useTheme();
   const [sanityName, setSanityName] = useState<string | null>(null);
@@ -68,7 +63,7 @@ export default function ProfileScreen() {
   );
 
   const handleSignOut = async () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+    alert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
@@ -82,7 +77,7 @@ export default function ProfileScreen() {
   };
 
   const handleResetOnboarding = async () => {
-    Alert.alert(
+    alert(
       "Reset Onboarding",
       "This will show the onboarding screens again when you restart the app. Continue?",
       [

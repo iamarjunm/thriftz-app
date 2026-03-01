@@ -22,6 +22,7 @@ const MAPPING = {
   'message.fill': 'message',
   'person.fill': 'person',
   'cart.fill': 'shopping-cart',
+  'checkmark': 'check',
   'checkmark.circle': 'check-circle',
   'arrow.left.arrow.right': 'swap-horiz',
   'book.fill': 'book',
@@ -79,12 +80,12 @@ export function IconSymbol({
     console.warn(`Icon "${name}" not found in mapping`);
     return null;
   }
-  
+
   return (
-    <MaterialIcons 
-      color={color} 
-      size={size} 
-      name={iconName} 
+    <MaterialIcons
+      color={color}
+      size={size}
+      name={iconName}
       style={style}
       suppressHighlighting
     />

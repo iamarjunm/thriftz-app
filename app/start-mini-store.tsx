@@ -1,19 +1,9 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
-import {
-  Alert,
-  Animated,
-  Image,
-  Linking,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
-} from 'react-native';
+import { Animated, Image, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const SUPPORT_EMAIL = 'support@thriftz.in';
@@ -21,6 +11,7 @@ const WHATSAPP_E164 = '+917204185491';
 const INSTAGRAM_HANDLE = 'thriftz.marketplace';
 
 export default function StartMiniStoreScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -80,7 +71,7 @@ export default function StartMiniStoreScreen() {
     const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Mini Store Enquiry')}`;
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      Alert.alert('No email app found', SUPPORT_EMAIL);
+      alert('No email app found', SUPPORT_EMAIL);
       return;
     }
     Linking.openURL(url);
@@ -93,7 +84,7 @@ export default function StartMiniStoreScreen() {
 
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      Alert.alert('WhatsApp not available', 'Please install WhatsApp or contact us via email.');
+      alert('WhatsApp not available', 'Please install WhatsApp or contact us via email.');
       return;
     }
     Linking.openURL(url);
@@ -103,7 +94,7 @@ export default function StartMiniStoreScreen() {
     const url = `https://www.instagram.com/${INSTAGRAM_HANDLE}`;
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      Alert.alert('Instagram not available', `Please visit instagram.com/${INSTAGRAM_HANDLE}`);
+      alert('Instagram not available', `Please visit instagram.com/${INSTAGRAM_HANDLE}`);
       return;
     }
     Linking.openURL(url);

@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -10,18 +11,7 @@ import { getImageUrl } from "@/lib/sanity";
 import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, ScrollView, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -36,6 +26,7 @@ const CONDITION_MAP = {
 } as const;
 
 export default function BuyLendProductScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const { colors, isDark } = useTheme();
@@ -77,7 +68,7 @@ export default function BuyLendProductScreen() {
       }
     } catch (error) {
       console.error("Error sharing product:", error);
-      Alert.alert("Share Error", "Unable to share product. Please try again.");
+      alert("Share Error", "Unable to share product. Please try again.");
     }
   };
 
@@ -107,31 +98,31 @@ export default function BuyLendProductScreen() {
     if (!product) return;
 
     if (product.isAnonymous) {
-      Alert.alert("Unavailable", "You cannot message anonymous listings.");
+      alert("Unavailable", "You cannot message anonymous listings.");
       return;
     }
 
     const sellerUid = product.seller?.uid ? String(product.seller.uid) : "";
     if (!sellerUid) {
-      Alert.alert("Unavailable", "Seller account is missing.");
+      alert("Unavailable", "Seller account is missing.");
       return;
     }
 
     const user = auth.currentUser;
     if (!user?.uid) {
-      Alert.alert("Sign in required", "Please sign in to message the seller.");
+      alert("Sign in required", "Please sign in to message the seller.");
       router.push("/(auth)/login");
       return;
     }
 
     if (String(user.uid) === sellerUid) {
-      Alert.alert("Notice", "This is your own listing.");
+      alert("Notice", "This is your own listing.");
       return;
     }
 
     const base = apiBaseUrl();
     if (!base) {
-      Alert.alert("Configuration error", "API URL is missing.");
+      alert("Configuration error", "API URL is missing.");
       return;
     }
 
@@ -164,7 +155,7 @@ export default function BuyLendProductScreen() {
         } as any);
       }, 500);
     } catch (e: any) {
-      Alert.alert("Chat", e?.message || "Could not start chat");
+      alert("Chat", e?.message || "Could not start chat");
     } finally {
       setStartingChat(false);
     }

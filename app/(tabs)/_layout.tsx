@@ -1,15 +1,15 @@
 // app/(tabs)/_layout.tsx
 import { HapticTab } from '@/components/haptic-tab';
 import { TabBarIcon } from '@/components/navigation/TabBarIcon';
+import { PhonePromptDialog } from '@/components/PhonePromptDialog';
 import { type IconSymbolName } from '@/components/ui/icon-symbol';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useAuth } from '@/contexts/AuthContext';
 import { getUserProfile } from '@/lib/sanity';
-import { PhonePromptDialog } from '@/components/PhonePromptDialog';
 import { Tabs } from 'expo-router';
-import { Platform, useWindowDimensions, View } from 'react-native';
 import { useEffect, useState } from 'react';
+import { Platform, useWindowDimensions, View } from 'react-native';
 
 export default function TabLayout() {
   const { colors } = useTheme();
@@ -148,7 +148,6 @@ export default function TabLayout() {
           options={{
             href: null, // This hides it from the tab bar
           }}
-        />
         />
       </Tabs>
 

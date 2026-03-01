@@ -1,3 +1,4 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -10,17 +11,7 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 
 type ConversationItemType = {
   conversationId: string;
@@ -58,6 +49,7 @@ function formatTime(dateString: string): string {
 }
 
 export default function MessagesScreen() {
+  const { alert } = useCustomAlert();
   const { colors } = useTheme();
   const router = useRouter();
   const { totalUnread, refresh: refreshUnread } = useUnreadMessages();
@@ -145,7 +137,7 @@ export default function MessagesScreen() {
     setLoading(true);
     fetchConversations()
       .catch((e: any) =>
-        Alert.alert("Messages", e?.message || "Failed to load"),
+        alert("Messages", e?.message || "Failed to load"),
       )
       .finally(() => setLoading(false));
   }, [fetchConversations, authUser]);

@@ -1,21 +1,11 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
 import { sanityClient } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Modal,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Modal, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type Order = {
@@ -35,6 +25,7 @@ async function getUid() {
 }
 
 export default function MyOrdersScreen() {
+  const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -128,7 +119,7 @@ export default function MyOrdersScreen() {
         .commit();
 
       // Show success message
-      Alert.alert(
+      alert(
         "Request Submitted",
         "Order cancellation requested. Transaction will be verified in 36-48 business hours."
       );
@@ -139,7 +130,7 @@ export default function MyOrdersScreen() {
 
     } catch (err) {
       console.error(err);
-      Alert.alert("Error", "Could not submit cancellation request. Please try again.");
+      alert("Error", "Could not submit cancellation request. Please try again.");
     } finally {
       setSubmittingCancel(false);
     }

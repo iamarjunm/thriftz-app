@@ -1,20 +1,10 @@
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { submitMiniStoreReview } from '@/hooks/useMiniStoreProductReviews';
 import { useState } from "react";
-import {
-    Alert,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 interface AddReviewModalProps {
   visible: boolean;
@@ -40,6 +30,7 @@ export function AddReviewModal({
   storeId,
   storeName,
 }: AddReviewModalProps) {
+  const { alert } = useCustomAlert();
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
   const [rating, setRating] = useState(0);
@@ -50,22 +41,22 @@ export function AddReviewModal({
 
   const handleSubmit = async () => {
     if (!user) {
-      Alert.alert("Login Required", "Please login to submit a review");
+      alert("Login Required", "Please login to submit a review");
       return;
     }
 
     if (rating === 0) {
-      Alert.alert("Rating Required", "Please select a rating");
+      alert("Rating Required", "Please select a rating");
       return;
     }
 
     if (!title.trim()) {
-      Alert.alert("Title Required", "Please enter a review title");
+      alert("Title Required", "Please enter a review title");
       return;
     }
 
     if (!comment.trim()) {
-      Alert.alert("Comment Required", "Please enter your review");
+      alert("Comment Required", "Please enter your review");
       return;
     }
 
@@ -86,11 +77,11 @@ export function AddReviewModal({
     setSubmitting(false);
 
     if (result.success) {
-      Alert.alert("Success", "Your review has been published successfully!");
+      alert("Success", "Your review has been published successfully!");
       handleClose();
     } else {
       if (result.canReview === false) {
-        Alert.alert(
+        alert(
           "Purchase Required",
           result.error || "You can only review stores you have purchased from.",
           [
@@ -103,7 +94,7 @@ export function AddReviewModal({
           ],
         );
       } else {
-        Alert.alert("Error", "Failed to submit review. Please try again.");
+        alert("Error", "Failed to submit review. Please try again.");
       }
     }
   };

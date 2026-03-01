@@ -2,6 +2,7 @@ import { PhoneUpdatePrompt } from "@/components/PhoneUpdatePrompt";
 import { auth } from "@/lib/firebase";
 import { getUserProfile } from "@/lib/sanity";
 import { syncUserProfile } from "@/utils/syncUserProfile";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createUserWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -10,7 +11,6 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
 } from "firebase/auth";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 interface AuthContextType {
@@ -30,6 +30,8 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+export let isSigningUpGlobal = false;
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,6 +40,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Listen to Firebase auth state changes
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (isSigningUpGlobal) {
+        console.log("Ignoring auth state change during signup.");
+        return;
+      }
       setUser(firebaseUser);
       setLoading(false);
 
@@ -111,6 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     collegeId?: string,
     phone?: string,
   ) => {
+    isSigningUpGlobal = true;
     try {
       console.log("Starting signup:", { name, email, collegeId });
 
@@ -155,9 +162,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       );
 
       await AsyncStorage.removeItem("pendingCollegeId");
+
+      // Sign out immediately so they must log in manually
+      await firebaseSignOut(auth);
+      console.log("Automatically signed out after signup.");
     } catch (error: any) {
       console.error("❌ Signup failed:", error.message);
       throw new Error(error.message || "Failed to sign up");
+    } finally {
+      isSigningUpGlobal = false;
     }
   };
 

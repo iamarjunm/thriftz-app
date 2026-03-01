@@ -1,11 +1,11 @@
 import { ThemedText } from "@/components/themed-text";
+import { SuccessModal } from "@/components/ui/SuccessModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { sanityClient } from "@/lib/sanity";
 import { Link, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Dimensions,
   Image,
@@ -26,6 +26,15 @@ export default function LoginScreen() {
   const [colleges, setColleges] = useState<any[]>([]);
   const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
   const [messageTimer, setMessageTimer] = useState<any>(null);
+
+  // Custom Modal States
+  const [modalConfig, setModalConfig] = useState({
+    visible: false,
+    title: "",
+    message: "",
+    isError: false,
+  });
+
   const { signIn } = useAuth();
 
   // Get screen dimensions for responsive design
@@ -214,13 +223,23 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Please fill in all fields");
+      setModalConfig({
+        visible: true,
+        title: "Error",
+        message: "Please fill in all fields",
+        isError: true,
+      });
       return;
     }
 
     // Validate that email contains @ symbol
     if (!email.includes('@')) {
-      Alert.alert("Error", "Please enter your full email address (including @domain)");
+      setModalConfig({
+        visible: true,
+        title: "Error",
+        message: "Please enter your full email address (including @domain)",
+        isError: true,
+      });
       return;
     }
 
@@ -237,10 +256,12 @@ export default function LoginScreen() {
       await signIn(loginEmail, password);
       router.replace("/(tabs)");
     } catch (error) {
-      Alert.alert(
-        "Login Failed",
-        error instanceof Error ? error.message : "Please try again",
-      );
+      setModalConfig({
+        visible: true,
+        title: "Login Failed",
+        message: error instanceof Error ? error.message : "Please try again",
+        isError: true,
+      });
     } finally {
       setLoading(false);
     }
@@ -463,6 +484,15 @@ export default function LoginScreen() {
             </Link>
           </View>
         </View>
+
+        <SuccessModal
+          visible={modalConfig.visible}
+          title={modalConfig.title}
+          message={modalConfig.message}
+          isError={modalConfig.isError}
+          primaryActionLabel="OK"
+          onPrimaryAction={() => setModalConfig({ ...modalConfig, visible: false })}
+        />
       </KeyboardAvoidingView>
     </View>
   );

@@ -1,9 +1,9 @@
 // app/_layout.tsx
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-    DarkTheme,
-    DefaultTheme,
-    ThemeProvider,
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
 } from "@react-navigation/native";
 import { Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -14,9 +14,10 @@ import "react-native-reanimated";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
+import { CustomAlertProvider } from "@/contexts/CustomAlertContext";
 import {
-    ThemeProvider as CustomThemeProvider,
-    useTheme,
+  ThemeProvider as CustomThemeProvider,
+  useTheme,
 } from "@/contexts/ThemeContext";
 import { UnreadMessagesProvider } from "@/contexts/UnreadMessagesContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
@@ -131,13 +132,15 @@ export default function RootLayout() {
   return (
     <CustomThemeProvider>
       <AuthProvider>
-        <CartProvider>
-          <WishlistProvider>
-            <UnreadMessagesProvider>
-              <RootLayoutNav />
-            </UnreadMessagesProvider>
-          </WishlistProvider>
-        </CartProvider>
+        <CustomAlertProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <UnreadMessagesProvider>
+                <RootLayoutNav />
+              </UnreadMessagesProvider>
+            </WishlistProvider>
+          </CartProvider>
+        </CustomAlertProvider>
       </AuthProvider>
     </CustomThemeProvider>
   );
