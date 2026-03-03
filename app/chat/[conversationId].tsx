@@ -4,7 +4,11 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useProductBySlug } from "@/hooks/useProductListings";
 import { auth } from "@/lib/firebase";
 import { getImageUrl, getUserProfile, sanityClient } from "@/lib/sanity";
-import { getAuthedSocket } from "@/lib/socket";
+import {
+  getAuthedSocket,
+  reconnectSocketIfNeeded,
+  updateSocketAuthToken,
+} from "@/lib/socket";
 import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,7 +19,19 @@ import React, {
     useRef,
     useState,
 } from "react";
-import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  AppState,
+  FlatList,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import {
     SafeAreaView,
     useSafeAreaInsets,
@@ -359,7 +375,7 @@ export default function ChatThreadScreen() {
 
       // Parallel loading: fetch conversation and user token simultaneously
       const [userToken] = await Promise.all([
-        user.getIdToken(),
+        user.getIdToken(true),
         fetchConversation(),
       ]);
 
@@ -427,6 +443,25 @@ export default function ChatThreadScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", async (state) => {
+      if (state !== "active") return;
+      try {
+        const user = auth.currentUser;
+        if (!user?.uid) return;
+        const freshToken = await user.getIdToken(true);
+        updateSocketAuthToken(freshToken);
+        reconnectSocketIfNeeded();
+      } catch (err) {
+        console.log("AppState token refresh failed", err);
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -508,7 +543,7 @@ export default function ChatThreadScreen() {
     try {
       const user = auth.currentUser;
       if (!user?.uid) throw new Error("Not authenticated");
-      const token = await user.getIdToken();
+      const token = await user.getIdToken(true);
       const s = await getAuthedSocket(token);
       socketInstanceRef.current = s;
 

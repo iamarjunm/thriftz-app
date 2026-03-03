@@ -5,7 +5,7 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useUnreadMessages } from "@/contexts/UnreadMessagesContext";
 import { auth } from "@/lib/firebase";
-import { getAuthedSocket } from "@/lib/socket";
+import { getAuthedSocket, joinUserRoom } from "@/lib/socket";
 import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
@@ -159,6 +159,9 @@ export default function MessagesScreen() {
         const s = await getAuthedSocket(token);
         if (!mounted || !s) return;
         socketRef.current = s;
+
+        // Join user-specific room to receive conversation updates
+        await joinUserRoom(u.uid);
 
         const onConversationUpdated = () => {
           fetchConversations().catch(() => {});

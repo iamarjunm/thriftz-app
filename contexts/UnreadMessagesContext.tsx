@@ -1,8 +1,9 @@
 import { auth } from '@/lib/firebase';
-import { getAuthedSocket } from '@/lib/socket';
+import { getAuthedSocket, reconnectSocketIfNeeded, updateSocketAuthToken, joinUserRoom } from '@/lib/socket';
 import Constants from 'expo-constants';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 type UnreadState = {
   totalUnread: number;
@@ -88,10 +89,14 @@ export function UnreadMessagesProvider({ children }: { children: React.ReactNode
 
     (async () => {
       try {
-        const token = await authUser.getIdToken();
+        const token = await authUser.getIdToken(true);
+        updateSocketAuthToken(token);
         const s = await getAuthedSocket(token);
         if (!mounted) return;
         socketRef.current = s;
+
+        // Join user-specific room to receive conversation updates
+        await joinUserRoom(authUser.uid);
 
         const onConversationUpdated = () => {
           refresh().catch(() => {});
@@ -111,6 +116,29 @@ export function UnreadMessagesProvider({ children }: { children: React.ReactNode
       cleanupPoll();
     };
   }, [authUser?.uid, refresh]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (state) => {
+      if (state !== 'active') return;
+
+      const u = auth.currentUser;
+      if (!u?.uid) return;
+
+      try {
+        const freshToken = await u.getIdToken(true);
+        updateSocketAuthToken(freshToken);
+        reconnectSocketIfNeeded();
+      } catch {
+        // keep unread polling fallback
+      }
+
+      refresh().catch(() => {});
+    });
+
+    return () => {
+      sub.remove();
+    };
+  }, [refresh]);
 
   const value = useMemo(() => ({ totalUnread, refresh }), [totalUnread, refresh]);
 

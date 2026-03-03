@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { io, type Socket } from 'socket.io-client';
+import { auth } from './firebase';
 
 let socket: Socket | null = null;
 let lastToken: string | null = null;
@@ -7,6 +8,7 @@ let lastUrl: string | null = null;
 let inFlight: Promise<Socket> | null = null;
 let connectionHealthCheck: number | null = null;
 let reconnectAttempts = 0;
+let authRefreshInFlight: Promise<string | null> | null = null;
 const MAX_RECONNECT_ATTEMPTS = 3;
 
 function socketBaseUrl() {
@@ -87,8 +89,12 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
     }
 
     socket = io(url, {
-      transports: ['websocket', 'polling'], // Add polling as fallback
+      transports: ['websocket'],
       auth: { token },
+      query: { token },
+      extraHeaders: {
+        Authorization: `Bearer ${token}`,
+      },
       reconnection: true,
       reconnectionAttempts: MAX_RECONNECT_ATTEMPTS,
       reconnectionDelay: 1000,
@@ -107,6 +113,42 @@ export async function getAuthedSocket(token: string): Promise<Socket> {
 
     socket.on('connect_error', (error) => {
       console.error('Socket connection error:', error.message);
+      const msg = String(error?.message || '').toLowerCase();
+      if (msg.includes('invalid') || msg.includes('expired') || msg.includes('authentication')) {
+        // One-time forced token refresh before giving up
+        if (!authRefreshInFlight) {
+          authRefreshInFlight = (async () => {
+            try {
+              const u = auth.currentUser;
+              if (!u) return null;
+              return await u.getIdToken(true);
+            } catch {
+              return null;
+            }
+          })();
+
+          authRefreshInFlight
+            .then((freshToken) => {
+              if (!freshToken || !socket) return;
+              updateSocketAuthToken(freshToken);
+              socket.io.opts.query = {
+                ...(socket.io.opts.query || {}),
+                token: freshToken,
+              };
+              if (!socket.connected) {
+                socket.connect();
+              }
+            })
+            .finally(() => {
+              authRefreshInFlight = null;
+            });
+          return;
+        }
+
+        // Don't keep retrying with a bad token
+        socket?.disconnect();
+        return;
+      }
       reconnectAttempts++;
     });
 
@@ -197,10 +239,52 @@ export function disconnectSocket() {
   reconnectAttempts = 0;
 }
 
+export function updateSocketAuthToken(token: string) {
+  lastToken = token;
+  if (socket) {
+    socket.auth = { token };
+    socket.io.opts.query = {
+      ...(socket.io.opts.query || {}),
+      token,
+    };
+    socket.io.opts.extraHeaders = {
+      ...(socket.io.opts.extraHeaders || {}),
+      Authorization: `Bearer ${token}`,
+    };
+  }
+}
+
+export function reconnectSocketIfNeeded() {
+  if (socket && !socket.connected) {
+    socket.connect();
+  }
+}
+
 // Get current socket status
 export function getSocketStatus(): { connected: boolean; connecting: boolean } {
   return {
     connected: socket?.connected || false,
     connecting: !!inFlight,
   };
+}
+
+// Join user-specific room for receiving conversation updates
+export function joinUserRoom(userId: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!socket || !socket.connected) {
+      console.warn('Cannot join user room: socket not connected');
+      resolve(false);
+      return;
+    }
+
+    socket.emit('join-user-room', { userId }, (response: any) => {
+      if (response?.success) {
+        console.log(`Joined user room: user:${userId}`);
+        resolve(true);
+      } else {
+        console.warn('Failed to join user room:', response?.error);
+        resolve(false);
+      }
+    });
+  });
 }
