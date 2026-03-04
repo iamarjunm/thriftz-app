@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "157245187258",
+    "project_id": "mujthriftz",
+    "storage_bucket": "mujthriftz.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:157245187258:android:e3e15b6ffd79992d9d8e83",
+        "android_client_info": {
+          "package_name": "com.anonymous.thriftzapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "157245187258-steklctf8j7edevu88nvromuc8ckhii6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1cz_QNOqIglM9PGoaf3sWEEzRXZiK8lA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "157245187258-steklctf8j7edevu88nvromuc8ckhii6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

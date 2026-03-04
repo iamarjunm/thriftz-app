@@ -71,6 +71,7 @@ export function usePushNotifications() {
             queryParams.append("$uid", `"${uid}"`);
 
             const queryUrl = `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}/data/query/${SANITY_DATASET}?${queryParams.toString()}`;
+            console.log("Checking Sanity for UID:", uid);
 
             const checkResponse = await fetch(queryUrl, {
                 method: "GET",
@@ -78,6 +79,7 @@ export function usePushNotifications() {
             });
 
             const checkData = await checkResponse.json();
+            console.log("Sanity Read Response:", JSON.stringify(checkData));
 
             if (checkData.result && checkData.result._id) {
                 const existingId = checkData.result._id;
@@ -105,8 +107,12 @@ export function usePushNotifications() {
                     });
 
                     const result = await updateResponse.json();
-                    console.log("Saved new push token to user profile", result);
+                    console.log("Saved new push token to user profile", JSON.stringify(result));
+                } else {
+                    console.log("Token already exists in Sanity profile");
                 }
+            } else {
+                console.warn(`User profile for uid ${uid} not found in Sanity!`);
             }
         } catch (error) {
             console.error("Failed to save push token to Sanity", error);

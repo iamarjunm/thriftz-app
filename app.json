@@ -2,7 +2,7 @@
   "expo": {
     "name": "Thriftz",
     "slug": "thriftz-app",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon_main.png",
     "scheme": "thriftzapp",
@@ -11,7 +11,8 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.thriftzapp",
-      "buildNumber": "2",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "buildNumber": "3",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -24,7 +25,8 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.thriftzapp"
+      "package": "com.anonymous.thriftzapp",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",

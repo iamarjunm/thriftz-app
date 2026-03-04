@@ -473,17 +473,22 @@ export default function ChatThreadScreen() {
           return;
 
         setMessages((prev) => {
-          // Replace optimistic temp message if matching
+          // 1. Replace optimistic temp message if matching
           if (msg.tempId) {
             const idx = prev.findIndex((m) => m._id === msg.tempId);
             if (idx >= 0) {
-              const copy = prev.slice();
+              const copy = [...prev];
               copy[idx] = { ...msg, _id: String(msg._id) };
               return copy;
             }
           }
-          // De-dupe by _id
-          if (prev.some((m) => String(m._id) === String(msg._id))) return prev;
+
+          // 2. Prevent duplicates by _id
+          if (prev.some((m) => String(m._id) === String(msg._id))) {
+            return prev;
+          }
+
+          // 3. Simple append
           return [...prev, msg];
         });
 
@@ -692,7 +697,12 @@ export default function ChatThreadScreen() {
     try {
       const olderMessages = await loadMessagesViaHTTP(oldestMessage._id);
       if (olderMessages.length > 0) {
-        setMessages(prev => [...olderMessages, ...prev]);
+        setMessages(prev => {
+          // Filter out any messages from olderMessages that are already in prev
+          const prevIds = new Set(prev.map(m => String(m._id)));
+          const uniqueOlder = olderMessages.filter(m => !prevIds.has(String(m._id)));
+          return [...uniqueOlder, ...prev];
+        });
         setHasMoreMessages(olderMessages.length === 50);
       } else {
         setHasMoreMessages(false);
