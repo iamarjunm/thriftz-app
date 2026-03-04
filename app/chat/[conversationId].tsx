@@ -1,5 +1,5 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useProductBySlug } from "@/hooks/useProductListings";
 import { auth } from "@/lib/firebase";
@@ -13,11 +13,11 @@ import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, {
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
 } from "react";
 import {
   ActivityIndicator,
@@ -33,8 +33,8 @@ import {
   View,
 } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import type { Socket } from "socket.io-client";
 
@@ -192,9 +192,9 @@ export default function ChatThreadScreen() {
     try {
       const s = await getAuthedSocket(userToken);
       if (!s) throw new Error("Socket unavailable");
-      
+
       socketInstanceRef.current = s;
-      
+
       // Faster connection with immediate fallback
       const waitForConnect = async (timeoutMs: number) => {
         if (s.connected) return;
@@ -260,22 +260,22 @@ export default function ChatThreadScreen() {
     const base = apiBaseUrl();
     if (!base) throw new Error("API URL not configured");
     const headers = await authHeader();
-    
+
     // Check cache first for initial load
     const cacheKey = String(conversationId);
     if (!olderThan && messageCacheRef.current.has(cacheKey)) {
       return messageCacheRef.current.get(cacheKey)!;
     }
-    
+
     // Add timeout to HTTP request
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 2000);
-    
+
     try {
-      const url = olderThan 
+      const url = olderThan
         ? `${base}/conversations/${encodeURIComponent(String(conversationId))}/messages?limit=50&olderThan=${olderThan}`
         : `${base}/conversations/${encodeURIComponent(String(conversationId))}/messages?limit=50`;
-        
+
       const res = await fetch(url, {
         headers,
         signal: controller.signal,
@@ -284,12 +284,12 @@ export default function ChatThreadScreen() {
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error || "Failed to load messages");
       const messages = Array.isArray(json) ? json : [];
-      
+
       // Cache initial load
       if (!olderThan && messages.length > 0) {
         messageCacheRef.current.set(cacheKey, messages);
       }
-      
+
       return messages;
     } catch (error: any) {
       clearTimeout(timeoutId);
@@ -303,7 +303,7 @@ export default function ChatThreadScreen() {
   // Fetch conversation data
   const fetchConversation = useCallback(async () => {
     if (!conversationId) return;
-    
+
     // Reset connection attempts for new conversation or after 1 minute
     const now = Date.now();
     if (
@@ -319,11 +319,11 @@ export default function ChatThreadScreen() {
       throw new Error("API URL is missing");
     }
     const headers = await authHeader();
-    
+
     // Add timeout to conversation fetch
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 1500);
-    
+
     try {
       const convRes = await fetch(
         `${base}/conversations/${encodeURIComponent(String(conversationId))}`,
@@ -359,7 +359,7 @@ export default function ChatThreadScreen() {
             headers: { "Content-Type": "application/json", ...headers },
             body: JSON.stringify({ userId: uid }),
           },
-        ).catch(() => {}); // Fire and forget
+        ).catch(() => { }); // Fire and forget
       } catch (error) {
         console.log("Mark as read failed:", error);
       }
@@ -375,7 +375,7 @@ export default function ChatThreadScreen() {
 
       // Parallel loading: fetch conversation and user token simultaneously
       const [userToken] = await Promise.all([
-        user.getIdToken(true),
+        user.getIdToken(),
         fetchConversation(),
       ]);
 
@@ -504,7 +504,7 @@ export default function ChatThreadScreen() {
       };
 
       const onMessageError = ({ tempId, error }: { tempId: string; error: string }) => {
-        setMessages(prev => prev.map(m => 
+        setMessages(prev => prev.map(m =>
           m._id === tempId ? { ...m, status: 'error' } : m
         ));
         setMessageStatuses(prev => ({
@@ -540,27 +540,30 @@ export default function ChatThreadScreen() {
     }
 
     setSending(true);
+
+    // OPTIMISTIC UI: Create and display message immediately before any network calls
+    const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const optimistic: Message = {
+      _id: tempId,
+      senderId: uid,
+      receiverId: otherUserId,
+      message: trimmed,
+      timestamp: new Date().toISOString(),
+      status: "sending",
+    };
+
+    setMessages((prev) => [...prev, optimistic]);
+    setMessageStatuses(prev => ({ ...prev, [tempId]: 'sending' }));
+    setText("");
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 30);
+
     try {
       const user = auth.currentUser;
       if (!user?.uid) throw new Error("Not authenticated");
-      const token = await user.getIdToken(true);
+      // Use cached token for much faster connection, Firebase SDK handles refresh if expired
+      const token = await user.getIdToken();
       const s = await getAuthedSocket(token);
       socketInstanceRef.current = s;
-
-      const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-      const optimistic: Message = {
-        _id: tempId,
-        senderId: uid,
-        receiverId: otherUserId,
-        message: trimmed,
-        timestamp: new Date().toISOString(),
-        status: "sending",
-      };
-      
-      setMessages((prev) => [...prev, optimistic]);
-      setMessageStatuses(prev => ({ ...prev, [tempId]: 'sending' }));
-      setText("");
-      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 30);
 
       if (s) {
         s.emit(
@@ -604,12 +607,12 @@ export default function ChatThreadScreen() {
                 requestId: conversation?.requestId,
               })
             });
-            
+
             if (response.ok) {
               const savedMessage = await response.json();
               setMessageStatuses(prev => ({ ...prev, [tempId]: 'sent' }));
               // Replace temp message with real one
-              setMessages(prev => prev.map(m => 
+              setMessages(prev => prev.map(m =>
                 m._id === tempId ? { ...savedMessage, tempId } : m
               ));
             } else {
@@ -639,40 +642,40 @@ export default function ChatThreadScreen() {
   // Typing indicator handler
   const handleTextInputChange = useCallback((newText: string) => {
     setText(newText);
-    
+
     const s = socketInstanceRef.current;
     if (s && conversationId && uid) {
       // Clear existing timeout
       if (typingTimeoutRef.current) {
         clearTimeout(typingTimeoutRef.current);
       }
-      
+
       // Send typing indicator if not empty
       if (newText.trim() && !isTyping) {
         setIsTyping(true);
-        s.emit('typing', { 
-          conversationId: String(conversationId), 
-          userId: uid, 
-          isTyping: true 
+        s.emit('typing', {
+          conversationId: String(conversationId),
+          userId: uid,
+          isTyping: true
         });
       }
-      
+
       // Set timeout to stop typing indicator
       if (newText.trim()) {
         typingTimeoutRef.current = setTimeout(() => {
           setIsTyping(false);
-          s.emit('typing', { 
-            conversationId: String(conversationId), 
-            userId: uid, 
-            isTyping: false 
+          s.emit('typing', {
+            conversationId: String(conversationId),
+            userId: uid,
+            isTyping: false
           });
         }, 1000);
       } else if (isTyping) {
         setIsTyping(false);
-        s.emit('typing', { 
-          conversationId: String(conversationId), 
-          userId: uid, 
-          isTyping: false 
+        s.emit('typing', {
+          conversationId: String(conversationId),
+          userId: uid,
+          isTyping: false
         });
       }
     }
@@ -681,10 +684,10 @@ export default function ChatThreadScreen() {
   // Load more messages (pagination)
   const loadMoreMessages = useCallback(async () => {
     if (!hasMoreMessages || paginating || loading) return;
-    
+
     const oldestMessage = messages[0];
     if (!oldestMessage) return;
-    
+
     setPaginating(true);
     try {
       const olderMessages = await loadMessagesViaHTTP(oldestMessage._id);
@@ -703,18 +706,18 @@ export default function ChatThreadScreen() {
 
   // Retry failed messages
   const retryFailedMessages = useCallback(async () => {
-    const failedMessages = retryQueueRef.current.filter(item => 
+    const failedMessages = retryQueueRef.current.filter(item =>
       messageStatuses[item.message._id] === 'error' && item.attempt < 3
     );
-    
+
     for (const { message, attempt } of failedMessages) {
       try {
         const user = auth.currentUser;
         if (!user?.uid) continue;
-        
+
         const token = await user.getIdToken();
         const s = await getAuthedSocket(token);
-        
+
         if (s) {
           await new Promise<void>((resolve, reject) => {
             const timeout = setTimeout(() => reject(new Error('Retry timeout')), 2000);
@@ -739,7 +742,7 @@ export default function ChatThreadScreen() {
             });
           });
         }
-        
+
         // Update attempt count
         const item = retryQueueRef.current.find(item => item.message._id === message._id);
         if (item) item.attempt++;
@@ -832,6 +835,14 @@ export default function ChatThreadScreen() {
           </View>
         </View>
         <View style={styles.headerPlaceholder} />
+      </View>
+
+      {/* Disclaimer Banner */}
+      <View style={[styles.disclaimerBanner, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <IconSymbol name="info.circle.fill" size={16} color={colors.textSecondary} />
+        <Text style={[styles.disclaimerText, { color: colors.textSecondary }]}>
+          Chat functionality still under development. Messages will be sent/recieved with a delay.
+        </Text>
       </View>
 
       <KeyboardAvoidingView
@@ -950,7 +961,7 @@ export default function ChatThreadScreen() {
             <IconSymbol name="paperplane.fill" size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-        
+
         {/* Typing indicator */}
         {otherUserTyping && (
           <View style={[
@@ -988,6 +999,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
+  },
+  disclaimerBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    gap: 8,
+  },
+  disclaimerText: {
+    fontSize: 12,
+    flex: 1,
+    lineHeight: 16,
   },
   backButton: {
     width: 40,

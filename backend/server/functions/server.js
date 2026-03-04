@@ -26,7 +26,21 @@ const io = new Server(server, {
 app.locals.io = io;
 
 if (!admin.apps.length) {
-  admin.initializeApp();
+  const serviceAccountData = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+  if (serviceAccountData) {
+    try {
+      admin.initializeApp({
+        credential: admin.credential.cert(JSON.parse(serviceAccountData))
+      });
+      console.log('Firebase Admin initialized with service account.');
+    } catch (e) {
+      console.error('Error parsing FIREBASE_SERVICE_ACCOUNT_KEY', e);
+      admin.initializeApp();
+    }
+  } else {
+    console.warn('FIREBASE_SERVICE_ACCOUNT_KEY is missing. Push notifications may fail.');
+    admin.initializeApp();
+  }
 }
 
 io.use(async (socket, next) => {
@@ -77,7 +91,7 @@ io.on('connection', (socket) => {
   // Handle sending a message via Socket.IO with optimized performance and immediate delivery
   socket.on('send-message', async (messageData, ack) => {
     console.log('Received send-message event:', messageData);
-    
+
     if (!messageData || !messageData.conversationId) {
       if (typeof ack === 'function') {
         ack({ success: false, error: 'Invalid message data' });
@@ -121,8 +135,8 @@ io.on('connection', (socket) => {
 
       // Send immediate optimistic acknowledgment
       if (typeof ack === 'function') {
-        ack({ 
-          success: true, 
+        ack({
+          success: true,
           tempId,
           status: 'sending'
         });
@@ -141,7 +155,7 @@ io.on('connection', (socket) => {
       // IMMEDIATE BROADCAST - Don't wait for database save
       console.log('Broadcasting message immediately to conversation:', conversationId);
       io.to(conversationId).emit('receive-message', messageWithId);
-      
+
       // Also notify both users' conversation lists immediately
       io.to(`user:${senderId}`).emit('conversation-updated', {
         conversationId: String(conversationId),
@@ -159,7 +173,7 @@ io.on('connection', (socket) => {
         try {
           const newMessage = await Message.create(dbMessageData);
           console.log('Message saved to database with ID:', newMessage._id);
-          
+
           // Update conversation metadata (fire and forget)
           Conversation.findByIdAndUpdate(
             String(conversationId),
@@ -178,14 +192,55 @@ io.on('connection', (socket) => {
             timestamp: newMessage.timestamp.toISOString(),
             status: 'delivered',
           };
-          
+
           // Broadcast confirmed message (will replace temp message)
           io.to(conversationId).emit('receive-message', confirmedMessage);
-          
+
+          // --- BEGIN PUSH NOTIFICATION ---
+          try {
+            const { sanityClient } = require('./config/sanity');
+
+            // 1. Fetch Receiver's FCM Tokens
+            const receiverProfile = await sanityClient.fetch(
+              `*[_type == "userProfile" && uid == $receiverId][0]{fcmToken}`,
+              { receiverId: dbMessageData.receiverId },
+              { useCache: false } // We want the freshest token list
+            );
+
+            if (receiverProfile && Array.isArray(receiverProfile.fcmToken) && receiverProfile.fcmToken.length > 0) {
+              // 2. Fetch Sender's Name
+              const senderProfile = await sanityClient.fetch(
+                `*[_type == "userProfile" && uid == $senderId][0]{fullName}`,
+                { senderId: dbMessageData.senderId }
+              );
+
+              const senderName = senderProfile?.fullName || 'Someone';
+              const pushBody = dbMessageData.message.length > 100
+                ? dbMessageData.message.substring(0, 97) + '...'
+                : dbMessageData.message;
+
+              // 3. Construct Payload
+              const payload = {
+                notification: {
+                  title: `${senderName} sent a message in your thriftz chat`,
+                  body: pushBody,
+                },
+                tokens: [...new Set(receiverProfile.fcmToken)], // Deduplicate
+              };
+
+              // 4. Dispatch using Firebase Admin
+              const response = await admin.messaging().sendEachForMulticast(payload);
+              console.log(`💬 Chat push notification sent to ${dbMessageData.receiverId} (Success: ${response.successCount}, Failures: ${response.failureCount})`);
+            }
+          } catch (pushErr) {
+            console.error('⚠️ Failed to send chat push notification:', pushErr);
+          }
+          // --- END PUSH NOTIFICATION ---
+
         } catch (dbError) {
           console.error('Failed to save message to database:', dbError);
           // Send error notification
-          socket.emit('message-error', { 
+          socket.emit('message-error', {
             error: 'Message saved but delivery failed',
             tempId,
             status: 'error'
@@ -199,7 +254,7 @@ io.on('connection', (socket) => {
         ack({ success: false, error: err.message, tempId });
       }
       // Send error to sender only
-      socket.emit('message-error', { 
+      socket.emit('message-error', {
         error: 'Failed to send message',
         tempId,
         status: 'error'
@@ -297,7 +352,7 @@ connectMongo().then((mongoConnected) => {
   } else {
     console.log('Server started without MongoDB (chat features will be limited)');
   }
-  
+
   server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     console.log(`API available at http://localhost:${PORT}/api`);

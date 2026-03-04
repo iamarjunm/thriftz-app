@@ -12,6 +12,13 @@ export default defineType({
       validation: (Rule) => Rule.required(),
     },
     {
+      name: "fcmToken",
+      title: "FCM Tokens",
+      type: "array",
+      of: [{ type: "string" }],
+      description: "Firebase Cloud Messaging tokens for push notifications",
+    },
+    {
       name: "fullName",
       title: "Full Name",
       type: "string",

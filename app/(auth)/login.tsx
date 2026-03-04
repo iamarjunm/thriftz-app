@@ -383,7 +383,7 @@ export default function LoginScreen() {
               ]}
             >
               <Image
-                source={require("@/assets/icon_main.png")}
+                source={require("@/assets/thriftz.png")}
                 style={styles.logo}
                 resizeMode="contain"
               />

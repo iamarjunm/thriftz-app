@@ -21,6 +21,7 @@ import {
 } from "@/contexts/ThemeContext";
 import { UnreadMessagesProvider } from "@/contexts/UnreadMessagesContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import LoadingScreen from "./loading";
 
 export const unstable_settings = {
@@ -33,6 +34,9 @@ function RootLayoutNav() {
   const { theme, colors } = useTheme();
   const [isReady, setIsReady] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+
+  // Register and handle push notifications globally for authenticated users
+  const { devicePushToken } = usePushNotifications();
 
   // Check if onboarding is completed
   useEffect(() => {
