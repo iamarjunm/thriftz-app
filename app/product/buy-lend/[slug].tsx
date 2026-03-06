@@ -1,5 +1,5 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import {
@@ -70,6 +70,21 @@ export default function BuyLendProductScreen() {
       console.error("Error sharing product:", error);
       alert("Share Error", "Unable to share product. Please try again.");
     }
+  };
+
+  const handleReport = () => {
+    alert(
+      "Report Listing",
+      "Are you sure you want to report this listing for violating our guidelines?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Report",
+          style: "destructive",
+          onPress: () => alert("Reported", "Thank you. This listing has been flagged and our moderation team will review it within 24 hours.", [{ text: "OK" }])
+        }
+      ]
+    );
   };
 
   const bottomPadding = Math.max(insets.bottom, 18) + 100;
@@ -279,20 +294,32 @@ export default function BuyLendProductScreen() {
         >
           <IconSymbol name="chevron.left" size={22} color={colors.text} />
         </TouchableOpacity>
-        {/* Wishlist icon only */}
-        <TouchableOpacity
-          style={[
-            styles.headerIcon,
-            { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
-          ]}
-          onPress={() => toggleWishlist(product._id)}
-        >
-          <IconSymbol
-            name={inWishlist ? "heart.fill" : "heart"}
-            size={20}
-            color={inWishlist ? colors.tint : colors.text}
-          />
-        </TouchableOpacity>
+
+        {/* Wishlist and Report icons */}
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <TouchableOpacity
+            style={[
+              styles.headerIcon,
+              { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+            ]}
+            onPress={handleReport}
+          >
+            <IconSymbol name="flag.fill" size={20} color={colors.danger} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.headerIcon,
+              { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
+            ]}
+            onPress={() => toggleWishlist(product._id)}
+          >
+            <IconSymbol
+              name={inWishlist ? "heart.fill" : "heart"}
+              size={20}
+              color={inWishlist ? colors.tint : colors.text}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView

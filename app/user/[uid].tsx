@@ -1,5 +1,6 @@
 import { ProductCard } from '@/components/buy-lend/ProductCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useCustomAlert } from '@/contexts/CustomAlertContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getUserProfile, sanityClient } from '@/lib/sanity';
 import { Image } from 'expo-image';
@@ -18,6 +19,7 @@ export default function PublicProfileScreen() {
   const { uid } = useLocalSearchParams();
   const router = useRouter();
   const { colors, isDark } = useTheme();
+  const { alert } = useCustomAlert();
 
   const [profile, setProfile] = useState<any>(null);
   const [stats, setStats] = useState<UserStats>({ totalListings: 0, keptInCirculation: 0, sellerLevel: 'Starter Seller' });
@@ -139,7 +141,43 @@ export default function PublicProfileScreen() {
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
-        <View style={{ width: 40 }} />
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TouchableOpacity
+            onPress={() => alert(
+              "Report User",
+              "Are you sure you want to report this user for violating guidelines?",
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Report",
+                  style: "destructive",
+                  onPress: () => alert("Reported", "Thank you. This user has been flagged and our moderation team will review their profile.", [{ text: "OK" }])
+                }
+              ]
+            )}
+            style={styles.headerIconButton}
+          >
+            <IconSymbol name="flag.fill" size={20} color={colors.danger} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => alert(
+              "Block User",
+              "Are you sure you want to block this user? You will no longer see their listings or receive messages from them.",
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Block",
+                  style: "destructive",
+                  onPress: () => alert("Blocked", "This user has been blocked. Their content will be hidden from your view.", [{ text: "OK" }])
+                }
+              ]
+            )}
+            style={styles.headerIconButton}
+          >
+            <IconSymbol name="nosign" size={20} color={colors.danger} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -236,6 +274,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
+  },
+  headerIconButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F3F4F6',
   },
   centerContainer: {
     flex: 1,

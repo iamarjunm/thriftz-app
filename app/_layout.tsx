@@ -99,7 +99,7 @@ function RootLayoutNav() {
 
   // Show onboarding if needed
   if (showOnboarding) {
-    return <OnboardingFlow />;
+    return <OnboardingFlow onComplete={() => setShowOnboarding(false)} />;
   }
 
   // Enforce brand colors in navigation theme (safe access to base themes)

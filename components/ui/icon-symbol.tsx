@@ -54,6 +54,8 @@ const MAPPING = {
   'moon.fill': 'nightlight-round',
   'trash.fill': 'delete',
   'bolt.fill': 'flash-on',
+  'flag.fill': 'flag',
+  'nosign': 'block',
 } as const;
 
 export type IconSymbolName = keyof typeof MAPPING;

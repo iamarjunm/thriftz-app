@@ -12,9 +12,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.thriftzapp",
       "googleServicesFile": "./GoogleService-Info.plist",
-      "buildNumber": "3",
+      "buildNumber": "7",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Thriftz needs access to your camera so you can take photos of items you want to sell or lend.",
+        "NSPhotoLibraryUsageDescription": "Thriftz needs access to your photo library so you can upload pictures of your items."
       }
     },
     "android": {

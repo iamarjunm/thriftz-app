@@ -2,7 +2,7 @@ import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, FlatList, StyleSheet, View } from 'react-native';
+import { Animated, FlatList, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { OnboardingScreen } from './OnboardingScreen';
 
 export type OnboardingItem = {
@@ -45,8 +45,21 @@ const onboardingData: OnboardingItem[] = [
   },
 ];
 
-export function OnboardingFlow() {
+type OnboardingFlowProps = {
+  onComplete?: () => void;
+};
+
+export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const { width: SCREEN_WIDTH } = useWindowDimensions();
+
+  const handleViewableItemsChanged = useRef(({ viewableItems }: any) => {
+    if (viewableItems && viewableItems.length > 0) {
+      setCurrentIndex(viewableItems[0].index);
+    }
+  }).current;
+
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
   const flatListRef = useRef<FlatList>(null);
 
   // Liquid animation values
@@ -128,11 +141,19 @@ export function OnboardingFlow() {
       await AsyncStorage.setItem('@hasCompletedOnboarding', 'true');
       // Small delay for better UX
       setTimeout(() => {
-        router.replace('/(auth)/login');
+        if (onComplete) {
+          onComplete();
+        } else {
+          router.replace('/(auth)/login');
+        }
       }, 300);
     } catch (error) {
       console.error('Error saving onboarding status:', error);
-      router.replace('/(auth)/login');
+      if (onComplete) {
+        onComplete();
+      } else {
+        router.replace('/(auth)/login');
+      }
     }
   };
 
@@ -246,7 +267,8 @@ export function OnboardingFlow() {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         keyExtractor={(item) => item.id}
-        scrollEnabled={false}
+        onViewableItemsChanged={handleViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
         bounces={false}
         onScrollToIndexFailed={(info) => {
           const wait = new Promise(resolve => setTimeout(resolve, 500));
@@ -255,8 +277,8 @@ export function OnboardingFlow() {
           });
         }}
         getItemLayout={(data, index) => ({
-          length: Dimensions.get('window').width,
-          offset: Dimensions.get('window').width * index,
+          length: SCREEN_WIDTH,
+          offset: SCREEN_WIDTH * index,
           index,
         })}
       />

@@ -1,7 +1,7 @@
-import { ScrollView, StyleSheet } from 'react-native';
-import { Stack } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Stack } from 'expo-router';
+import { ScrollView, StyleSheet } from 'react-native';
 
 export default function PrivacyPolicyScreen() {
   return (
@@ -25,7 +25,7 @@ export default function PrivacyPolicyScreen() {
             • Profile picture{'\n'}
             • Payment information (processed securely by third-party providers){'\n'}
             • Shipping and billing addresses{'\n\n'}
-            
+
             <ThemedText style={styles.bold}>Automatically Collected Information:</ThemedText>{'\n'}
             • Device information (model, operating system, unique identifiers){'\n'}
             • Usage data (features used, time spent, interactions){'\n'}
@@ -53,7 +53,7 @@ export default function PrivacyPolicyScreen() {
             • Service providers (payment processors, hosting services){'\n'}
             • Law enforcement when required by law{'\n'}
             • Business partners (with your consent){'\n\n'}
-            
+
             We do NOT sell your personal information to third parties.
           </ThemedText>
 
@@ -64,7 +64,7 @@ export default function PrivacyPolicyScreen() {
             • Secure authentication with Firebase{'\n'}
             • Regular security audits{'\n'}
             • Limited access to personal data{'\n\n'}
-            
+
             However, no method of transmission over the internet is 100% secure, and we cannot guarantee absolute security.
           </ThemedText>
 
@@ -97,7 +97,7 @@ export default function PrivacyPolicyScreen() {
             • Google Sign-In{'\n'}
             • Sanity (content management){'\n'}
             • Payment processors{'\n\n'}
-            
+
             These services have their own privacy policies, which we encourage you to review.
           </ThemedText>
 
@@ -111,12 +111,17 @@ export default function PrivacyPolicyScreen() {
             Your information may be transferred to and processed in countries other than your own. We ensure appropriate safeguards are in place to protect your data in accordance with this privacy policy.
           </ThemedText>
 
-          <ThemedText type="subtitle" style={styles.sectionTitle}>12. Changes to This Privacy Policy</ThemedText>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>12. User Generated Content (EULA)</ThemedText>
+          <ThemedText style={styles.paragraph}>
+            As a user of Thriftz, you are solely responsible for the content you post, publish, and share. As part of our End User License Agreement (EULA), there is no tolerance for objectionable content or abusive users. If you engage in posting abusive, offensive, threatening, or illegal content, or engage with other users in an abusive manner, your account and access to the app will be permanently terminated without notice. All user listings are subject to community flagging and manual review.
+          </ThemedText>
+
+          <ThemedText type="subtitle" style={styles.sectionTitle}>13. Changes to This Privacy Policy</ThemedText>
           <ThemedText style={styles.paragraph}>
             We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last Updated" date.
           </ThemedText>
 
-          <ThemedText type="subtitle" style={styles.sectionTitle}>13. Contact Us</ThemedText>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>14. Contact Us</ThemedText>
           <ThemedText style={styles.paragraph}>
             If you have any questions about this Privacy Policy, please contact us:{'\n\n'}
             Email: support@thriftz.in{'\n'}

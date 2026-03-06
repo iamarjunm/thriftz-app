@@ -1,8 +1,8 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
 import type { IconSymbolName } from "@/components/ui/icon-symbol";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useProductListings } from "@/hooks/useProductListings";
 import { useUserPurchases } from "@/hooks/useUserPurchases";
@@ -11,6 +11,7 @@ import { getUserProfile } from "@/lib/sanity";
 import { resetOnboarding } from "@/utils/onboardingUtils";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
+import { deleteUser } from "firebase/auth";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 
@@ -71,6 +72,32 @@ export default function ProfileScreen() {
         onPress: async () => {
           await signOut();
           router.replace("/(auth)/login");
+        },
+      },
+    ]);
+  };
+
+  const handleDeleteAccount = async () => {
+    alert("Delete Account", "Are you sure you want to permanently delete your account? This action cannot be undone and all your data will be cleared within 90 days.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete Account",
+        style: "destructive",
+        onPress: async () => {
+          if (user) {
+            try {
+              await deleteUser(user);
+              await signOut();
+              router.replace("/(auth)/login");
+            } catch (error: any) {
+              console.error("Error deleting user:", error);
+              if (error.code === 'auth/requires-recent-login') {
+                alert("Authentication Required", "For security reasons, please log out and log back in before deleting your account.", [{ text: "OK" }]);
+              } else {
+                alert("Error", "There was an error deleting your account. Please try again later.", [{ text: "OK" }]);
+              }
+            }
+          }
         },
       },
     ]);
@@ -283,27 +310,6 @@ export default function ProfileScreen() {
         />
       </View>
 
-      {/* Appearance Section - Commented out for now
-      <View
-        style={[styles.menuSection, { backgroundColor: colors.background }]}
-      >
-        <ThemedText
-          type="subtitle"
-          style={[styles.sectionTitle, { color: colors.text }]}
-        >
-          Appearance
-        </ThemedText>
-        <View
-          style={[
-            styles.themeSelector,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          ... Theme selector code ...
-        </View>
-      </View>
-      */}
-
       <View
         style={[styles.menuSection, { backgroundColor: colors.background }]}
       >
@@ -356,22 +362,41 @@ export default function ProfileScreen() {
       </View>
 
       {user && (
-        <TouchableOpacity
-          style={[
-            styles.logoutButton,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-          onPress={handleSignOut}
-        >
-          <IconSymbol
-            size={20}
-            name="arrow.right.square.fill"
-            color={colors.danger}
-          />
-          <ThemedText style={[styles.logoutText, { color: colors.danger }]}>
-            Sign Out
-          </ThemedText>
-        </TouchableOpacity>
+        <View style={{ marginBottom: 20 }}>
+          <TouchableOpacity
+            style={[
+              styles.logoutButton,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            onPress={handleSignOut}
+          >
+            <IconSymbol
+              size={20}
+              name="arrow.right.square.fill"
+              color={colors.tint}
+            />
+            <ThemedText style={[styles.logoutText, { color: colors.tint }]}>
+              Sign Out
+            </ThemedText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.logoutButton,
+              { backgroundColor: colors.card, borderColor: colors.danger, marginTop: 4 },
+            ]}
+            onPress={handleDeleteAccount}
+          >
+            <IconSymbol
+              size={20}
+              name="trash.fill"
+              color={colors.danger}
+            />
+            <ThemedText style={[styles.logoutText, { color: colors.danger }]}>
+              Delete Account
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
       )}
 
       <View style={styles.footer}>
