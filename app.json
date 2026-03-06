@@ -3,7 +3,6 @@
     "name": "Thriftz",
     "slug": "thriftz-app",
     "version": "1.0.3",
-    "orientation": "portrait",
     "icon": "./assets/icon_main.png",
     "scheme": "thriftzapp",
     "userInterfaceStyle": "automatic",
@@ -25,7 +24,7 @@
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/thriftz.png"
       },
-      "edgeToEdgeEnabled": true,
+      "resizeableActivity": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.thriftzapp",
       "googleServicesFile": "./google-services.json"
