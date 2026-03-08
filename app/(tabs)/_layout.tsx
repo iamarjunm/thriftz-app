@@ -117,6 +117,13 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="buy-lend"
+          options={{
+            title: 'Market',
+            tabBarIcon: renderTabIcon('Market', 'bag.fill'),
+          }}
+        />
+        <Tabs.Screen
           name="mini-stores"
           options={{
             title: 'Stores',
@@ -124,10 +131,10 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="buy-lend"
+          name="messages"
           options={{
-            title: 'Market',
-            tabBarIcon: renderTabIcon('Market', 'bag.fill'),
+            title: 'Messages',
+            tabBarIcon: renderTabIcon('Messages', 'message.fill'),
           }}
         />
         <Tabs.Screen
@@ -141,12 +148,6 @@ export default function TabLayout() {
           name="profile"
           options={{
             href: null,
-          }}
-        />
-        <Tabs.Screen
-          name="messages"
-          options={{
-            href: null, // This hides it from the tab bar
           }}
         />
       </Tabs>

@@ -107,25 +107,22 @@ export function useProductListings() {
       setLoading(true);
       setError(null);
 
-      // Don't fetch if no college yet
+      // Don't early return if no college, instead log and continue with global fetch
       if (!college?._id) {
-        console.log("No college available, skipping marketplace fetch");
-        setProducts([]);
-        setLoading(false);
-        return;
+        console.log("No college selected, fetching marketplace globally for guest mode");
+      } else if (college) {
+        console.log(
+          "Fetching marketplace products for college:",
+          college._id,
+          college.name,
+        );
       }
 
-      console.log(
-        "Fetching marketplace products for college:",
-        college._id,
-        college.name,
-      );
-
-      const query = QUERY_TEMPLATE(college._id);
+      const query = QUERY_TEMPLATE(college?._id);
       const data = await sanityClient.fetch(query);
 
       console.log(
-        `Fetched ${data?.length || 0} marketplace products for college ${college.name}`,
+        `Fetched ${data?.length || 0} marketplace products ${college ? `for college ${college.name}` : "globally"}`,
       );
 
       setProducts(data || []);
@@ -156,9 +153,13 @@ export function useProductListings() {
       return;
     }
 
+    const queryFilter = college?._id
+      ? `&& seller->college._ref == "${college._id}"`
+      : "";
+
     const subscription = sanityClient
       .listen(
-        `*[_type == "productListing" && !isAvailable != true && seller->college._ref == "${college._id}"]`,
+        `*[_type == "productListing" && !isAvailable != true ${queryFilter}]`,
       )
       .subscribe({
         next: (update) => {

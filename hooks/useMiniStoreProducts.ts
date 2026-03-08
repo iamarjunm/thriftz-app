@@ -6,6 +6,7 @@ import { useUserCollege } from "./useUserCollege";
 export interface MiniStoreProduct {
   _id: string;
   _type: "miniStoreProduct";
+  _createdAt: string;
   title: string;
   description?: string;
   price: number;
@@ -19,6 +20,7 @@ export interface MiniStoreProduct {
     };
   }>;
   category?: string;
+  tags?: string[];
   stock: number;
   isActive: boolean;
   boosted?: boolean;
@@ -55,8 +57,9 @@ export interface MiniStoreProduct {
 
 const QUERY_TEMPLATE = (
   collegeId?: string,
-) => `*[_type == "miniStoreProduct" && isActive == true ${
-  collegeId ? `&& store->college._ref == "${collegeId}"` : ""
+) => `*[_type == "miniStoreProduct" && isActive == true ${collegeId
+  ? `&& (!defined(store->college) || store->college._ref == "${collegeId}")`
+  : ""
 }] | order(_createdAt desc) {
   _id,
   _type,
@@ -67,6 +70,7 @@ const QUERY_TEMPLATE = (
   discountedPrice,
   images,
   category,
+  tags,
   stock,
   isActive,
   boosted,
@@ -100,22 +104,19 @@ export function useMiniStoreProducts() {
       setLoading(true);
       setError(null);
 
-      // Don't fetch if no college yet
+      // Don't early return if no college, instead log and continue with global fetch
       if (!college?._id) {
-        console.log("No college available, skipping product fetch");
-        setProducts([]);
-        setLoading(false);
-        return;
+        console.log("No college selected, fetching products globally for guest mode");
+      } else if (college) {
+        console.log("Fetching products for college:", college._id, college.name);
       }
 
-      console.log("Fetching products for college:", college._id, college.name);
-
-      // Only fetch products for user's college
-      const query = QUERY_TEMPLATE(college._id);
+      // Only fetch products for user's college if available
+      const query = QUERY_TEMPLATE(college?._id);
       const data = await sanityClient.fetch<MiniStoreProduct[]>(query);
 
       console.log(
-        `Fetched ${data?.length || 0} mini store products for college ${college.name}`,
+        `Fetched ${data?.length || 0} mini store products ${college ? `for college ${college.name}` : "globally"}`,
       );
 
       // Only show products for the user's college; do not fetch all as fallback
@@ -147,15 +148,15 @@ export function useMiniStoreProducts() {
     const query = QUERY_TEMPLATE(college?._id);
     const subscription = shouldUseRealtime
       ? sanityClient.listen(query).subscribe({
-          next: (update) => {
-            // Refetch when data changes
-            fetchProducts();
-          },
-          error: (err) => {
-            console.error("Subscription error:", err);
-            // Don't block product fetching if realtime fails
-          },
-        })
+        next: (update) => {
+          // Refetch when data changes
+          fetchProducts();
+        },
+        error: (err) => {
+          console.error("Subscription error:", err);
+          // Don't block product fetching if realtime fails
+        },
+      })
       : null;
 
     // Cleanup subscription on unmount
@@ -198,6 +199,7 @@ export function useMiniStoreProduct(productId: string) {
       discountedPrice,
       images,
       category,
+      tags,
       stock,
       isActive,
       boosted,
@@ -226,15 +228,15 @@ export function useMiniStoreProduct(productId: string) {
     const shouldUseRealtime = Platform.OS === "web";
     const subscription = shouldUseRealtime
       ? sanityClient.listen(query, { productId }).subscribe({
-          next: (update) => {
-            console.log("Product updated:", update);
-            fetchProduct();
-          },
-          error: (err) => {
-            console.error("Subscription error:", err);
-            // Don't block product fetching if realtime fails
-          },
-        })
+        next: (update) => {
+          console.log("Product updated:", update);
+          fetchProduct();
+        },
+        error: (err) => {
+          console.error("Subscription error:", err);
+          // Don't block product fetching if realtime fails
+        },
+      })
       : null;
 
     async function fetchProduct() {

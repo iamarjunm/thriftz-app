@@ -1,14 +1,15 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { AddProductReviewModal } from "@/components/mini-stores/AddProductReviewModal";
 import { ProductCard } from "@/components/mini-stores/ProductCard";
 import { ProductReviewCard } from "@/components/mini-stores/ProductReviewCard";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useMiniStoreProductReviews } from "@/hooks/useMiniStoreProductReviews";
 import {
-    useMiniStoreProduct,
-    useMiniStoreProducts,
+  useMiniStoreProduct,
+  useMiniStoreProducts,
 } from "@/hooks/useMiniStoreProducts";
 import { getImageUrl } from "@/lib/sanity";
 import { LinearGradient } from "expo-linear-gradient";
@@ -16,13 +17,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Image, ScrollView, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 export default function MiniProductScreen() {
   const { alert } = useCustomAlert();
   const router = useRouter();
+  const { user } = useAuth();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -166,6 +168,15 @@ export default function MiniProductScreen() {
   const handleAddToCart = async () => {
     if (!product) return;
 
+    if (!user || user.isAnonymous) {
+      alert(
+        "Sign in required",
+        "Please sign in or create an account to add items to your cart.",
+      );
+      router.push("/(auth)/login");
+      return;
+    }
+
     if (product.hasSizes && !selectedSize) {
       alert(
         "Select a size",
@@ -190,6 +201,15 @@ export default function MiniProductScreen() {
 
   const handleBuyNow = async () => {
     if (!product) return;
+
+    if (!user || user.isAnonymous) {
+      alert(
+        "Sign in required",
+        "Please sign in or create an account to purchase items.",
+      );
+      router.push("/(auth)/login");
+      return;
+    }
 
     if (product.hasSizes && !selectedSize) {
       alert("Select a size", "Please select a size before purchasing.");
@@ -1319,21 +1339,5 @@ const styles = StyleSheet.create({
   backButtonText: {
     color: "#FFFFFF",
     fontWeight: "700",
-  },
-  wishlistIconButton: {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
 });

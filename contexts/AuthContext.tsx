@@ -8,6 +8,7 @@ import {
   signOut as firebaseSignOut,
   User as FirebaseUser,
   onAuthStateChanged,
+  signInAnonymously,
   signInWithEmailAndPassword,
   updateProfile,
 } from "firebase/auth";
@@ -25,6 +26,7 @@ interface AuthContextType {
     phone?: string,
   ) => Promise<void>;
   signOut: () => Promise<void>;
+  signInAnonymously: () => Promise<void>;
   showPhonePrompt: () => void;
 }
 
@@ -174,6 +176,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInAnonymouslyFn = async () => {
+    try {
+      setLoading(true);
+      await signInAnonymously(auth);
+    } catch (error: any) {
+      console.error("Error signing in anonymously:", error);
+      throw new Error(error.message || "Failed to sign in as guest");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const signOut = async () => {
     try {
       // Sign out from Firebase
@@ -195,6 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signIn,
     signUp,
     signOut,
+    signInAnonymously: signInAnonymouslyFn,
     showPhonePrompt: showPhonePromptFn,
   };
 

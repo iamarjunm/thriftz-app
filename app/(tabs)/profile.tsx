@@ -11,9 +11,9 @@ import { getUserProfile } from "@/lib/sanity";
 import { resetOnboarding } from "@/utils/onboardingUtils";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { deleteUser } from "firebase/auth";
+import { deleteUser, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { useCallback, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 
 export default function ProfileScreen() {
   const { alert } = useCustomAlert();
@@ -24,6 +24,10 @@ export default function ProfileScreen() {
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const [sanityBio, setSanityBio] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Real-time data fetching
   const { purchases, refetch: refetchPurchases } = useUserPurchases(user?.uid);
@@ -77,30 +81,52 @@ export default function ProfileScreen() {
     ]);
   };
 
-  const handleDeleteAccount = async () => {
-    alert("Delete Account", "Are you sure you want to permanently delete your account? This action cannot be undone and all your data will be cleared within 90 days.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete Account",
-        style: "destructive",
-        onPress: async () => {
-          if (user) {
-            try {
-              await deleteUser(user);
-              await signOut();
-              router.replace("/(auth)/login");
-            } catch (error: any) {
-              console.error("Error deleting user:", error);
-              if (error.code === 'auth/requires-recent-login') {
-                alert("Authentication Required", "For security reasons, please log out and log back in before deleting your account.", [{ text: "OK" }]);
-              } else {
-                alert("Error", "There was an error deleting your account. Please try again later.", [{ text: "OK" }]);
-              }
-            }
-          }
+  const handleDeleteAccount = () => {
+    alert(
+      "Delete Account",
+      "Are you sure you want to permanently delete your account? This action cannot be undone and all your data will be cleared within 90 days.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue",
+          style: "destructive",
+          onPress: () => {
+            setDeletePassword("");
+            setDeleteError(null);
+            setShowDeleteModal(true);
+          },
         },
-      },
-    ]);
+      ],
+    );
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!user || !user.email) return;
+    if (!deletePassword.trim()) {
+      setDeleteError("Please enter your password.");
+      return;
+    }
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      const credential = EmailAuthProvider.credential(user.email, deletePassword);
+      await reauthenticateWithCredential(user, credential);
+      await deleteUser(user);
+      setShowDeleteModal(false);
+      await signOut();
+      router.replace("/(auth)/login");
+    } catch (error: any) {
+      console.error("Error deleting user:", error);
+      if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+        setDeleteError("Incorrect password. Please try again.");
+      } else if (error.code === "auth/too-many-requests") {
+        setDeleteError("Too many attempts. Please try again later.");
+      } else {
+        setDeleteError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   const handleResetOnboarding = async () => {
@@ -129,289 +155,365 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          tintColor={colors.tint}
-        />
-      }
-    >
-      <View style={[styles.header, { backgroundColor: colors.background }]}>
-        <View style={styles.profileHeader}>
-          {profileImageUrl ? (
-            <Image
-              source={{ uri: profileImageUrl }}
-              style={styles.avatarLarge}
-            />
-          ) : (
-            <View
+    <>
+      {/* Password confirmation modal for account deletion */}
+      <Modal
+        visible={showDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => !deleteLoading && setShowDeleteModal(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.modalOverlay}
+        >
+          <View style={[styles.modalBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.modalIconWrap, { backgroundColor: "#FEE2E2" }]}>
+              <IconSymbol name="trash.fill" size={28} color="#EF4444" />
+            </View>
+
+            <ThemedText type="defaultSemiBold" style={[styles.modalTitle, { color: colors.text }]}>
+              Confirm Account Deletion
+            </ThemedText>
+            <ThemedText style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+              Enter your password to permanently delete your account.
+            </ThemedText>
+
+            <TextInput
               style={[
-                styles.avatarLarge,
-                { backgroundColor: `${colors.tint}20` },
+                styles.passwordInput,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: deleteError ? "#EF4444" : colors.border,
+                  color: colors.text,
+                },
               ]}
-            >
-              <IconSymbol
-                size={64}
-                name="person.circle.fill"
-                color={colors.tint}
-              />
-            </View>
-          )}
-          {/* Verified Check & Name line */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-            <ThemedText type="title" style={{ color: colors.text }}>
-              {sanityName || user?.displayName || "Guest User"}
-            </ThemedText>
-            {user && (
-              <IconSymbol name="checkmark.circle" size={18} color={colors.tint} />
+              placeholder="Enter your password"
+              placeholderTextColor={colors.textSecondary}
+              secureTextEntry
+              value={deletePassword}
+              onChangeText={(t) => { setDeletePassword(t); setDeleteError(null); }}
+              autoCapitalize="none"
+              editable={!deleteLoading}
+            />
+
+            {deleteError && (
+              <ThemedText style={styles.errorText}>{deleteError}</ThemedText>
             )}
-          </View>
 
-          {/* Member badge + Seller badge */}
-          {user && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-              <ThemedText style={{ color: colors.textSecondary, fontSize: 13 }}>
-                Member since {new Date(user.metadata.creationTime || Date.now()).getFullYear()}
-              </ThemedText>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
+                onPress={() => setShowDeleteModal(false)}
+                disabled={deleteLoading}
+              >
+                <ThemedText style={{ color: colors.text, fontWeight: "600" }}>Cancel</ThemedText>
+              </TouchableOpacity>
 
-              <View style={[styles.sellerBadge, { backgroundColor: `${colors.tint}15` }]}>
-                <ThemedText style={[styles.sellerBadgeText, { color: colors.tint }]}>
-                  {stats.sellerLevel}
-                </ThemedText>
-              </View>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalDeleteBtn, deleteLoading && { opacity: 0.7 }]}
+                onPress={handleConfirmDelete}
+                disabled={deleteLoading}
+              >
+                {deleteLoading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <ThemedText style={{ color: "#FFFFFF", fontWeight: "700" }}>Delete Account</ThemedText>
+                )}
+              </TouchableOpacity>
             </View>
-          )}
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
-          {/* Bio */}
-          {sanityBio && (
-            <ThemedText style={[styles.bioText, { color: colors.textSecondary }]}>
-              {sanityBio}
-            </ThemedText>
-          )}
-
-          {!user && (
-            <TouchableOpacity
-              style={[styles.signInButton, { backgroundColor: colors.tint }]}
-              onPress={() => router.push("/(auth)/login")}
-            >
-              <ThemedText style={styles.signInButtonText}>Sign In</ThemedText>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-      <View style={[styles.statsContainer, { backgroundColor: colors.card, borderBottomWidth: 1, borderTopWidth: 1, borderColor: colors.border }]}>
-        <StatCard
-          icon="tag.fill"
-          value={String(stats.totalListings)}
-          label="Total Listings"
-        />
-        <StatCard
-          icon="sparkles"
-          value={String(stats.listingsThisWeek)}
-          label="This Week"
-        />
-      </View>
-
-      {/* Progress & Sustainability section */}
-      {user && (
-        <View style={[styles.engagementSection, { backgroundColor: colors.background }]}>
-          {stats.nextLevelProgress.nextLevelName && (
-            <View style={styles.progressContainer}>
-              <View style={styles.progressHeader}>
-                <ThemedText style={[styles.progressLabel, { color: colors.text }]}>
-                  Level Progress
-                </ThemedText>
-                <ThemedText style={[styles.progressValues, { color: colors.textSecondary }]}>
-                  {stats.nextLevelProgress.current} / {stats.nextLevelProgress.target} to {stats.nextLevelProgress.nextLevelName}
-                </ThemedText>
-              </View>
-              <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
-                <View
-                  style={[
-                    styles.progressBarFill,
-                    {
-                      backgroundColor: colors.tint,
-                      width: `${Math.min(100, (stats.nextLevelProgress.current / stats.nextLevelProgress.target) * 100)}%`
-                    }
-                  ]}
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.tint}
+          />
+        }
+      >
+        <View style={[styles.header, { backgroundColor: colors.background }]}>
+          <View style={styles.profileHeader}>
+            {profileImageUrl ? (
+              <Image
+                source={{ uri: profileImageUrl }}
+                style={styles.avatarLarge}
+              />
+            ) : (
+              <View
+                style={[
+                  styles.avatarLarge,
+                  { backgroundColor: `${colors.tint}20` },
+                ]}
+              >
+                <IconSymbol
+                  size={64}
+                  name="person.circle.fill"
+                  color={colors.tint}
                 />
               </View>
+            )}
+            {/* Verified Check & Name line */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+              <ThemedText type="title" style={{ color: colors.text }}>
+                {user?.isAnonymous ? "Guest" : (sanityName || user?.displayName || "User")}
+              </ThemedText>
+              {user && (
+                <IconSymbol name="checkmark.circle" size={18} color={colors.tint} />
+              )}
             </View>
-          )}
 
-          {/* Sustainability Line */}
-          <View style={styles.sustainabilityLine}>
-            <IconSymbol name="sparkles" size={16} color={colors.tint} />
-            <ThemedText style={[styles.sustainabilityText, { color: colors.textSecondary }]}>
-              <ThemedText style={{ color: colors.tint, fontWeight: '600', fontSize: 13 }}>♻ {stats.totalListings} Items Listed</ThemedText> | ₹{stats.keptInCirculation.toLocaleString()} Kept in Circulation
-            </ThemedText>
+            {/* Member badge + Seller badge */}
+            {user && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <ThemedText style={{ color: colors.textSecondary, fontSize: 13 }}>
+                  Member since {new Date(user.metadata.creationTime || Date.now()).getFullYear()}
+                </ThemedText>
+
+                <View style={[styles.sellerBadge, { backgroundColor: `${colors.tint}15` }]}>
+                  <ThemedText style={[styles.sellerBadgeText, { color: colors.tint }]}>
+                    {stats.sellerLevel}
+                  </ThemedText>
+                </View>
+              </View>
+            )}
+
+            {/* Bio */}
+            {sanityBio && (
+              <ThemedText style={[styles.bioText, { color: colors.textSecondary }]}>
+                {sanityBio}
+              </ThemedText>
+            )}
+
+            {!user && (
+              <TouchableOpacity
+                style={[styles.signInButton, { backgroundColor: colors.tint }]}
+                onPress={() => router.push("/(auth)/login")}
+              >
+                <ThemedText style={styles.signInButtonText}>Sign In</ThemedText>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
-      )}
 
-      {/* Start Mini Store Button */}
-      <TouchableOpacity
-        style={[styles.miniStoreButton, { backgroundColor: colors.tint }]}
-        onPress={() => router.push("/start-mini-store")}
-        activeOpacity={0.8}
-      >
-        <IconSymbol
-          name="storefront.fill"
-          size={20}
-          color={isDark ? colors.text : "#FFFFFF"}
-        />
-        <ThemedText style={styles.miniStoreButtonText}>
-          Start your own Ministore
-        </ThemedText>
-        <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
-      </TouchableOpacity>
-
-      <View
-        style={[styles.menuSection, { backgroundColor: colors.background }]}
-      >
-        <ThemedText
-          type="subtitle"
-          style={[styles.sectionTitle, { color: colors.text }]}
-        >
-          Account
-        </ThemedText>
-
-        <MenuItem
-          icon="person.fill"
-          title="Edit Profile"
-          subtitle="Update your personal information"
-          onPress={() => router.push("/edit-profile")}
-          themeMode={themeMode}
-        />
-        <MenuItem
-          icon="bag.fill"
-          title="My Orders"
-          subtitle="View your purchase history"
-          onPress={() => router.push("/my-orders")}
-          themeMode={themeMode}
-        />
-        <MenuItem
-          icon="list.bullet"
-          title="My Listings"
-          subtitle="Manage your active listings"
-          onPress={() => router.push("/my-listings")}
-          themeMode={themeMode}
-        />
-        <MenuItem
-          icon="heart.fill"
-          title="Favorites"
-          subtitle="Items you've saved"
-          onPress={() => router.push("/wishlist")}
-          themeMode={themeMode}
-        />
-      </View>
-
-      <View
-        style={[styles.menuSection, { backgroundColor: colors.background }]}
-      >
-        <ThemedText
-          type="subtitle"
-          style={[styles.sectionTitle, { color: colors.text }]}
-        >
-          Support
-        </ThemedText>
-
-        <MenuItem
-          icon="questionmark.circle.fill"
-          title="Help & Support"
-          subtitle="Contact us for help"
-          onPress={() => router.push("/support" as any)}
-          themeMode={themeMode}
-        />
-        <MenuItem
-          icon="info.circle.fill"
-          title="About Thriftz"
-          subtitle="Learn more about our platform"
-          onPress={() => router.push("/about-thriftz" as any)}
-          themeMode={themeMode}
-        />
-      </View>
-
-      <View
-        style={[styles.menuSection, { backgroundColor: colors.background }]}
-      >
-        <ThemedText
-          type="subtitle"
-          style={[styles.sectionTitle, { color: colors.text }]}
-        >
-          Legal
-        </ThemedText>
-
-        <MenuItem
-          icon="book.fill"
-          title="Terms of Service"
-          subtitle="Read our terms and conditions"
-          onPress={() => router.push("/terms")}
-          themeMode={themeMode}
-        />
-        <MenuItem
-          icon="shield.fill"
-          title="Privacy Policy"
-          subtitle="How we handle your data"
-          onPress={() => router.push("/privacy")}
-        />
-      </View>
-
-      {user && (
-        <View style={{ marginBottom: 20 }}>
-          <TouchableOpacity
-            style={[
-              styles.logoutButton,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-            onPress={handleSignOut}
-          >
-            <IconSymbol
-              size={20}
-              name="arrow.right.square.fill"
-              color={colors.tint}
-            />
-            <ThemedText style={[styles.logoutText, { color: colors.tint }]}>
-              Sign Out
-            </ThemedText>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.logoutButton,
-              { backgroundColor: colors.card, borderColor: colors.danger, marginTop: 4 },
-            ]}
-            onPress={handleDeleteAccount}
-          >
-            <IconSymbol
-              size={20}
-              name="trash.fill"
-              color={colors.danger}
-            />
-            <ThemedText style={[styles.logoutText, { color: colors.danger }]}>
-              Delete Account
-            </ThemedText>
-          </TouchableOpacity>
+        <View style={[styles.statsContainer, { backgroundColor: colors.card, borderBottomWidth: 1, borderTopWidth: 1, borderColor: colors.border }]}>
+          <StatCard
+            icon="tag.fill"
+            value={String(stats.totalListings)}
+            label="Total Listings"
+          />
+          <StatCard
+            icon="sparkles"
+            value={String(stats.listingsThisWeek)}
+            label="This Week"
+          />
         </View>
-      )}
 
-      <View style={styles.footer}>
-        <ThemedText
-          style={[styles.footerText, { color: colors.textSecondary }]}
+        {/* Progress & Sustainability section */}
+        {user && (
+          <View style={[styles.engagementSection, { backgroundColor: colors.background }]}>
+            {stats.nextLevelProgress.nextLevelName && (
+              <View style={styles.progressContainer}>
+                <View style={styles.progressHeader}>
+                  <ThemedText style={[styles.progressLabel, { color: colors.text }]}>
+                    Level Progress
+                  </ThemedText>
+                  <ThemedText style={[styles.progressValues, { color: colors.textSecondary }]}>
+                    {stats.nextLevelProgress.current} / {stats.nextLevelProgress.target} to {stats.nextLevelProgress.nextLevelName}
+                  </ThemedText>
+                </View>
+                <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
+                  <View
+                    style={[
+                      styles.progressBarFill,
+                      {
+                        backgroundColor: colors.tint,
+                        width: `${Math.min(100, (stats.nextLevelProgress.current / stats.nextLevelProgress.target) * 100)}%`
+                      }
+                    ]}
+                  />
+                </View>
+              </View>
+            )}
+
+            {/* Sustainability Line */}
+            <View style={styles.sustainabilityLine}>
+              <IconSymbol name="sparkles" size={16} color={colors.tint} />
+              <ThemedText style={[styles.sustainabilityText, { color: colors.textSecondary }]}>
+                <ThemedText style={{ color: colors.tint, fontWeight: '600', fontSize: 13 }}>♻ {stats.totalListings} Items Listed</ThemedText> | ₹{stats.keptInCirculation.toLocaleString()} Kept in Circulation
+              </ThemedText>
+            </View>
+          </View>
+        )}
+
+        {/* Start Mini Store Button */}
+        <TouchableOpacity
+          style={[styles.miniStoreButton, { backgroundColor: colors.tint }]}
+          onPress={() => router.push("/start-mini-store")}
+          activeOpacity={0.8}
         >
-          Version 1.0.0
-        </ThemedText>
-        <ThemedText
-          style={[styles.footerText, { color: colors.textSecondary }]}
+          <IconSymbol
+            name="storefront.fill"
+            size={20}
+            color={isDark ? colors.text : "#FFFFFF"}
+          />
+          <ThemedText style={styles.miniStoreButtonText}>
+            Start your own Ministore
+          </ThemedText>
+          <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
+        </TouchableOpacity>
+
+        <View
+          style={[styles.menuSection, { backgroundColor: colors.background }]}
         >
-          © 2025 Thriftz
-        </ThemedText>
-      </View>
-    </ScrollView>
+          <ThemedText
+            type="subtitle"
+            style={[styles.sectionTitle, { color: colors.text }]}
+          >
+            Account
+          </ThemedText>
+
+          <MenuItem
+            icon="person.fill"
+            title="Edit Profile"
+            subtitle="Update your personal information"
+            onPress={() => !user?.isAnonymous && router.push("/edit-profile")}
+            disabled={user?.isAnonymous}
+            themeMode={themeMode}
+          />
+          <MenuItem
+            icon="bag.fill"
+            title="My Orders"
+            subtitle="View your purchase history"
+            onPress={() => !user?.isAnonymous && router.push("/my-orders")}
+            disabled={user?.isAnonymous}
+            themeMode={themeMode}
+          />
+          <MenuItem
+            icon="list.bullet"
+            title="My Listings"
+            subtitle="Manage your active listings"
+            onPress={() => !user?.isAnonymous && router.push("/my-listings")}
+            disabled={user?.isAnonymous}
+            themeMode={themeMode}
+          />
+          <MenuItem
+            icon="heart.fill"
+            title="Favorites"
+            subtitle="Items you've saved"
+            onPress={() => !user?.isAnonymous && router.push("/wishlist")}
+            disabled={user?.isAnonymous}
+            themeMode={themeMode}
+          />
+        </View>
+
+        <View
+          style={[styles.menuSection, { backgroundColor: colors.background }]}
+        >
+          <ThemedText
+            type="subtitle"
+            style={[styles.sectionTitle, { color: colors.text }]}
+          >
+            Support
+          </ThemedText>
+
+          <MenuItem
+            icon="questionmark.circle.fill"
+            title="Help & Support"
+            subtitle="Contact us for help"
+            onPress={() => router.push("/support" as any)}
+            themeMode={themeMode}
+          />
+          <MenuItem
+            icon="info.circle.fill"
+            title="About Thriftz"
+            subtitle="Learn more about our platform"
+            onPress={() => router.push("/about-thriftz" as any)}
+            themeMode={themeMode}
+          />
+        </View>
+
+        <View
+          style={[styles.menuSection, { backgroundColor: colors.background }]}
+        >
+          <ThemedText
+            type="subtitle"
+            style={[styles.sectionTitle, { color: colors.text }]}
+          >
+            Legal
+          </ThemedText>
+
+          <MenuItem
+            icon="book.fill"
+            title="Terms of Service"
+            subtitle="Read our terms and conditions"
+            onPress={() => router.push("/terms")}
+            themeMode={themeMode}
+          />
+          <MenuItem
+            icon="shield.fill"
+            title="Privacy Policy"
+            subtitle="How we handle your data"
+            onPress={() => router.push("/privacy")}
+          />
+        </View>
+
+        {user && (
+          <View style={{ marginBottom: 20 }}>
+            <TouchableOpacity
+              style={[
+                styles.logoutButton,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              onPress={handleSignOut}
+            >
+              <IconSymbol
+                size={20}
+                name="arrow.right.square.fill"
+                color={colors.tint}
+              />
+              <ThemedText style={[styles.logoutText, { color: colors.tint }]}>
+                Sign Out
+              </ThemedText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.logoutButton,
+                { backgroundColor: colors.card, borderColor: colors.danger, marginTop: 4 },
+              ]}
+              onPress={handleDeleteAccount}
+            >
+              <IconSymbol
+                size={20}
+                name="trash.fill"
+                color={colors.danger}
+              />
+              <ThemedText style={[styles.logoutText, { color: colors.danger }]}>
+                Delete Account
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        <View style={styles.footer}>
+          <ThemedText
+            style={[styles.footerText, { color: colors.textSecondary }]}
+          >
+            Version 1.0.0
+          </ThemedText>
+          <ThemedText
+            style={[styles.footerText, { color: colors.textSecondary }]}
+          >
+            © 2025 Thriftz
+          </ThemedText>
+        </View>
+      </ScrollView>
+    </>
   );
 }
 
@@ -448,12 +550,14 @@ function MenuItem({
   subtitle,
   onPress,
   themeMode,
+  disabled,
 }: {
   icon: IconSymbolName;
   title: string;
   subtitle: string;
   onPress?: () => void;
   themeMode?: string;
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
 
@@ -462,8 +566,10 @@ function MenuItem({
       style={[
         styles.menuItem,
         { backgroundColor: colors.card, borderColor: colors.border },
+        disabled && { opacity: 0.5 }
       ]}
       onPress={onPress}
+      disabled={disabled}
     >
       <View
         style={[
@@ -493,6 +599,76 @@ function MenuItem({
 }
 
 const styles = StyleSheet.create({
+  // --- Delete Modal ---
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  modalBox: {
+    width: "100%",
+    borderRadius: 20,
+    padding: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    gap: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  modalIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 18,
+    textAlign: "center",
+  },
+  modalSubtitle: {
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 18,
+  },
+  passwordInput: {
+    width: "100%",
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    marginTop: 4,
+  },
+  errorText: {
+    color: "#EF4444",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  modalButtons: {
+    flexDirection: "row",
+    gap: 12,
+    width: "100%",
+    marginTop: 8,
+  },
+  modalBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
+  modalDeleteBtn: {
+    backgroundColor: "#EF4444",
+    borderColor: "#EF4444",
+  },
   container: {
     flex: 1,
     paddingBottom: 80,

@@ -3,6 +3,7 @@ import { HomeHeader } from "@/components/shared/HomeHeader";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { ProductListing, useProductListings } from "@/hooks/useProductListings";
@@ -20,7 +21,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
-  View,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -62,7 +63,9 @@ export default function BuyLendScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
 
+  const { user } = useAuth();
   const { products, loading, error, refetch } = useProductListings();
+
 
   useEffect(() => {
     const incoming =
@@ -483,10 +486,10 @@ export default function BuyLendScreen() {
         columnWrapperStyle={
           viewMode === "grid"
             ? {
-                paddingHorizontal: gridLayout.horizontalPadding,
-                gap: gridLayout.columnGap,
-                justifyContent: "space-between",
-              }
+              paddingHorizontal: gridLayout.horizontalPadding,
+              gap: gridLayout.columnGap,
+              justifyContent: "space-between",
+            }
             : undefined
         }
         contentContainerStyle={styles.scrollContent}
@@ -538,9 +541,13 @@ export default function BuyLendScreen() {
                       borderColor: `${colors.tint}40`,
                     },
                   ]}
-                  onPress={() =>
-                    router.push({ pathname: "/create-listing" } as any)
-                  }
+                  onPress={() => {
+                    if (!user) {
+                      router.push("/(auth)/login");
+                    } else {
+                      router.push({ pathname: "/create-listing" } as any);
+                    }
+                  }}
                   activeOpacity={0.8}
                 >
                   <IconSymbol name="tag.fill" size={16} color={colors.tint} />
@@ -1007,10 +1014,51 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   createListingText: {
-    fontSize: 11,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
   },
-
+  guestContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+    gap: 16,
+  },
+  guestIconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  guestTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  guestSubtitle: {
+    fontSize: 15,
+    color: "#666",
+    textAlign: "center",
+    lineHeight: 22,
+    marginBottom: 8,
+  },
+  signInButton: {
+    paddingVertical: 14,
+    paddingHorizontal: 40,
+    borderRadius: 12,
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  signInButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
   filterBarContainer: {
     flexDirection: "row",
     alignItems: "center",

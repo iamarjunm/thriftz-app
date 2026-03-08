@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
 import { sanityClient } from "../lib/sanity";
-import { useUserCollege } from "./useUserCollege";
 
 export interface MiniStore {
   _id: string;
@@ -31,9 +29,9 @@ export interface MiniStore {
   averageRating?: number;
 }
 
-const STORES_QUERY_TEMPLATE = (collegeId?: string) => `*[_type == "miniStore" ${
-  collegeId ? `&& college._ref == "${collegeId}"` : ""
-}] | order(_createdAt desc) {
+// Fetch ALL stores — no college filter. College filtering is handled
+// at the product level (useMiniStoreProducts), not at the store level.
+const ALL_STORES_QUERY = `*[_type == "miniStore"] | order(_createdAt desc) {
   _id,
   _createdAt,
   name,
@@ -60,6 +58,19 @@ const STORES_QUERY_TEMPLATE = (collegeId?: string) => `*[_type == "miniStore" ${
   "averageRating": math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating),
   "rating": coalesce(math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating), 0)
 }`;
+
+// Keep this for backwards compatibility if used elsewhere
+const STORES_QUERY_TEMPLATE = (collegeId?: string) => collegeId
+  ? `*[_type == "miniStore" && college._ref == "${collegeId}"] | order(_createdAt desc) {
+  _id, _createdAt, name, slug, description, coverImage, logo, categories,
+  paymentOptions, contactLink, subscriptionPlan, bannerImages,
+  owner->{ _id, name, email },
+  college->{ _id, name },
+  "productCount": count(*[_type == "miniStoreProduct" && references(^._id) && (status == "active" || isActive == true)]),
+  "totalReviews": count(*[_type == "miniStoreReview" && references(^._id) && isApproved == true]),
+  "rating": coalesce(math::avg(*[_type == "miniStoreReview" && references(^._id) && isApproved == true].rating), 0)
+}`
+  : ALL_STORES_QUERY;
 
 const SINGLE_STORE_QUERY = `*[_type == "miniStore" && _id == $storeId][0] {
   _id,
@@ -118,7 +129,6 @@ const STORE_BY_SLUG_QUERY = `*[_type == "miniStore" && slug.current == $slug][0]
 }`;
 
 export function useMiniStores() {
-  const { college, loading: collegeLoading } = useUserCollege();
   const [stores, setStores] = useState<MiniStore[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +139,8 @@ export function useMiniStores() {
     const fetchStores = async () => {
       try {
         setLoading(true);
-        const query = STORES_QUERY_TEMPLATE(college?._id);
+        const query = ALL_STORES_QUERY;
+
         const data = await sanityClient.fetch(query);
         setStores(data || []);
         setError(null);
@@ -143,32 +154,27 @@ export function useMiniStores() {
 
     fetchStores();
 
-    // Set up real-time listener (web only)
-    const shouldUseRealtime = Platform.OS === "web";
-    if (shouldUseRealtime) {
-      const query = STORES_QUERY_TEMPLATE(college?._id);
-      subscription = sanityClient.listen(query).subscribe(
-        (update: any) => {
-          fetchStores(); // Refetch when changes occur
-        },
-        (err: any) => {
-          console.error("Listener error:", err);
-        },
-      );
-    }
+    // Real-time listener for live Sanity updates
+    subscription = sanityClient.listen(ALL_STORES_QUERY).subscribe(
+      (_update: any) => {
+        fetchStores();
+      },
+      (err: any) => {
+        console.error("Listener error:", err);
+      },
+    );
 
     return () => {
       if (subscription) {
         subscription.unsubscribe();
       }
     };
-  }, [college?._id]);
+  }, []); // No dependency on college — always show all stores
 
   const refetch = async () => {
     try {
       setLoading(true);
-      const query = STORES_QUERY_TEMPLATE(college?._id);
-      const data = await sanityClient.fetch(query);
+      const data = await sanityClient.fetch(ALL_STORES_QUERY);
       setStores(data || []);
       setError(null);
     } catch (err) {
@@ -212,16 +218,13 @@ export function useMiniStore(storeId: string | null) {
 
     fetchStore();
 
-    // Set up real-time listener (web only)
-    const shouldUseRealtime = Platform.OS === "web";
-    if (shouldUseRealtime) {
-      subscription = sanityClient
-        .listen(SINGLE_STORE_QUERY, { storeId })
-        .subscribe((update: any) => {
-          console.log("Single store update received:", update);
-          fetchStore(); // Refetch when changes occur
-        });
-    }
+    // Set up real-time listener on all platforms
+    subscription = sanityClient
+      .listen(SINGLE_STORE_QUERY, { storeId })
+      .subscribe((update: any) => {
+        console.log("Single store update received:", update);
+        fetchStore(); // Refetch when changes occur
+      });
 
     return () => {
       if (subscription) {
@@ -263,16 +266,13 @@ export function useMiniStoreBySlug(slug: string | null) {
 
     fetchStore();
 
-    // Set up real-time listener (web only)
-    const shouldUseRealtime = Platform.OS === "web";
-    if (shouldUseRealtime) {
-      subscription = sanityClient
-        .listen(STORE_BY_SLUG_QUERY, { slug })
-        .subscribe((update: any) => {
-          console.log("Store update received:", update);
-          fetchStore(); // Refetch when changes occur
-        });
-    }
+    // Set up real-time listener on all platforms
+    subscription = sanityClient
+      .listen(STORE_BY_SLUG_QUERY, { slug })
+      .subscribe((update: any) => {
+        console.log("Store update received:", update);
+        fetchStore(); // Refetch when changes occur
+      });
 
     return () => {
       if (subscription) {

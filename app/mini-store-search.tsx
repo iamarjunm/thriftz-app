@@ -6,15 +6,15 @@ import { getImageUrl } from "@/lib/sanity";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -96,23 +96,43 @@ export default function MiniStoreSearchScreen() {
   const filteredProducts = useMemo(() => {
     let filtered = products;
 
-    // Filter products by search query with keyword support
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (product) =>
-          product.title.toLowerCase().includes(query) ||
-          (product.description &&
-            product.description.toLowerCase().includes(query)) ||
-          (product.category && product.category.toLowerCase().includes(query)),
-      );
-    }
-
-    // Filter products by category
+    // Filter products by category first if selected
     if (selectedCategory !== "all") {
       filtered = filtered.filter(
         (product) => product.category === selectedCategory,
       );
+    }
+
+    // Filter products by search query with keyword support
+    const query = searchQuery.trim().toLowerCase();
+    if (query) {
+      filtered = filtered.filter((product) => {
+        const title = product.title.toLowerCase();
+        const desc = (product.description || "").toLowerCase();
+        const cat = (product.category || "").toLowerCase();
+        const tags = (product.tags || []).join(" ").toLowerCase();
+
+        return (
+          title.includes(query) ||
+          desc.includes(query) ||
+          cat.includes(query) ||
+          tags.includes(query)
+        );
+      });
+
+      // Simple relevance sort: title match > tags/desc match
+      filtered.sort((a, b) => {
+        const aTitleMatch = a.title.toLowerCase().includes(query);
+        const bTitleMatch = b.title.toLowerCase().includes(query);
+        const aTagMatch = (a.tags || []).some(t => t.toLowerCase().includes(query));
+        const bTagMatch = (b.tags || []).some(t => t.toLowerCase().includes(query));
+
+        if (aTitleMatch && !bTitleMatch) return -1;
+        if (!aTitleMatch && bTitleMatch) return 1;
+        if (aTagMatch && !bTagMatch) return -1;
+        if (!aTagMatch && bTagMatch) return 1;
+        return 0;
+      });
     }
 
     // Filter products by price range
@@ -136,7 +156,7 @@ export default function MiniStoreSearchScreen() {
       });
     }
 
-    // Sort products
+    // Apply global sort (Price/Recent)
     filtered.sort((a, b) => {
       if (sortBy === "price-low") {
         const priceA = a.discountedPrice || a.price || 0;
@@ -148,8 +168,11 @@ export default function MiniStoreSearchScreen() {
         const priceB = b.discountedPrice || b.price || 0;
         return priceB - priceA;
       }
-      // Default: recent (use original order)
-      return 0;
+      // Default: recent (newest first)
+      return (
+        new Date(b._createdAt || 0).getTime() -
+        new Date(a._createdAt || 0).getTime()
+      );
     });
 
     return filtered;
@@ -437,42 +460,6 @@ export default function MiniStoreSearchScreen() {
         </View>
       ) : (
         <>
-          {/* Stores Section */}
-          {filteredStores.length > 0 && (
-            <View style={styles.sectionContainer}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Mini Stores
-              </Text>
-              <FlatList
-                data={filteredStores}
-                renderItem={renderStore}
-                keyExtractor={(item) => item._id}
-                contentContainerStyle={styles.storesContainer}
-                showsVerticalScrollIndicator={false}
-                ListEmptyComponent={
-                  <View style={styles.emptyState}>
-                    <IconSymbol
-                      name="storefront.fill"
-                      size={64}
-                      color={colors.textSecondary}
-                    />
-                    <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                      No stores found
-                    </Text>
-                    <Text
-                      style={[
-                        styles.emptySubtitle,
-                        { color: colors.textSecondary },
-                      ]}
-                    >
-                      Try adjusting your search or filters
-                    </Text>
-                  </View>
-                }
-              />
-            </View>
-          )}
-
           {/* Products Section */}
           {filteredProducts.length > 0 && (
             <View style={styles.sectionContainer}>
@@ -494,6 +481,42 @@ export default function MiniStoreSearchScreen() {
                     />
                     <Text style={[styles.emptyTitle, { color: colors.text }]}>
                       No products found
+                    </Text>
+                    <Text
+                      style={[
+                        styles.emptySubtitle,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      Try adjusting your search or filters
+                    </Text>
+                  </View>
+                }
+              />
+            </View>
+          )}
+
+          {/* Stores Section (Moved to bottom) */}
+          {filteredStores.length > 0 && (
+            <View style={styles.sectionContainer}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Mini Stores
+              </Text>
+              <FlatList
+                data={filteredStores}
+                renderItem={renderStore}
+                keyExtractor={(item) => item._id}
+                contentContainerStyle={styles.storesContainer}
+                showsVerticalScrollIndicator={false}
+                ListEmptyComponent={
+                  <View style={styles.emptyState}>
+                    <IconSymbol
+                      name="storefront.fill"
+                      size={64}
+                      color={colors.textSecondary}
+                    />
+                    <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                      No stores found
                     </Text>
                     <Text
                       style={[

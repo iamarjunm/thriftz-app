@@ -1,19 +1,19 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Pressable, Dimensions, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useRouter } from 'expo-router';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useWishlist } from '@/contexts/WishlistContext';
-import { useState, useEffect, useMemo } from 'react';
-import { sanityClient } from '@/lib/sanity';
-import { getImageUrl } from '@/lib/sanity';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo } from 'react';
+import { ActivityIndicator, Dimensions, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { useMiniStoreProducts, type MiniStoreProduct } from '@/hooks/useMiniStoreProducts';
 import { useProductListings, type ProductListing } from '@/hooks/useProductListings';
+import { getImageUrl } from '@/lib/sanity';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = (SCREEN_WIDTH - 48) / 2;
-
 
 // Extend the imported types to include additional properties if needed
 type ExtendedMiniStoreProduct = MiniStoreProduct & {
@@ -38,10 +38,25 @@ type ExtendedProductListing = ProductListing & {
 type WishlistProduct = ExtendedMiniStoreProduct | ExtendedProductListing;
 
 export default function WishlistScreen() {
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const { wishlistIds, toggleWishlist, clearWishlist } = useWishlist();
-  
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/(auth)/login");
+    }
+  }, [user, authLoading, router]);
+
+  if (authLoading || !user) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
+
   // Fetch products from both sources
   const { products: miniProducts } = useMiniStoreProducts();
   const { products: buyLendProducts } = useProductListings();
@@ -61,7 +76,7 @@ export default function WishlistScreen() {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        
+
         {/* Header */}
         <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
           <View style={styles.headerLeft}>
@@ -86,7 +101,7 @@ export default function WishlistScreen() {
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Save items you love to find them easily later
           </Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.browseButton, { backgroundColor: colors.tint }]}
             onPress={() => router.push('/(tabs)/mini-stores')}
           >
@@ -101,7 +116,7 @@ export default function WishlistScreen() {
     const price = product.discountedPrice || product.price;
     const originalPrice = product.discountedPrice ? product.price : undefined;
     const discount = originalPrice ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
-    const imageUrl = product.images && product.images.length > 0 
+    const imageUrl = product.images && product.images.length > 0
       ? getImageUrl(product.images[0], 400, 400)
       : null;
 
@@ -114,8 +129,8 @@ export default function WishlistScreen() {
       >
         <View style={styles.miniImageContainer}>
           {imageUrl ? (
-            <Image 
-              source={{ uri: imageUrl }} 
+            <Image
+              source={{ uri: imageUrl }}
               style={styles.miniProductImage}
               resizeMode="cover"
             />
@@ -124,7 +139,7 @@ export default function WishlistScreen() {
               <IconSymbol name="bag.fill" size={40} color={isDark ? colors.border : '#E5E7EB'} />
             </View>
           )}
-          
+
           {/* Discount Badge */}
           {discount > 0 && (
             <LinearGradient
@@ -145,7 +160,7 @@ export default function WishlistScreen() {
           )}
 
           {/* Remove button */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.miniRemoveButton}
             onPress={(e) => {
               e.stopPropagation();
@@ -161,7 +176,7 @@ export default function WishlistScreen() {
             <Text style={[styles.miniProductName, { color: colors.text }]} numberOfLines={2}>
               {product.title}
             </Text>
-            
+
             <View style={styles.miniPriceRow}>
               <Text style={[styles.miniPrice, { color: colors.tint }]}>₹{price}</Text>
               {originalPrice && (
@@ -204,8 +219,8 @@ export default function WishlistScreen() {
   };
 
   const renderBuyLendCard = (product: ExtendedProductListing) => {
-    const imageUrl = (product.images && product.images.length > 0) 
-      ? getImageUrl(product.images[0], 400, 400) 
+    const imageUrl = (product.images && product.images.length > 0)
+      ? getImageUrl(product.images[0], 400, 400)
       : null;
     const conditionInfo = CONDITION_MAP[product.condition as keyof typeof CONDITION_MAP];
     const displayPrice = product.listingType === 'sell' ? product.price : product.rentalRate?.amount;
@@ -216,17 +231,17 @@ export default function WishlistScreen() {
         key={product._id}
         style={[styles.buyLendCard, { backgroundColor: colors.card }]}
         onPress={() => {
-          router.push({ 
-            pathname: '/product/buy-lend/[slug]', 
-            params: { slug: product.slug?.current } 
+          router.push({
+            pathname: '/product/buy-lend/[slug]',
+            params: { slug: product.slug?.current }
           } as any);
         }}
         activeOpacity={0.7}
       >
         <View style={styles.buyLendImageContainer}>
           {imageUrl ? (
-            <Image 
-              source={{ uri: imageUrl }} 
+            <Image
+              source={{ uri: imageUrl }}
               style={styles.buyLendProductImage}
               resizeMode="cover"
             />
@@ -235,24 +250,24 @@ export default function WishlistScreen() {
               <IconSymbol name="bag.fill" size={32} color={colors.border} />
             </View>
           )}
-          
+
           {product.isBoosted && (
             <View style={styles.boostedBadge}>
               <IconSymbol name="star.fill" size={12} color="#FFD700" />
             </View>
           )}
-          
-          <View style={[styles.typeBadge, { 
-            backgroundColor: product.listingType === 'sell' ? colors.tint : '#3B82F6' 
+
+          <View style={[styles.typeBadge, {
+            backgroundColor: product.listingType === 'sell' ? colors.tint : '#3B82F6'
           }]}
           >
             <Text style={styles.typeBadgeText}>
               {product.listingType === 'sell' ? 'SELL' : 'RENT'}
             </Text>
           </View>
-          
+
           {/* Remove button */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.buyLendRemoveButton}
             onPress={(e) => {
               e.stopPropagation();
@@ -268,7 +283,7 @@ export default function WishlistScreen() {
             <Text style={[styles.buyLendProductTitle, { color: colors.text }]} numberOfLines={2}>
               {product.title}
             </Text>
-            
+
             <View style={styles.buyLendProductMeta}>
               <View style={[styles.conditionBadge, { backgroundColor: `${conditionInfo.color}15` }]}
               >
@@ -277,7 +292,7 @@ export default function WishlistScreen() {
                 </Text>
               </View>
             </View>
-            
+
             <View style={styles.buyLendPriceRow}>
               <Text style={[styles.buyLendPrice, { color: colors.tint }]}>
                 ₹{displayPrice?.toLocaleString('en-IN')}
@@ -295,8 +310,8 @@ export default function WishlistScreen() {
               <IconSymbol name="person.fill" size={12} color={colors.textSecondary} />
             </View>
             <Text style={[styles.sellerName, { color: colors.textSecondary }]} numberOfLines={1}>
-              {product.isAnonymous 
-                ? (product.anonymousName || 'Anonymous') 
+              {product.isAnonymous
+                ? (product.anonymousName || 'Anonymous')
                 : (product.seller?.fullName || 'Unknown User')}
             </Text>
           </View>
@@ -310,7 +325,7 @@ export default function WishlistScreen() {
     const isMiniStoreProduct = (item: WishlistProduct): item is ExtendedMiniStoreProduct => {
       return item._type === 'miniStoreProduct';
     };
-    
+
     if (isMiniStoreProduct(item)) {
       return renderMiniStoreCard(item);
     } else {
@@ -321,7 +336,7 @@ export default function WishlistScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      
+
       {/* Header */}
       <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <View style={styles.headerLeft}>
@@ -335,9 +350,9 @@ export default function WishlistScreen() {
             </Text>
           </View>
         </View>
-        
+
         {wishlistItems.length > 0 && (
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.clearButton, { backgroundColor: isDark ? colors.neutral : '#FEE2E2' }]}
             onPress={clearWishlist}
           >
@@ -417,7 +432,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 12,
   },
-  
+
   // Mini Store Card Styles
   miniStoreCard: {
     width: '48%',
@@ -533,7 +548,7 @@ const styles = StyleSheet.create({
   verifiedBadge: {
     marginLeft: 2,
   },
-  
+
   // Buy/Lend Card Styles
   buyLendCard: {
     width: '48%',
@@ -637,7 +652,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     flex: 1,
   },
-  
+
   // Shared Styles
   imagePlaceholder: {
     width: '100%',
@@ -650,7 +665,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 4,
   },
-  
+
   // Empty state styles remain the same
   emptyContainer: {
     flex: 1,

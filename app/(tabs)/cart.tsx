@@ -3,33 +3,35 @@ import { CartSummary } from "@/components/cart/CartSummary";
 import { EmptyCart } from "@/components/cart/EmptyCart";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import {
-    Platform,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    View,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 export default function CartScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const { cart, refresh, updateQuantity, removeItem } = useCart();
 
   useFocusEffect(
     useMemo(
       () => () => {
-        refresh().catch(() => {});
+        refresh().catch(() => { });
       },
       [refresh],
     ),
@@ -66,18 +68,18 @@ export default function CartScreen() {
   const handleIncrement = (id: string) => {
     const item = cartItems.find((x) => x.id === id);
     if (!item) return;
-    updateQuantity(id, item.quantity + 1).catch(() => {});
+    updateQuantity(id, item.quantity + 1).catch(() => { });
   };
 
   const handleDecrement = (id: string) => {
     const item = cartItems.find((x) => x.id === id);
     if (!item) return;
     if (item.quantity <= 1) return;
-    updateQuantity(id, item.quantity - 1).catch(() => {});
+    updateQuantity(id, item.quantity - 1).catch(() => { });
   };
 
   const handleRemove = (id: string) => {
-    removeItem(id).catch(() => {});
+    removeItem(id).catch(() => { });
   };
 
   return (
@@ -95,7 +97,23 @@ export default function CartScreen() {
         </ThemedText>
       </View>
 
-      {hasItems ? (
+      {!user || user.isAnonymous ? (
+        <View style={styles.emptyContainer}>
+          <View style={[styles.emptyIcon, { backgroundColor: `${colors.tint}15` }]}>
+            <IconSymbol name="cart.fill" size={48} color={colors.tint} />
+          </View>
+          <ThemedText type="title" style={styles.emptyTitle}>Sign in to view cart</ThemedText>
+          <ThemedText style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            Your shopping cart is account-based. Please sign in to see your items.
+          </ThemedText>
+          <TouchableOpacity
+            style={[styles.signInButton, { backgroundColor: colors.tint }]}
+            onPress={() => router.push("/(auth)/login")}
+          >
+            <ThemedText style={styles.signInButtonText}>Sign In</ThemedText>
+          </TouchableOpacity>
+        </View>
+      ) : hasItems ? (
         <View style={styles.flexContent}>
           <ScrollView
             style={styles.content}
@@ -243,5 +261,46 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
     color: "#FFFFFF",
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 32,
+    gap: 16,
+  },
+  emptyIcon: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  emptySubtitle: {
+    fontSize: 15,
+    textAlign: "center",
+    lineHeight: 22,
+    marginBottom: 16,
+  },
+  signInButton: {
+    paddingHorizontal: 40,
+    paddingVertical: 14,
+    borderRadius: 28,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  signInButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
   },
 });

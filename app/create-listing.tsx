@@ -1,5 +1,6 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
 import { createUserProfile, sanityClient } from "@/lib/sanity";
@@ -41,6 +42,7 @@ const CONDITION_OPTIONS = [
 ] as const;
 
 export default function CreateListingScreen() {
+  const { user, loading: authLoading } = useAuth();
   const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
@@ -48,6 +50,12 @@ export default function CreateListingScreen() {
 
   const footerHeight = 64;
   const footerBottomPad = Math.max(insets.bottom, 12);
+
+  React.useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/(auth)/login");
+    }
+  }, [user, authLoading, router]);
 
   const [listingType, setListingType] = useState<ListingType>("sell");
   const [title, setTitle] = useState("");

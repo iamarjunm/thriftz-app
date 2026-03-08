@@ -1,10 +1,10 @@
+import { CategoryCarousels } from "@/components/mini-stores/CategoryCarousels";
 import { CategoryFilter } from "@/components/mini-stores/CategoryFilter";
 import { FeaturedStores } from "@/components/mini-stores/FeaturedStores";
-import { ProductGrid } from "@/components/mini-stores/ProductGrid";
 import { ProductSortBar } from "@/components/mini-stores/ProductSortBar";
+import { SortByType } from "@/components/mini-stores/types";
 import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
 
-import { SortByType } from "@/components/mini-stores/types";
 import { useFilteredProducts } from "@/components/mini-stores/useFilteredProducts";
 import { HomeHeader } from "@/components/shared/HomeHeader";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -32,7 +32,6 @@ export default function MiniStoresScreen() {
   const [sortBy, setSortBy] = useState<SortByType>("recent");
   const [isCondensed, setIsCondensed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [shuffledProducts, setShuffledProducts] = useState<any[]>([]);
 
   // Fetch products from Sanity with real-time updates
   const { products, loading, error, refetch } = useMiniStoreProducts();
@@ -46,21 +45,6 @@ export default function MiniStoresScreen() {
     sortBy,
   );
 
-  // Auto shuffle every 10 seconds
-  useEffect(() => {
-    const shuffleInterval = setInterval(() => {
-      if (sortedProducts.length > 1) {
-        const shuffled = [...sortedProducts].sort(() => Math.random() - 0.5);
-        setShuffledProducts(shuffled);
-      }
-    }, 10000);
-
-    return () => clearInterval(shuffleInterval);
-  }, [sortedProducts]);
-
-  // Use shuffled products for display
-  const displayProducts =
-    shuffledProducts.length > 0 ? shuffledProducts : sortedProducts;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -74,10 +58,6 @@ export default function MiniStoresScreen() {
 
   const handleSelectCategory = useCallback((category: string) => {
     setSelectedCategory(category);
-  }, []);
-
-  const handleSortChange = useCallback((sortType: SortByType) => {
-    setSortBy(sortType);
   }, []);
 
   const handleProductPress = useCallback(
@@ -148,6 +128,10 @@ export default function MiniStoresScreen() {
             categories={categories}
             selectedCategory={selectedCategory}
             onSelectCategory={handleSelectCategory}
+          />
+          <ProductSortBar
+            sortBy={sortBy}
+            onSortByChange={setSortBy}
           />
         </View>
 
@@ -239,15 +223,13 @@ export default function MiniStoresScreen() {
 
         {!loading && !error && sortedProducts.length > 0 && (
           <>
-            {/* Featured Stores */}
+            {/* Stores Near You carousel */}
             {selectedCategory === "all" && <FeaturedStores />}
 
-            {/* Sort Bar */}
-            <ProductSortBar sortBy={sortBy} onSortByChange={handleSortChange} />
-
-            {/* Products Grid */}
-            <ProductGrid
-              products={displayProducts}
+            {/* Per-category product carousels */}
+            <CategoryCarousels
+              products={sortedProducts}
+              selectedCategory={selectedCategory}
               onProductPress={handleProductPress}
             />
           </>

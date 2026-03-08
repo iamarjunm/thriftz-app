@@ -1,8 +1,9 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { CartSummary } from "@/components/cart/CartSummary";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
 import { sanityClient } from "@/lib/sanity";
@@ -10,7 +11,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -56,15 +57,21 @@ async function ensureUserProfileDocId(uid: string) {
 }
 
 export default function CheckoutScreen() {
+  const { user, loading: authLoading } = useAuth();
   const { alert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  console.log("Insets available:", insets); // Debug log to help TypeScript
   const { cart, clear } = useCart();
   const [address, setAddress] = useState<ShippingAddress | null>(null);
   const [placing, setPlacing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "razorpay">("cod");
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/(auth)/login");
+    }
+  }, [user, authLoading, router]);
 
   const items = cart.items || [];
   const hasItems = items.length > 0;
@@ -94,13 +101,17 @@ export default function CheckoutScreen() {
   }, []);
 
   useEffect(() => {
-    loadAddress();
-  }, [loadAddress]);
+    if (user) {
+      loadAddress();
+    }
+  }, [loadAddress, user]);
 
   useFocusEffect(
     useCallback(() => {
-      loadAddress();
-    }, [loadAddress]),
+      if (user) {
+        loadAddress();
+      }
+    }, [loadAddress, user]),
   );
 
   const subtotal = useMemo(
@@ -112,10 +123,8 @@ export default function CheckoutScreen() {
       ),
     [items],
   );
-  const serviceFee = 0; // Removed service fee
-  const delivery = 0; // Removed delivery fee
-  const total = subtotal; // Only subtotal now
-  const footerPaddingBottom = Math.max(insets.bottom, 12); // Bottom padding for footer
+  const total = subtotal;
+  const footerPaddingBottom = Math.max(insets.bottom, 12);
 
   const createRazorpayOrder = useCallback(async (amountRupees: number) => {
     const baseUrl =
@@ -138,8 +147,8 @@ export default function CheckoutScreen() {
     if (!res.ok || !json?.id) {
       throw new Error(
         json?.error ||
-          json?.details ||
-          `Failed to create Razorpay order (${res.status})`,
+        json?.details ||
+        `Failed to create Razorpay order (${res.status})`,
       );
     }
 
@@ -151,27 +160,19 @@ export default function CheckoutScreen() {
   }, []);
 
   const startRazorpay = useCallback(async () => {
-    const user = auth.currentUser;
-    if (!user) throw new Error("Not authenticated");
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Not authenticated");
     if (!address) throw new Error("Please add a delivery address");
     if (!hasItems) throw new Error("Your cart is empty");
     if (total <= 0) throw new Error("Order total must be greater than 0");
 
     const order = await createRazorpayOrder(total);
-
-    // Get Razorpay key from app config
     const razorpayKey = Constants.expoConfig?.extra?.razorpayKeyId as string;
     if (!razorpayKey) throw new Error("Razorpay key not configured");
 
     try {
-      // Dynamic import to avoid module loading issues
       const RazorpayCheckout = (await import("react-native-razorpay")).default;
-
-      if (!RazorpayCheckout) {
-        throw new Error(
-          "Razorpay module not available. Please restart the app.",
-        );
-      }
+      if (!RazorpayCheckout) throw new Error("Razorpay module not available.");
 
       const rawContact = String(address.customerPhone || "");
       const digitsOnly = rawContact.replace(/\D/g, "");
@@ -182,35 +183,28 @@ export default function CheckoutScreen() {
         order_id: order.id,
         amount: order.amount,
         currency: order.currency || "INR",
-        name: user.displayName || address.customerName || "Customer",
-        email: user.email || "",
+        name: currentUser.displayName || address.customerName || "Customer",
+        email: currentUser.email || "",
         contact: sanitizedContact || undefined,
         description: `Order #${order.id}`,
         prefill: {
-          name: user.displayName || address.customerName || "Customer",
-          email: user.email || "",
+          name: currentUser.displayName || address.customerName || "Customer",
+          email: currentUser.email || "",
           contact: sanitizedContact || undefined,
         },
         notes: {
-          userId: user.uid,
+          userId: currentUser.uid,
           address: address.shippingAddress,
           city: address.shippingCity,
           state: address.shippingState,
           pincode: address.shippingPincode,
         },
-        theme: {
-          color: "#7C3AED",
-        },
+        theme: { color: "#7C3AED" },
       };
-
-      console.log("🔸 Opening Razorpay modal with options:", options);
 
       return new Promise((resolve, reject) => {
         RazorpayCheckout.open(options)
           .then((data: any) => {
-            console.log("🔸 Razorpay response:", data);
-
-            // Navigate to payment callback with response data
             router.replace({
               pathname: "/payment-callback",
               params: {
@@ -222,35 +216,20 @@ export default function CheckoutScreen() {
             resolve(data);
           })
           .catch((error: any) => {
-            console.error("🔸 Razorpay error:", error);
             const reason = error?.error?.reason || error?.reason;
             if (reason === "payment_cancelled" || error.code === "E_CANCELLED") {
               reject(new Error("Payment cancelled by user"));
               return;
             }
-
-            const description =
-              error?.error?.description || error?.description || error?.message || "Unknown error";
-            const code = error?.error?.code || error?.code;
-            const detailReason = error?.error?.reason || error?.reason;
-            const details = [
-              code ? `Code: ${code}` : null,
-              detailReason ? `Reason: ${detailReason}` : null,
-            ]
-              .filter(Boolean)
-              .join("\n");
-
-            reject(new Error(details ? `${description}\n${details}` : description));
+            reject(new Error(error?.message || "Payment failed"));
           });
       });
     } catch (error: any) {
-      console.error("🔸 Razorpay setup error:", error);
       throw error;
     }
   }, [address, createRazorpayOrder, hasItems, router, total]);
 
   const placeCodOrder = useCallback(async () => {
-    const user = auth.currentUser;
     if (!user) throw new Error("Not authenticated");
     if (!address) throw new Error("Please add a delivery address");
     if (!hasItems) throw new Error("Your cart is empty");
@@ -258,21 +237,12 @@ export default function CheckoutScreen() {
     const uid = await getUid();
     const buyerDocId = await ensureUserProfileDocId(uid);
 
-    // Fetch product store refs for grouping
-    const productIds = Array.from(
-      new Set(items.map((i) => String(i.productId))),
-    );
-    const productQuery = `*[_type == "miniStoreProduct" && _id in $ids]{
-      _id,
-      store->{ _id }
-    }`;
-    const productRows = await sanityClient.fetch<any[]>(productQuery, {
-      ids: productIds,
-    });
+    const productIds = Array.from(new Set(items.map((i) => String(i.productId))));
+    const productQuery = `*[_type == "miniStoreProduct" && _id in $ids]{ _id, store->{ _id } }`;
+    const productRows = await sanityClient.fetch<any[]>(productQuery, { ids: productIds });
     const productToStoreId = new Map<string, string>();
     for (const row of productRows || []) {
-      if (row?._id && row?.store?._id)
-        productToStoreId.set(String(row._id), String(row.store._id));
+      if (row?._id && row?.store?._id) productToStoreId.set(String(row._id), String(row.store._id));
     }
 
     const groups = new Map<string, typeof items>();
@@ -283,31 +253,23 @@ export default function CheckoutScreen() {
       groups.set(storeId, list);
     }
 
-    if (groups.has("unknown")) {
-      throw new Error(
-        "Some products are missing store info. Please try again.",
-      );
-    }
+    if (groups.has("unknown")) throw new Error("Some products are missing store info.");
 
     const customerName = address.customerName || user.displayName || "Customer";
     const customerEmail = user.email || "";
     if (!customerEmail) throw new Error("Missing customer email");
 
-    const createdIds: string[] = [];
     for (const [storeId, storeItems] of groups.entries()) {
-      const orderTotal = storeItems.reduce(
-        (sum, it) => sum + Number(it.price || 0) * Number(it.quantity || 1),
-        0,
-      );
+      const orderTotal = storeItems.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.quantity || 1), 0);
       const orderId = `MS-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
-      const doc = await sanityClient.create({
+      await sanityClient.create({
         _type: "miniStoreOrder",
-        store: { _type: "reference", _ref: storeId },
-        buyer: { _type: "reference", _ref: buyerDocId },
+        store: { _ref: storeId, _type: "reference" },
+        buyer: { _ref: buyerDocId, _type: "reference" },
         products: storeItems.map((it) => ({
           _type: "object",
-          product: { _type: "reference", _ref: String(it.productId) },
+          product: { _ref: String(it.productId), _type: "reference" },
           quantity: Number(it.quantity || 1),
           size: it.selectedSize || "",
         })),
@@ -325,12 +287,10 @@ export default function CheckoutScreen() {
         deliveryInstructions: address.deliveryInstructions || "",
         createdAt: new Date().toISOString(),
       });
-      createdIds.push(doc._id);
     }
 
     await clear();
-    return createdIds;
-  }, [address, clear, hasItems, items]);
+  }, [address, clear, hasItems, items, user]);
 
   const placeOrder = useCallback(async () => {
     if (placing) return;
@@ -341,273 +301,103 @@ export default function CheckoutScreen() {
         router.push("/order-confirmation");
         return;
       }
-
       await startRazorpay();
     } catch (e: any) {
       alert("Could not place order", e?.message || "Please try again.");
     } finally {
       setPlacing(false);
     }
-  }, [paymentMethod, placeCodOrder, placing, router, startRazorpay]);
+  }, [paymentMethod, placeCodOrder, placing, router, startRazorpay, alert]);
+
+  if (authLoading || !user) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
-    >
-      <View
-        style={[
-          styles.header,
-          { borderBottomColor: colors.border, backgroundColor: colors.card },
-        ]}
-      >
-        <TouchableOpacity
-          style={[styles.backButton, { backgroundColor: colors.background }]}
-          onPress={() => router.back()}
-        >
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.card }]}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <IconSymbol name="chevron.left" size={24} color={colors.icon} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>
-          Checkout
-        </Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Checkout</Text>
         <View style={styles.headerPlaceholder} />
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: footerPaddingBottom + 64 },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: footerPaddingBottom + 80 }]}>
         <View style={styles.sectionGroup}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Delivery Address
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Delivery Address</Text>
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.rowBetween}>
               <View style={styles.row}>
-                <IconSymbol
-                  name="location.fill"
-                  size={22}
-                  color={colors.icon}
-                />
-                <View>
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>
-                    {address?.customerName
-                      ? address.customerName
-                      : "No address saved"}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.cardSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    {address
-                      ? `${address.shippingAddress}, ${address.shippingCity} - ${address.shippingPincode}`
-                      : "Add your delivery address to continue"}
+                <IconSymbol name="location.fill" size={22} color={colors.icon} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>{address?.customerName || "No address saved"}</Text>
+                  <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
+                    {address ? `${address.shippingAddress}, ${address.shippingCity} - ${address.shippingPincode}` : "Add address"}
                   </Text>
                 </View>
               </View>
-              <TouchableOpacity
-                onPress={() => {
-                  router.push("/add-address");
-                }}
-              >
-                <Text style={[styles.linkText, { color: colors.tint }]}>
-                  {address ? "Change" : "Add"}
-                </Text>
+              <TouchableOpacity onPress={() => router.push("/add-address")}>
+                <Text style={[styles.linkText, { color: colors.tint }]}>{address ? "Change" : "Add"}</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
 
         <View style={styles.sectionGroup}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Payment Method
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Payment Method</Text>
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, padding: 0, overflow: 'hidden' }]}>
             <TouchableOpacity
-              style={[
-                styles.methodRow,
-                {
-                  borderColor: colors.border,
-                  backgroundColor:
-                    paymentMethod === "cod"
-                      ? `${colors.tint}15`
-                      : "transparent",
-                },
-              ]}
-              onPress={() => setPaymentMethod("cod")}
+              style={[styles.methodRow, paymentMethod === 'cod' && { backgroundColor: colors.tint + '10' }]}
+              onPress={() => setPaymentMethod('cod')}
             >
               <View style={styles.row}>
-                <IconSymbol
-                  name="arrow.left.arrow.right"
-                  size={22}
-                  color={colors.icon}
-                />
-                <View>
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>
-                    Cash on Delivery
-                  </Text>
-                  <Text
-                    style={[
-                      styles.cardSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Pay when you receive your order
-                  </Text>
-                </View>
+                <IconSymbol name="arrow.left.arrow.right" size={22} color={colors.icon} />
+                <Text style={[styles.cardTitle, { color: colors.text }]}>Cash on Delivery</Text>
               </View>
-              <IconSymbol
-                name={
-                  paymentMethod === "cod" ? "checkmark.circle" : "chevron.right"
-                }
-                size={18}
-                color={colors.tint}
-              />
+              <IconSymbol name={paymentMethod === 'cod' ? 'checkmark.circle.fill' : 'circle'} size={20} color={colors.tint} />
             </TouchableOpacity>
-
             <TouchableOpacity
-              style={[
-                styles.methodRow,
-                {
-                  borderColor: colors.border,
-                  backgroundColor:
-                    paymentMethod === "razorpay"
-                      ? `${colors.tint}15`
-                      : "transparent",
-                },
-              ]}
-              onPress={() => setPaymentMethod("razorpay")}
+              style={[styles.methodRow, paymentMethod === 'razorpay' && { backgroundColor: colors.tint + '10' }]}
+              onPress={() => setPaymentMethod('razorpay')}
             >
               <View style={styles.row}>
-                <IconSymbol
-                  name="creditcard.fill"
-                  size={22}
-                  color={colors.icon}
-                />
-                <View>
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>
-                    Razorpay
-                  </Text>
-                  <Text
-                    style={[
-                      styles.cardSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    UPI / Card / Netbanking
-                  </Text>
-                </View>
+                <IconSymbol name="creditcard.fill" size={22} color={colors.icon} />
+                <Text style={[styles.cardTitle, { color: colors.text }]}>Online Payment</Text>
               </View>
-              <IconSymbol
-                name={
-                  paymentMethod === "razorpay"
-                    ? "checkmark.circle"
-                    : "chevron.right"
-                }
-                size={18}
-                color={colors.tint}
-              />
+              <IconSymbol name={paymentMethod === 'razorpay' ? 'checkmark.circle.fill' : 'circle'} size={20} color={colors.tint} />
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.sectionGroup}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Order Items
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            {items.map((item) => (
-              <View
-                key={item.itemId}
-                style={[styles.itemRow, { borderBottomColor: colors.border }]}
-              >
-                <View style={styles.row}>
-                  <View
-                    style={[styles.itemBadge, { backgroundColor: colors.tint }]}
-                  >
-                    <Text style={styles.itemBadgeText}>{item.quantity}</Text>
-                  </View>
-                  <View style={styles.itemInfo}>
-                    <Text
-                      style={[styles.itemTitle, { color: colors.text }]}
-                      numberOfLines={1}
-                    >
-                      {item.title}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.itemSubtitle,
-                        { color: colors.textSecondary },
-                      ]}
-                    >
-                      ₹{Number(item.price || 0).toLocaleString("en-IN")}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={[styles.itemTotal, { color: colors.text }]}>
-                  ₹
-                  {(
-                    Number(item.price || 0) * Number(item.quantity || 1)
-                  ).toLocaleString("en-IN")}
-                </Text>
-              </View>
-            ))}
-          </View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Items</Text>
+          {items.map((item) => (
+            <View key={item.itemId} style={[styles.itemRow, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.itemTitle, { color: colors.text }]}>{item.title} x {item.quantity}</Text>
+              <Text style={[styles.itemTotal, { color: colors.text }]}>₹{(Number(item.price) * Number(item.quantity)).toLocaleString()}</Text>
+            </View>
+          ))}
         </View>
 
         <CartSummary subtotal={subtotal} total={total} />
       </ScrollView>
 
-      <View
-        style={[
-          styles.footer,
-          {
-            borderTopColor: colors.border,
-            backgroundColor: colors.card,
-            paddingBottom: footerPaddingBottom,
-          },
-        ]}
-      >
+      <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.card, paddingBottom: footerPaddingBottom }]}>
         <View>
-          <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>
-            Payable Amount
-          </Text>
-          <Text style={[styles.footerTotal, { color: colors.text }]}>
-            ₹{total.toLocaleString("en-IN")}
-          </Text>
+          <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>Total</Text>
+          <Text style={[styles.footerTotal, { color: colors.text }]}>₹{total.toLocaleString()}</Text>
         </View>
         <TouchableOpacity
           style={[styles.placeOrderButton, { backgroundColor: colors.tint }]}
-          onPress={() => {
-            if (!hasItems) return;
-            placeOrder();
-          }}
+          onPress={placeOrder}
           disabled={!hasItems || placing}
         >
-          <ThemedText style={styles.placeOrderText}>
-            {placing ? "Processing..." : "Place Order"}
-          </ThemedText>
-          <IconSymbol name="chevron.right" size={18} color="#FFFFFF" />
+          <ThemedText style={styles.placeOrderText}>{placing ? "Placing..." : "Place Order"}</ThemedText>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -615,171 +405,28 @@ export default function CheckoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    position: "relative",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  headerPlaceholder: {
-    width: 40,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    gap: 20,
-    paddingBottom: 76, // Temporary hardcoded value (Math.max(insets.bottom, 12) + 64)
-  },
-  sectionGroup: {
-    gap: 12,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
-    gap: 12,
-    width: "100%",
-    alignSelf: "stretch",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  rowBetween: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  cardSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    flexWrap: "wrap",
-  },
-  linkText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  itemRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    flexWrap: "wrap",
-  },
-  itemBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 4,
-  },
-  itemBadgeText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-  },
-  itemInfo: {
-    flex: 1,
-    marginRight: 12,
-    minWidth: 0,
-  },
-  itemTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    flexWrap: "wrap",
-    paddingRight: 8,
-  },
-  itemSubtitle: {
-    fontSize: 13,
-    marginTop: 2,
-    flexWrap: "wrap",
-  },
-  itemTotal: {
-    fontSize: 14,
-    fontWeight: "700",
-    minWidth: 80,
-    textAlign: "right",
-    flexShrink: 0,
-  },
-  methodRow: {
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-  },
-  footerLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-  },
-  footerTotal: {
-    fontSize: 20,
-    fontWeight: "800",
-    marginTop: 4,
-  },
-  placeOrderButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  placeOrderText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
+  container: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1 },
+  backButton: { padding: 8 },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  headerPlaceholder: { width: 40 },
+  scroll: { flex: 1 },
+  scrollContent: { padding: 16, gap: 24 },
+  sectionGroup: { gap: 12 },
+  sectionTitle: { fontSize: 16, fontWeight: '600' },
+  card: { padding: 16, borderRadius: 12, borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTitle: { fontSize: 15, fontWeight: '600' },
+  cardSubtitle: { fontSize: 13, marginTop: 4 },
+  linkText: { fontSize: 14, fontWeight: '600' },
+  methodRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1 },
+  itemTitle: { fontSize: 14, flex: 1 },
+  itemTotal: { fontSize: 14, fontWeight: '600' },
+  footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderTopWidth: 1 },
+  footerLabel: { fontSize: 12, fontWeight: '600' },
+  footerTotal: { fontSize: 20, fontWeight: '700' },
+  placeOrderButton: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 },
+  placeOrderText: { color: '#fff', fontWeight: '700' },
 });

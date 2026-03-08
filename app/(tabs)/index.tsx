@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-    Animated,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    View,
-    useWindowDimensions,
+  Animated,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -303,7 +303,13 @@ export default function HomeScreen() {
       {/* Floating Action Button */}
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: BRAND_THEME.primary }]}
-        onPress={() => router.push({ pathname: "/create-listing" } as any)}
+        onPress={() => {
+          if (!user) {
+            router.push("/(auth)/login");
+          } else {
+            router.push({ pathname: "/create-listing" } as any);
+          }
+        }}
         activeOpacity={0.8}
       >
         <IconSymbol name="tag.fill" size={24} color="#FFFFFF" />

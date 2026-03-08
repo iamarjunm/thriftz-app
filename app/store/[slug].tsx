@@ -10,15 +10,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Dimensions,
-    Image,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Dimensions,
+  Image,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -55,6 +55,25 @@ export default function StoreDetailScreen() {
     if (!store) return [];
     return allProducts.filter((product) => product.store?._id === store._id);
   }, [allProducts, store]);
+
+  const productsByCategory = useMemo(() => {
+    const grouped: Record<string, typeof storeProducts> = {};
+    const others: typeof storeProducts = [];
+
+    storeProducts.forEach(product => {
+      const cat = product.category;
+      if (cat && CATEGORY_MAP[cat] && cat !== 'other') {
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(product);
+      } else {
+        others.push(product);
+      }
+    });
+
+    return { grouped, others };
+  }, [storeProducts]);
+
+  const { grouped, others } = productsByCategory;
 
   const loading = storeLoading || productsLoading;
 
@@ -318,18 +337,68 @@ export default function StoreDetailScreen() {
         </View>
         <View style={styles.tabContent}>
           {activeTab === "products" && (
-            <View style={styles.productsGrid}>
+            <View style={styles.productsContainer}>
               {storeProducts.length > 0 ? (
-                storeProducts.map((product) => (
-                  <View key={product._id} style={styles.productCardWrapper}>
-                    <ProductCard
-                      product={product}
-                      onPress={() =>
-                        router.push(`/product/mini/${product._id}`)
-                      }
-                    />
-                  </View>
-                ))
+                <>
+                  {/* Categorized Carousels */}
+                  {Object.entries(grouped).map(([catId, products]) => (
+                    <View key={catId} style={styles.categorySection}>
+                      <View style={styles.categoryHeader}>
+                        <Text style={[styles.categoryTitle, { color: colors.text }]}>
+                          {CATEGORY_MAP[catId]}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => router.push(`/store/category/${slug}/${catId}`)}
+                        >
+                          <Text style={[styles.viewAllText, { color: colors.tint }]}>View All</Text>
+                        </TouchableOpacity>
+                      </View>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.carouselContent}
+                      >
+                        {products.map((product) => (
+                          <View key={product._id} style={styles.carouselCardWrapper}>
+                            <ProductCard
+                              product={product}
+                              onPress={() =>
+                                router.push(`/product/mini/${product._id}`)
+                              }
+                            />
+                          </View>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  ))}
+                  {/* Others Section */}
+                  {others.length > 0 && (
+                    <View style={styles.categorySection}>
+                      <View style={styles.categoryHeader}>
+                        <Text style={[styles.categoryTitle, { color: colors.text }]}>
+                          Others
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => router.push(`/store/category/${slug}/other`)}
+                        >
+                          <Text style={[styles.viewAllText, { color: colors.tint }]}>View All</Text>
+                        </TouchableOpacity>
+                      </View>
+                      <View style={styles.othersGrid}>
+                        {others.map((product) => (
+                          <View key={product._id} style={styles.productCardWrapper}>
+                            <ProductCard
+                              product={product}
+                              onPress={() =>
+                                router.push(`/product/mini/${product._id}`)
+                              }
+                            />
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+                </>
               ) : (
                 <View style={styles.emptyState}>
                   <IconSymbol
@@ -350,7 +419,7 @@ export default function StoreDetailScreen() {
             </View>
           )}
           {activeTab === "reviews" && (
-            <StoreReviewsSection 
+            <StoreReviewsSection
               storeId={store._id}
               storeName={store.name}
               showWriteReviewButton={true}
@@ -517,8 +586,37 @@ const styles = StyleSheet.create({
     right: 0,
     height: 2,
   },
-  tabContent: { paddingTop: 16 },
-  productsGrid: {
+  tabContent: { paddingTop: 0 },
+  productsContainer: {
+    paddingBottom: 40,
+  },
+  categorySection: {
+    marginBottom: 24,
+    paddingTop: 16,
+  },
+  categoryHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  categoryTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  carouselContent: {
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  carouselCardWrapper: {
+    width: width * 0.45,
+  },
+  othersGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     paddingHorizontal: 8,

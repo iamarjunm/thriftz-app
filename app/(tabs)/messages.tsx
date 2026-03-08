@@ -1,7 +1,7 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useUnreadMessages } from "@/contexts/UnreadMessagesContext";
 import { auth } from "@/lib/firebase";
@@ -125,7 +125,7 @@ export default function MessagesScreen() {
     });
 
     // Refresh unread count in context
-    refreshUnread().catch(() => {});
+    refreshUnread().catch(() => { });
   }, [authUser, refreshUnread]);
 
   useEffect(() => {
@@ -147,7 +147,7 @@ export default function MessagesScreen() {
       // Refresh immediately when tab gains focus
       setLoading(true);
       fetchConversations()
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setLoading(false));
 
       const u = auth.currentUser;
@@ -164,13 +164,13 @@ export default function MessagesScreen() {
         await joinUserRoom(u.uid);
 
         const onConversationUpdated = () => {
-          fetchConversations().catch(() => {});
-          refreshUnread().catch(() => {});
+          fetchConversations().catch(() => { });
+          refreshUnread().catch(() => { });
         };
         const onNewConversation = () => {
           // Reload immediately when a new conversation is created
-          fetchConversations().catch(() => {});
-          refreshUnread().catch(() => {});
+          fetchConversations().catch(() => { });
+          refreshUnread().catch(() => { });
         };
         s.on("conversation-updated", onConversationUpdated);
         s.on("new-conversation", onNewConversation);
@@ -181,7 +181,7 @@ export default function MessagesScreen() {
           s.off("conversation-updated", onConversationUpdated);
           s.off("new-conversation", onNewConversation);
         };
-      })().catch(() => {});
+      })().catch(() => { });
 
       return () => {
         mounted = false;
@@ -195,7 +195,7 @@ export default function MessagesScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchConversations().catch(() => {});
+    await fetchConversations().catch(() => { });
     setRefreshing(false);
   }, [fetchConversations]);
 
@@ -261,10 +261,16 @@ export default function MessagesScreen() {
                 Sign in to chat
               </ThemedText>
               <ThemedText
-                style={[styles.emptyText, { color: colors.textSecondary }]}
+                style={[styles.emptyText, { color: colors.textSecondary, marginBottom: 20 }]}
               >
                 Messages are available after signing in.
               </ThemedText>
+              <TouchableOpacity
+                style={[styles.signInButton, { backgroundColor: colors.tint }]}
+                onPress={() => router.push("/(auth)/login")}
+              >
+                <ThemedText style={styles.signInButtonText}>Sign In</ThemedText>
+              </TouchableOpacity>
             </View>
           ) : filtered.length === 0 ? (
             <View style={styles.emptyState}>
@@ -305,7 +311,7 @@ export default function MessagesScreen() {
                       params: { conversationId: c.conversationId },
                     });
                     // Refresh unread counts after navigation
-                    setTimeout(() => refreshUnread().catch(() => {}), 500);
+                    setTimeout(() => refreshUnread().catch(() => { }), 500);
                   }}
                 >
                   <View style={styles.avatarContainer}>
@@ -499,5 +505,15 @@ const styles = StyleSheet.create({
   },
   messagePreview: {
     fontSize: 14,
+  },
+  signInButton: {
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 24,
+  },
+  signInButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
   },
 });

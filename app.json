@@ -11,7 +11,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.thriftzapp",
       "googleServicesFile": "./GoogleService-Info.plist",
-      "buildNumber": "7",
+      "buildNumber": "9",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Thriftz needs access to your camera so you can take photos of items you want to sell or lend.",
@@ -19,7 +19,7 @@
       }
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/thriftz.png"
@@ -35,6 +35,8 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
+      "expo-dev-client",
       [
         "expo-splash-screen",
         {

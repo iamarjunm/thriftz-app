@@ -56,6 +56,9 @@ const MAPPING = {
   'bolt.fill': 'flash-on',
   'flag.fill': 'flag',
   'nosign': 'block',
+  'circle': 'radio-button-unchecked',
+  'checkmark.circle.fill': 'check-circle',
+  'xmark': 'close',
 } as const;
 
 export type IconSymbolName = keyof typeof MAPPING;

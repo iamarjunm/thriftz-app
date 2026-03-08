@@ -68,7 +68,7 @@ function RootLayoutNav() {
     const inAuthGroup = segments[0] === "(auth)";
 
     if (!user && !inAuthGroup) {
-      // Redirect to login if not authenticated
+      // Redirect to login if not authenticated and not in auth group
       router.replace("/(auth)/login");
     } else if (user && inAuthGroup) {
       // Redirect to tabs if authenticated and in auth group

@@ -35,7 +35,7 @@ export default function LoginScreen() {
     isError: false,
   });
 
-  const { signIn } = useAuth();
+  const { signIn, signInAnonymously } = useAuth();
 
   // Get screen dimensions for responsive design
   const { width, height } = Dimensions.get('window');
@@ -267,6 +267,23 @@ export default function LoginScreen() {
     }
   };
 
+  const handleGuestLogin = async () => {
+    setLoading(true);
+    try {
+      await signInAnonymously();
+      router.replace("/(tabs)");
+    } catch (error) {
+      setModalConfig({
+        visible: true,
+        title: "Guest Login Failed",
+        message: error instanceof Error ? error.message : "Please try again",
+        isError: true,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       {/* Liquid Background */}
@@ -483,6 +500,15 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </Link>
           </View>
+
+          {/* Guest Login */}
+          <TouchableOpacity
+            style={styles.guestButton}
+            onPress={handleGuestLogin}
+            disabled={loading}
+          >
+            <ThemedText style={styles.guestButtonText}>View as Guest</ThemedText>
+          </TouchableOpacity>
         </View>
 
         <SuccessModal
@@ -650,6 +676,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#007AFF",
     fontWeight: "600",
+    fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
+  },
+  guestButton: {
+    marginTop: 24,
+    alignItems: "center",
+  },
+  guestButtonText: {
+    fontSize: 15,
+    color: "#666",
+    fontWeight: "500",
+    textDecorationLine: "underline",
     fontFamily: Platform.OS === 'ios' ? 'Avenir Next' : 'Montserrat',
   },
   forgotPasswordContainer: {

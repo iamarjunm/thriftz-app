@@ -3,7 +3,6 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useMiniStores } from "@/hooks/useMiniStores";
 import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -31,43 +30,11 @@ export function FeaturedStores() {
   const { colors } = useTheme();
   const { stores, loading } = useMiniStores();
 
-  const scrollRef = useRef<ScrollView | null>(null);
-  const [contentWidth, setContentWidth] = useState(0);
-  const [containerWidth, setContainerWidth] = useState(0);
-  const offsetRef = useRef(0);
-
-  // Show only premium stores, sorted by product count or rating
-  const featuredStores = useMemo(
-    () =>
-      stores
-        .filter((store) => store.subscriptionPlan === "premium")
-        .sort((a, b) => (b.productCount || 0) - (a.productCount || 0))
-        .slice(0, 6),
-    [stores],
-  );
-
-  useEffect(() => {
-    if (loading) return;
-    if (!featuredStores.length) return;
-    if (!contentWidth || !containerWidth) return;
-
-    const maxOffset = Math.max(0, contentWidth - containerWidth);
-    if (maxOffset <= 0) return;
-
-    const id = setInterval(() => {
-      const next = offsetRef.current + 0.6;
-      offsetRef.current = next >= maxOffset ? 0 : next;
-      scrollRef.current?.scrollTo({ x: offsetRef.current, animated: false });
-    }, 16);
-
-    return () => clearInterval(id);
-  }, [containerWidth, contentWidth, featuredStores.length, loading]);
-
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>
-          ✨ Featured Stores
+          Stores Near You
         </Text>
         <TouchableOpacity onPress={() => router.push("/all-stores")}>
           <Text style={[styles.seeAll, { color: colors.tint }]}>View All</Text>
@@ -78,10 +45,10 @@ export function FeaturedStores() {
         <View style={styles.loadingContainer}>
           <ThriftzLoader size="small" />
         </View>
-      ) : !featuredStores.length ? (
+      ) : !stores.length ? (
         <View style={styles.emptyContainer}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            No featured stores found
+            No stores found near you
           </Text>
         </View>
       ) : (
@@ -90,7 +57,7 @@ export function FeaturedStores() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.storesContainer}
         >
-          {featuredStores.map((store) => (
+          {stores.map((store) => (
             <View key={store._id} style={styles.storeCardWrapper}>
               <StoreCard
                 id={store._id}

@@ -22,45 +22,43 @@ export function useFilteredProducts(
 
     // Sort products
     const sorted = [...filtered].sort((a, b) => {
-      // Always prioritize boosted products first
+      // 1. Always prioritize boosted products first
       if (a.boosted && !b.boosted) return -1;
       if (!a.boosted && b.boosted) return 1;
 
-      // Then apply the selected sort
+      // If both are boosted, sort by boost date (most recent first)
+      if (a.boosted && b.boosted) {
+        return (
+          new Date(b.boostedAt || 0).getTime() -
+          new Date(a.boostedAt || 0).getTime()
+        );
+      }
+
+      // 2. Then apply the selected sort
       switch (sortBy) {
         case "recent":
-          // Sort by creation date (newest first)
           return (
             new Date(b._createdAt || 0).getTime() -
             new Date(a._createdAt || 0).getTime()
           );
 
         case "popular":
-          // Products with store rating (orders/reviews) come first, then randomize the rest
-          const ratingA = a.store?.rating || 0;
-          const ratingB = b.store?.rating || 0;
+          // Use store rating and review count as popularity proxies
+          const scoreA = (a.store?.rating || 0) * 10 + (a.stock > 0 ? 1 : 0);
+          const scoreB = (b.store?.rating || 0) * 10 + (b.stock > 0 ? 1 : 0);
+          return scoreB - scoreA;
 
-          // Both have ratings - prioritize higher rating
-          if (ratingA > 0 && ratingB > 0) {
-            return ratingB - ratingA;
-          }
+        case "price-low": {
+          const priceA = a.discountedPrice || a.price;
+          const priceB = b.discountedPrice || b.price;
+          return priceA - priceB;
+        }
 
-          // One has rating, one doesn't - rated product comes first
-          if (ratingA > 0 && ratingB === 0) return -1;
-          if (ratingA === 0 && ratingB > 0) return 1;
-
-          // Neither has ratings - randomize
-          return Math.random() - 0.5;
-
-        case "price-low":
-          const priceLowA = a.discountedPrice || a.price;
-          const priceLowB = b.discountedPrice || b.price;
-          return priceLowA - priceLowB;
-
-        case "price-high":
-          const priceHighA = a.discountedPrice || a.price;
-          const priceHighB = b.discountedPrice || b.price;
-          return priceHighB - priceHighA;
+        case "price-high": {
+          const priceA = a.discountedPrice || a.price;
+          const priceB = b.discountedPrice || b.price;
+          return priceB - priceA;
+        }
 
         default:
           return 0;

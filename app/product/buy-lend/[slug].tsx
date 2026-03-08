@@ -1,4 +1,5 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -6,12 +7,11 @@ import {
   useProductBySlug,
   useProductListings,
 } from "@/hooks/useProductListings";
-import { auth } from "@/lib/firebase";
 import { getImageUrl } from "@/lib/sanity";
 import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Image, Modal, ScrollView, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -28,12 +28,14 @@ const CONDITION_MAP = {
 export default function BuyLendProductScreen() {
   const { alert } = useCustomAlert();
   const router = useRouter();
+  const { user: authUser } = useAuth();
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const { colors, isDark } = useTheme();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const insets = useSafeAreaInsets();
 
   const [startingChat, setStartingChat] = useState(false);
+  const [imagePreviewVisible, setImagePreviewVisible] = useState(false);
 
   const { product, loading, error } = useProductBySlug(slug || "");
   const { products: allProducts } = useProductListings();
@@ -123,14 +125,13 @@ export default function BuyLendProductScreen() {
       return;
     }
 
-    const user = auth.currentUser;
-    if (!user?.uid) {
+    if (!authUser || authUser.isAnonymous) {
       alert("Sign in required", "Please sign in to message the seller.");
       router.push("/(auth)/login");
       return;
     }
 
-    if (String(user.uid) === sellerUid) {
+    if (String(authUser.uid) === sellerUid) {
       alert("Notice", "This is your own listing.");
       return;
     }
@@ -143,7 +144,7 @@ export default function BuyLendProductScreen() {
 
     setStartingChat(true);
     try {
-      const token = await user.getIdToken();
+      const token = await authUser.getIdToken();
       const res = await fetch(`${base}/create-conversation`, {
         method: "POST",
         headers: {
@@ -151,7 +152,7 @@ export default function BuyLendProductScreen() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          participants: [String(user.uid), sellerUid],
+          participants: [String(authUser.uid), sellerUid],
           productId: product._id,
           type: "product",
         }),
@@ -336,11 +337,16 @@ export default function BuyLendProductScreen() {
           ]}
         >
           {imageUrl ? (
-            <Image
-              source={{ uri: imageUrl }}
-              style={styles.productImage}
-              resizeMode="cover"
-            />
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => setImagePreviewVisible(true)}
+            >
+              <Image
+                source={{ uri: imageUrl }}
+                style={styles.productImage}
+                resizeMode="cover"
+              />
+            </TouchableOpacity>
           ) : (
             <View style={styles.mediaPlaceholder}>
               <IconSymbol
@@ -781,6 +787,30 @@ export default function BuyLendProductScreen() {
           )}
         </TouchableOpacity>
       </View>
+
+      {/* Full-screen Image Preview Modal */}
+      <Modal
+        visible={imagePreviewVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setImagePreviewVisible(false)}
+      >
+        <View style={styles.modalBackground}>
+          <TouchableOpacity
+            style={styles.modalCloseButton}
+            onPress={() => setImagePreviewVisible(false)}
+          >
+            <IconSymbol name="xmark" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+          {imageUrl && (
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.fullImage}
+              resizeMode="contain"
+            />
+          )}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -798,6 +828,26 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 16,
     fontWeight: "500",
+  },
+  imageButton: {
+    // No fixed height here to allow child Image to determine height
+  },
+  modalBackground: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.9)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalCloseButton: {
+    position: "absolute",
+    top: 50,
+    right: 20,
+    zIndex: 10,
+    padding: 10,
+  },
+  fullImage: {
+    width: "100%",
+    height: "100%",
   },
   header: {
     position: "absolute",
@@ -847,6 +897,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginBottom: 20,
     position: "relative",
+    minHeight: 300,
   },
   productImage: {
     width: "100%",

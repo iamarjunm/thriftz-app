@@ -1,6 +1,6 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { sanityClient } from "@/lib/sanity";
 import { useFocusEffect } from "@react-navigation/native";
@@ -22,10 +22,16 @@ type Listing = {
 };
 
 export default function MyListingsScreen() {
-  const { alert } = useCustomAlert();
+  const { user, loading: authLoading } = useAuth();
+  const alert = useCustomAlert().alert;
   const router = useRouter();
   const { colors } = useTheme();
-  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/(auth)/login");
+    }
+  }, [user, authLoading, router]);
 
   const [items, setItems] = useState<Listing[]>([]);
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
@@ -63,14 +69,18 @@ export default function MyListingsScreen() {
   }, [user?.uid]);
 
   useEffect(() => {
-    setLoading(true);
-    fetchListings().finally(() => setLoading(false));
-  }, [fetchListings]);
+    if (user) {
+      setLoading(true);
+      fetchListings().finally(() => setLoading(false));
+    }
+  }, [fetchListings, user]);
 
   useFocusEffect(
     useCallback(() => {
-      fetchListings().catch(() => {});
-    }, [fetchListings]),
+      if (user) {
+        fetchListings().catch(() => { });
+      }
+    }, [fetchListings, user]),
   );
 
   const onRefresh = useCallback(async () => {
@@ -101,7 +111,7 @@ export default function MyListingsScreen() {
         },
       ],
     );
-  }, []);
+  }, [alert]);
 
   const navigateToMarket = useCallback(
     (listing: Listing) => {
@@ -109,6 +119,14 @@ export default function MyListingsScreen() {
     },
     [router],
   );
+
+  if (authLoading || !user) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView
@@ -149,16 +167,7 @@ export default function MyListingsScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
-          {!user ? (
-            <View style={styles.center}>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                Sign in to view listings
-              </Text>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                Your product listings will appear here.
-              </Text>
-            </View>
-          ) : items.length === 0 ? (
+          {items.length === 0 ? (
             <View style={styles.center}>
               <IconSymbol name="tag.fill" size={52} color={colors.border} />
               <Text style={[styles.emptyTitle, { color: colors.text }]}>
@@ -285,7 +294,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: 18, fontWeight: "800" },
   emptyText: { fontSize: 13, textAlign: "center" },
-  card: { borderWidth: 1, borderRadius: 16, padding: 14 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center' },
   rowWithAvatar: {
     flexDirection: "row",
     alignItems: "center",
