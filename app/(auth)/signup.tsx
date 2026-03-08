@@ -30,7 +30,7 @@ interface College {
 export default function SignupScreen() {
   const { signUp } = useAuth();
   const router = useRouter();
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
 
   // Get screen dimensions for responsive design
   const { width, height } = Dimensions.get("window");
@@ -99,7 +99,7 @@ export default function SignupScreen() {
         setColleges(data || []);
       } catch (err) {
         console.error("Error fetching colleges:", err);
-        alert("Error", "Failed to load colleges");
+        showAlert("Error", "Failed to load colleges");
       } finally {
         setLoadingColleges(false);
       }
@@ -184,42 +184,42 @@ export default function SignupScreen() {
   const handleSignup = async () => {
     // Validate required fields
     if (!selectedCollege) {
-      alert("Error", "Please select your college");
+      showAlert("Error", "Please select your college");
       return;
     }
 
     if (!name.trim()) {
-      alert("Error", "Please enter your full name");
+      showAlert("Error", "Please enter your full name");
       return;
     }
 
     if (!email.trim()) {
-      alert("Error", "Please enter your email (without domain)");
+      showAlert("Error", "Please enter your email (without domain)");
       return;
     }
 
     if (!password) {
-      alert("Error", "Please enter a password");
+      showAlert("Error", "Please enter a password");
       return;
     }
 
     if (!confirmPassword) {
-      alert("Error", "Please confirm your password");
+      showAlert("Error", "Please confirm your password");
       return;
     }
 
     if (password !== confirmPassword) {
-      alert("Error", "Passwords do not match");
+      showAlert("Error", "Passwords do not match");
       return;
     }
 
     if (password.length < 6) {
-      alert("Error", "Password must be at least 6 characters");
+      showAlert("Error", "Password must be at least 6 characters");
       return;
     }
 
     if (!validateEmailDomain(email, selectedCollege)) {
-      alert("Error", "Please enter a valid email for your college");
+      showAlert("Error", "Please enter a valid email for your college");
       return;
     }
 
@@ -243,7 +243,7 @@ export default function SignupScreen() {
       );
 
       console.log("✅ Signup completed successfully, redirecting to login...");
-      alert("Account Created", "Your account has been created successfully. Please login with your new credentials.", [
+      showAlert("Account Created", "Your account has been created successfully. Please login with your new credentials.", [
         {
           text: "Login",
           onPress: () => router.replace("/(auth)/login"),
@@ -253,7 +253,7 @@ export default function SignupScreen() {
       console.error("❌ Signup error caught:", error);
       const errorMessage =
         error instanceof Error ? error.message : "Please try again";
-      alert("Signup Failed", errorMessage);
+      showAlert("Signup Failed", errorMessage);
     } finally {
       setLoading(false);
     }

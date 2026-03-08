@@ -12,7 +12,7 @@ module.exports = {
             "supportsTablet": true,
             "bundleIdentifier": "com.anonymous.thriftzapp",
             "googleServicesFile": "./GoogleService-Info.plist",
-            "buildNumber": "10",
+            "buildNumber": "12",
             "infoPlist": {
                 "ITSAppUsesNonExemptEncryption": false,
                 "NSCameraUsageDescription": "Thriftz needs access to your camera so you can take photos of items you want to sell or lend.",
@@ -21,7 +21,7 @@ module.exports = {
             }
         },
         "android": {
-            "versionCode": 4,
+            "versionCode": 12,
             "adaptiveIcon": {
                 "backgroundColor": "#FFFFFF",
                 "foregroundImage": "./assets/thriftz.png"

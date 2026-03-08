@@ -11,7 +11,7 @@ const WHATSAPP_E164 = '+917204185491';
 const INSTAGRAM_HANDLE = 'thriftz.marketplace';
 
 export default function StartMiniStoreScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -71,7 +71,7 @@ export default function StartMiniStoreScreen() {
     const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Mini Store Enquiry')}`;
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      alert('No email app found', SUPPORT_EMAIL);
+      showAlert('No email app found', SUPPORT_EMAIL);
       return;
     }
     Linking.openURL(url);
@@ -84,7 +84,7 @@ export default function StartMiniStoreScreen() {
 
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      alert('WhatsApp not available', 'Please install WhatsApp or contact us via email.');
+      showAlert('WhatsApp not available', 'Please install WhatsApp or contact us via email.');
       return;
     }
     Linking.openURL(url);
@@ -94,7 +94,7 @@ export default function StartMiniStoreScreen() {
     const url = `https://www.instagram.com/${INSTAGRAM_HANDLE}`;
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      alert('Instagram not available', `Please visit instagram.com/${INSTAGRAM_HANDLE}`);
+      showAlert('Instagram not available', `Please visit instagram.com/${INSTAGRAM_HANDLE}`);
       return;
     }
     Linking.openURL(url);

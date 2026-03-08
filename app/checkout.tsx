@@ -40,7 +40,7 @@ async function ensureUserProfileDocId(uid: string) {
   );
   if (existing?._id) return existing._id;
 
-  const created = await sanityClient.create({
+  const created = await sanityCreate({
     _type: "userProfile",
     uid,
     fullName: auth.currentUser?.displayName || "User",
@@ -58,7 +58,7 @@ async function ensureUserProfileDocId(uid: string) {
 
 export default function CheckoutScreen() {
   const { user, loading: authLoading } = useAuth();
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -302,7 +302,7 @@ export default function CheckoutScreen() {
       }
       await startRazorpay();
     } catch (e: any) {
-      alert("Could not place order", e?.message || "Please try again.");
+      showAlert("Could not place order", e?.message || "Please try again.");
     } finally {
       setPlacing(false);
     }

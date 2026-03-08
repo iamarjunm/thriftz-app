@@ -32,7 +32,7 @@ type TimelineItem = {
 };
 
 export default function AboutThriftzScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const router = useRouter();
   const { colors, isDark } = useTheme();
 
@@ -158,7 +158,7 @@ export default function AboutThriftzScreen() {
     if (!url) return;
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      alert('Cannot open link', url);
+      showAlert('Cannot open link', url);
       return;
     }
     Linking.openURL(url);
@@ -235,7 +235,7 @@ export default function AboutThriftzScreen() {
             <TouchableOpacity
               style={[styles.joinBtn, { backgroundColor: isDark ? '#FFFFFF' : '#FFFFFF' }]}
               activeOpacity={0.85}
-              onPress={() => alert('Join Thriftz', 'We will add openings here soon!')}
+              onPress={() => showAlert('Join Thriftz', 'We will add openings here soon!')}
             >
               <Text style={[styles.joinBtnText, { color: colors.tint }]}>View Openings</Text>
             </TouchableOpacity>

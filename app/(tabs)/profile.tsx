@@ -16,7 +16,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 
 export default function ProfileScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const { user, signOut } = useAuth();
   const { theme, themeMode, colors, isDark, setThemeMode } = useTheme();
   const [sanityName, setSanityName] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export default function ProfileScreen() {
   );
 
   const handleSignOut = async () => {
-    alert("Sign Out", "Are you sure you want to sign out?", [
+    showAlert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
@@ -82,7 +82,7 @@ export default function ProfileScreen() {
   };
 
   const handleDeleteAccount = () => {
-    alert(
+    showAlert(
       "Delete Account",
       "Are you sure you want to permanently delete your account? This action cannot be undone and all your data will be cleared within 90 days.",
       [
@@ -130,7 +130,7 @@ export default function ProfileScreen() {
   };
 
   const handleResetOnboarding = async () => {
-    alert(
+    showAlert(
       "Reset Onboarding",
       "This will show the onboarding screens again when you restart the app. Continue?",
       [

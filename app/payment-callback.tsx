@@ -63,7 +63,7 @@ async function ensureUserProfileDocId(uid: string) {
 }
 
 export default function PaymentCallbackScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const { cart, clear } = useCart();
@@ -327,7 +327,7 @@ export default function PaymentCallbackScreen() {
           <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.tint }]}
             onPress={() => {
-              alert(
+              showAlert(
                 "Payment not completed",
                 "You can try again from checkout.",
               );

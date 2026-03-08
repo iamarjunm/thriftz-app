@@ -26,7 +26,7 @@ const CONDITION_MAP = {
 } as const;
 
 export default function BuyLendProductScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { user: authUser } = useAuth();
   const { slug } = useLocalSearchParams<{ slug?: string }>();

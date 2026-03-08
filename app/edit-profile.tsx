@@ -47,18 +47,25 @@ async function uploadProfileImage(uri: string) {
     body: formData,
     headers: {
       "Accept": "application/json",
-      "Content-Type": "multipart/form-data",
     },
   });
 
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Profile image upload failed");
+  const responseText = await response.text();
+  let data;
+  try {
+    data = JSON.parse(responseText);
+  } catch (e) {
+    console.error("🔸 Failed to parse profile upload response:", responseText.substring(0, 100));
+    throw new Error(`Server returned non-JSON response (${response.status}).`);
+  }
+
+  if (!response.ok) throw new Error(data.error || `Profile image upload failed (${response.status})`);
 
   return data.asset;
 }
 
 export default function EditProfileScreen() {
-  const { alert: showAlert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

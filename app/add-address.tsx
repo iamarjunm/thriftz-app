@@ -22,7 +22,7 @@ type ShippingAddress = {
 };
 
 export default function AddAddressScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -79,7 +79,7 @@ export default function AddAddressScreen() {
 
   const save = useCallback(async () => {
     if (!canSave) {
-      alert("Incomplete address", "Please fill all required fields.");
+      showAlert("Incomplete address", "Please fill all required fields.");
       return;
     }
     setLoading(true);
@@ -104,7 +104,7 @@ export default function AddAddressScreen() {
 
       router.back();
     } catch (e: any) {
-      alert("Failed to save", e?.message || "Please try again.");
+      showAlert("Failed to save", e?.message || "Please try again.");
     } finally {
       setLoading(false);
     }

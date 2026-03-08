@@ -5,6 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
 import { createUserProfile, sanityClient, sanityCreate } from "@/lib/sanity";
 import Constants from "expo-constants";
+import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
@@ -44,7 +45,7 @@ const CONDITION_OPTIONS = [
 
 export default function CreateListingScreen() {
   const { user, loading: authLoading } = useAuth();
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -107,13 +108,16 @@ export default function CreateListingScreen() {
 
     return Number(rentalAmount) >= 0 && String(rentalAmount).trim().length > 0;
   }, [description, images.length, listingType, price, rentalAmount, title]);
-
   const compressImage = async (uri: string): Promise<string> => {
     try {
-      // For now, just return the original URI
-      // Image compression will be added later
-      console.log("🔸 Using original image (compression disabled for now)");
-      return uri;
+      console.log("🔸 Compressing image...");
+      const result = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: 1200 } }], // Resize to max 1200px width (maintaining aspect ratio)
+        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      console.log("🔸 Compression complete:", result.uri);
+      return result.uri;
     } catch (error) {
       console.error("🔸 Image processing failed:", error);
       return uri;
@@ -124,7 +128,7 @@ export default function CreateListingScreen() {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        alert(
+        showAlert(
           "Permission required",
           "Please allow photo access to add images.",
         );
@@ -155,7 +159,7 @@ export default function CreateListingScreen() {
           processedUris.push(compressedUri);
         } catch (error) {
           console.error("🔸 Failed to process image:", error);
-          alert(
+          showAlert(
             "Image Processing Error",
             `Failed to process image: ${asset.fileName || "Unknown file"}. The image might be corrupted or in an unsupported format.`,
           );
@@ -168,7 +172,7 @@ export default function CreateListingScreen() {
           return next;
         });
 
-        alert(
+        showAlert(
           "Images Added",
           `Successfully added ${processedUris.length} image${processedUris.length > 1 ? "s" : ""}`,
           processedUris.length < assets.length
@@ -178,7 +182,7 @@ export default function CreateListingScreen() {
       }
     } catch (e: any) {
       console.error("🔸 Image picker error:", e);
-      alert(
+      showAlert(
         "Image Picker Error",
         e?.message || "Failed to open image picker. Please try again.",
       );
@@ -224,12 +228,19 @@ export default function CreateListingScreen() {
           body: formData,
           headers: {
             "Accept": "application/json",
-            "Content-Type": "multipart/form-data",
           },
         });
 
-        const uploadJson = await uploadRes.json();
-        if (!uploadRes.ok) throw new Error(uploadJson.error || "Upload failed");
+        const responseText = await uploadRes.text();
+        let uploadJson;
+        try {
+          uploadJson = JSON.parse(responseText);
+        } catch (e) {
+          console.error("🔸 Failed to parse upload response:", responseText.substring(0, 100));
+          throw new Error(`Server returned non-JSON response (${uploadRes.status}). Please check server logs.`);
+        }
+
+        if (!uploadRes.ok) throw new Error(uploadJson.error || `Upload failed (${uploadRes.status})`);
 
         console.log("🔸 Upload success, asset ID:", uploadJson.asset._id);
         return { _id: uploadJson.asset._id, url: uploadJson.asset.url };
@@ -259,12 +270,12 @@ export default function CreateListingScreen() {
   const submit = useCallback(async () => {
     // Validation checks with specific error messages
     if (!title.trim()) {
-      alert("Missing Title", "Please add a title for your listing.");
+      showAlert("Missing Title", "Please add a title for your listing.");
       return;
     }
 
     if (title.trim().length < 5) {
-      alert(
+      showAlert(
         "Title Too Short",
         "Title must be at least 5 characters long.",
       );
@@ -272,7 +283,7 @@ export default function CreateListingScreen() {
     }
 
     if (!description.trim()) {
-      alert(
+      showAlert(
         "Missing Description",
         "Please add a description for your listing.",
       );
@@ -280,7 +291,7 @@ export default function CreateListingScreen() {
     }
 
     if (description.trim().length < 20) {
-      alert(
+      showAlert(
         "Description Too Short",
         "Description must be at least 20 characters long.",
       );
@@ -288,12 +299,12 @@ export default function CreateListingScreen() {
     }
 
     if (images.length === 0) {
-      alert("No Images", "Please add at least 1 image to your listing.");
+      showAlert("No Images", "Please add at least 1 image to your listing.");
       return;
     }
 
     if (listingType === "sell" && (!price || Number(price) <= 0)) {
-      alert(
+      showAlert(
         "Invalid Price",
         "Please enter a valid price greater than 0.",
       );
@@ -304,7 +315,7 @@ export default function CreateListingScreen() {
       listingType === "lend" &&
       (!rentalAmount || Number(rentalAmount) <= 0)
     ) {
-      alert(
+      showAlert(
         "Invalid Rental Rate",
         "Please enter a valid rental rate greater than 0.",
       );
@@ -351,7 +362,7 @@ export default function CreateListingScreen() {
 
       if (uploadErrors.length > 0) {
         console.warn("🔸 Some images failed to upload:", uploadErrors);
-        alert(
+        showAlert(
           "Partial Upload Success",
           `Successfully uploaded ${uploaded.length} of ${images.length} images. ${uploadErrors.length > 0 ? "Some images failed: " + uploadErrors.join(", ") : ""}`,
           [{ text: "Continue", style: "default" }],
@@ -412,7 +423,7 @@ export default function CreateListingScreen() {
       const result = await sanityCreate("productListing", doc);
       console.log("🔸 Sanity create result:", result);
 
-      alert(
+      showAlert(
         "Success!",
         "Your listing has been successfully published and is now live on the marketplace.",
         [
@@ -436,7 +447,7 @@ export default function CreateListingScreen() {
       router.back();
     } catch (e: any) {
       console.error("🔹 Create listing error:", e);
-      alert("Create listing failed", e?.message || "Please try again");
+      showAlert("Create listing failed", e?.message || "Please try again");
     } finally {
       setLoading(false);
       isSubmittingRef.current = false;

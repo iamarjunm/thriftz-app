@@ -19,7 +19,7 @@ export default function PublicProfileScreen() {
   const { uid } = useLocalSearchParams();
   const router = useRouter();
   const { colors, isDark } = useTheme();
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomAlert();
 
   const [profile, setProfile] = useState<any>(null);
   const [stats, setStats] = useState<UserStats>({ totalListings: 0, keptInCirculation: 0, sellerLevel: 'Starter Seller' });

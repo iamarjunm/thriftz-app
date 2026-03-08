@@ -22,7 +22,7 @@ import {
 } from "react-native-safe-area-context";
 
 export default function MiniProductScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { user } = useAuth();
   const { id } = useLocalSearchParams<{ id?: string }>();

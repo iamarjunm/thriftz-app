@@ -49,7 +49,7 @@ function formatTime(dateString: string): string {
 }
 
 export default function MessagesScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const { colors } = useTheme();
   const router = useRouter();
   const { totalUnread, refresh: refreshUnread } = useUnreadMessages();
@@ -137,7 +137,7 @@ export default function MessagesScreen() {
     setLoading(true);
     fetchConversations()
       .catch((e: any) =>
-        alert("Messages", e?.message || "Failed to load"),
+        showAlert("Messages", e?.message || "Failed to load"),
       )
       .finally(() => setLoading(false));
   }, [fetchConversations, authUser]);

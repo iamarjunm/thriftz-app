@@ -6,7 +6,7 @@ import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, Sty
 import { Linking } from "react-native";
 
 export default function PasswordRecoveryScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomshowAlert();
   const [loading, setLoading] = useState(false);
   
   // Animation for logo
@@ -100,13 +100,13 @@ export default function PasswordRecoveryScreen() {
       if (supported) {
         await Linking.openURL(mailUrl);
       } else {
-        alert(
+        showAlert(
           "Email Not Available",
           "Please send an email to support@thriftz.in with your password recovery request."
         );
       }
     } catch (error) {
-      alert(
+      showAlert(
         "Error",
         "Unable to open email app. Please send an email to support@thriftz.in"
       );
