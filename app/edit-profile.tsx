@@ -1,8 +1,9 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getUserProfile, updateUserProfile } from "@/lib/sanity";
+import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { updateProfile } from "firebase/auth";
@@ -27,25 +28,37 @@ type ProfileData = {
   profileImage?: string;
 };
 
-
-
 async function uploadProfileImage(uri: string) {
-  const { sanityClient } = await import("@/lib/sanity");
-  const response = await fetch(uri);
-  if (!response.ok) {
-    throw new Error("Failed to fetch image file");
-  }
+  const baseUrl = (Constants.expoConfig?.extra?.apiUrl as string | undefined) || "";
+  const apiUrl = baseUrl.replace(/\/$/, "");
 
-  const blob = await response.blob();
-  const asset = await sanityClient.assets.upload("image", blob, {
-    filename: `profile_${Date.now()}.jpg`,
+  const fileName = `profile_${Date.now()}.jpg`;
+
+  const formData = new FormData();
+  // @ts-ignore
+  formData.append("image", {
+    uri: uri,
+    type: "image/jpeg",
+    name: fileName,
   });
 
-  return asset;
+  const response = await fetch(`${apiUrl}/sanity/upload-image`, {
+    method: "POST",
+    body: formData,
+    headers: {
+      "Accept": "application/json",
+      "Content-Type": "multipart/form-data",
+    },
+  });
+
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Profile image upload failed");
+
+  return data.asset;
 }
 
 export default function EditProfileScreen() {
-  const { alert } = useCustomAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -101,7 +114,7 @@ export default function EditProfileScreen() {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        alert(
+        showAlert(
           "Permission required",
           "Please allow photo access to update your profile picture.",
         );
@@ -115,9 +128,9 @@ export default function EditProfileScreen() {
       if (result.canceled || !result.assets?.[0]?.uri) return;
       setProfileImageUri(result.assets[0].uri);
     } catch (e: any) {
-      alert("Image picker failed", e?.message || "Please try again");
+      showAlert("Image picker failed", e?.message || "Please try again");
     }
-  }, []);
+  }, [showAlert]);
 
   const removeProfileImage = useCallback(() => {
     setProfileImageUri(null);
@@ -125,11 +138,11 @@ export default function EditProfileScreen() {
 
   const save = useCallback(async () => {
     if (!user?.uid) {
-      alert("Sign in required", "Please sign in to edit your profile.");
+      showAlert("Sign in required", "Please sign in to edit your profile.");
       return;
     }
     if (!canSave) {
-      alert("Invalid name", "Please enter your full name.");
+      showAlert("Invalid name", "Please enter your full name.");
       return;
     }
 
@@ -161,7 +174,7 @@ export default function EditProfileScreen() {
 
       router.back();
     } catch (e: any) {
-      alert("Failed to save", e?.message || "Please try again.");
+      showAlert("Failed to save", e?.message || "Please try again.");
     } finally {
       setSaving(false);
     }
@@ -173,6 +186,7 @@ export default function EditProfileScreen() {
     profileImageUri,
     router,
     user,
+    showAlert,
   ]);
 
   return (

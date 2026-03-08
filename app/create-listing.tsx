@@ -3,7 +3,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
-import { createUserProfile, sanityClient } from "@/lib/sanity";
+import { createUserProfile, sanityClient, sanityCreate } from "@/lib/sanity";
+import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
@@ -206,13 +207,32 @@ export default function CreateListingScreen() {
         const blob = await response.blob();
         console.log("🔸 Blob size:", blob.size, "bytes");
 
-        // Upload directly to Sanity
-        const asset = await sanityClient.assets.upload("image", blob, {
-          filename: fileName,
+        // Upload via backend
+        const baseUrl = (Constants.expoConfig?.extra?.apiUrl as string | undefined) || "";
+        const apiUrl = baseUrl.replace(/\/$/, "");
+
+        const formData = new FormData();
+        // @ts-ignore
+        formData.append("image", {
+          uri: uri,
+          type: "image/jpeg",
+          name: fileName,
         });
 
-        console.log("🔸 Upload success, asset ID:", asset._id);
-        return { _id: asset._id, url: asset.url };
+        const uploadRes = await fetch(`${apiUrl}/sanity/upload-image`, {
+          method: "POST",
+          body: formData,
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "multipart/form-data",
+          },
+        });
+
+        const uploadJson = await uploadRes.json();
+        if (!uploadRes.ok) throw new Error(uploadJson.error || "Upload failed");
+
+        console.log("🔸 Upload success, asset ID:", uploadJson.asset._id);
+        return { _id: uploadJson.asset._id, url: uploadJson.asset.url };
       } catch (error: any) {
         console.error("🔸 Upload error:", error);
 
@@ -388,9 +408,9 @@ export default function CreateListingScreen() {
         updatedAt: new Date().toISOString(),
       };
 
-      console.log("� Creating Sanity document...");
-      const result = await sanityClient.create(doc);
-      console.log("� Sanity create result:", result);
+      console.log("🔸 Creating Sanity document via backend...");
+      const result = await sanityCreate("productListing", doc);
+      console.log("🔸 Sanity create result:", result);
 
       alert(
         "Success!",

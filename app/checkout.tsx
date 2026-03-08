@@ -6,7 +6,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
-import { sanityClient } from "@/lib/sanity";
+import { sanityClient, sanityCreate } from "@/lib/sanity";
 import { useFocusEffect } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
@@ -263,8 +263,7 @@ export default function CheckoutScreen() {
       const orderTotal = storeItems.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.quantity || 1), 0);
       const orderId = `MS-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
-      await sanityClient.create({
-        _type: "miniStoreOrder",
+      await sanityCreate("miniStoreOrder", {
         store: { _ref: storeId, _type: "reference" },
         buyer: { _ref: buyerDocId, _type: "reference" },
         products: storeItems.map((it) => ({

@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
-import { sanityClient } from "@/lib/sanity";
+import { sanityClient, sanityPatch } from "@/lib/sanity";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -115,15 +115,13 @@ export default function MyOrdersScreen() {
     setSubmittingCancel(true);
 
     try {
-      await sanityClient.patch(cancellingOrder._id)
-        .set({
-          status: "cancelled",
-          cancellationReason: cancelReason.trim() || undefined,
-          cancellationIsDelivered: isDelivered ?? false,
-          cancellationHasPaid: hasPaid ?? false,
-          cancellationContactPhone: phoneInput.trim() || undefined
-        })
-        .commit();
+      await sanityPatch(cancellingOrder._id, {
+        status: "cancelled",
+        cancellationReason: cancelReason.trim() || undefined,
+        cancellationIsDelivered: isDelivered ?? false,
+        cancellationHasPaid: hasPaid ?? false,
+        cancellationContactPhone: phoneInput.trim() || undefined
+      });
 
       alert(
         "Request Submitted",

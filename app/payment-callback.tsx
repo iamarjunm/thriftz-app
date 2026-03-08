@@ -1,10 +1,10 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useCart } from "@/contexts/CartContext";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/firebase";
-import { sanityClient } from "@/lib/sanity";
+import { sanityClient, sanityCreate } from "@/lib/sanity";
 import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -41,13 +41,12 @@ async function getUid() {
 
 async function ensureUserProfileDocId(uid: string) {
   const existing = await sanityClient.fetch<{ _id: string } | null>(
-    `*[_type == \"userProfile\" && uid == $uid][0]{ _id }`,
+    `*[_type == "userProfile" && uid == $uid][0]{ _id }`,
     { uid },
   );
   if (existing?._id) return existing._id;
 
-  const created = await sanityClient.create({
-    _type: "userProfile",
+  const created = await sanityCreate("userProfile", {
     uid,
     fullName: auth.currentUser?.displayName || "User",
     email: auth.currentUser?.email || "",
@@ -59,7 +58,8 @@ async function ensureUserProfileDocId(uid: string) {
     extraListingsPurchased: 0,
     cartItems: [],
   });
-  return created._id;
+  // @ts-ignore
+  return created._id || created.document?._id;
 }
 
 export default function PaymentCallbackScreen() {
@@ -131,7 +131,7 @@ export default function PaymentCallbackScreen() {
         if (!verifyRes.ok || !verifyJson?.verified) {
           throw new Error(
             verifyJson?.error ||
-              `Cashfree payment verification failed (${verifyRes.status})`,
+            `Cashfree payment verification failed (${verifyRes.status})`,
           );
         }
 
@@ -167,7 +167,7 @@ export default function PaymentCallbackScreen() {
         if (!verifyRes.ok || !verifyJson?.verified) {
           throw new Error(
             verifyJson?.error ||
-              `Razorpay payment verification failed (${verifyRes.status})`,
+            `Razorpay payment verification failed (${verifyRes.status})`,
           );
         }
 
@@ -210,7 +210,7 @@ export default function PaymentCallbackScreen() {
       const productIds = Array.from(
         new Set(items.map((i) => String(i.productId))),
       );
-      const productQuery = `*[_type == \"miniStoreProduct\" && _id in $ids]{ _id, store->{ _id } }`;
+      const productQuery = `*[_type == "miniStoreProduct" && _id in $ids]{ _id, store->{ _id } }`;
       const productRows = await sanityClient.fetch<any[]>(productQuery, {
         ids: productIds,
       });
@@ -241,9 +241,8 @@ export default function PaymentCallbackScreen() {
           0,
         );
         const orderId = `MS-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-        
-        const orderDoc: any = {
-          _type: "miniStoreOrder",
+
+        await sanityCreate("miniStoreOrder", {
           store: { _type: "reference", _ref: storeId },
           buyer: { _type: "reference", _ref: buyerDocId },
           products: storeItems.map((it) => ({
@@ -266,18 +265,9 @@ export default function PaymentCallbackScreen() {
           shippingPincode: address.shippingPincode,
           deliveryInstructions: address.deliveryInstructions || "",
           createdAt: new Date().toISOString(),
-        };
-
-        // Add gateway-specific fields
-        if (gateway === 'razorpay') {
-          orderDoc.razorpayOrderId = paymentOrderId;
-          orderDoc.razorpayPaymentId = paymentId;
-        } else if (gateway === 'cashfree') {
-          orderDoc.cashfreeOrderId = paymentOrderId;
-          orderDoc.cashfreePaymentId = paymentId;
-        }
-
-        await sanityClient.create(orderDoc);
+          ...(gateway === 'razorpay' ? { razorpayOrderId: paymentOrderId, razorpayPaymentId: paymentId } : {}),
+          ...(gateway === 'cashfree' ? { cashfreeOrderId: paymentOrderId, cashfreePaymentId: paymentId } : {}),
+        });
       }
 
       await clear();
@@ -288,6 +278,7 @@ export default function PaymentCallbackScreen() {
         router.replace("/order-confirmation");
       }, 800);
     } catch (e: any) {
+      console.error("Order creation failed:", e);
       setStatus("failed");
       setMessage(e?.message || "Payment failed");
     }
