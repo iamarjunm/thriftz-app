@@ -1,12 +1,11 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { ThemedText } from "@/components/themed-text";
-import { Link, router } from "expo-router";
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
+import { Link } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
-import { Linking } from "react-native";
+import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Linking, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 
 export default function PasswordRecoveryScreen() {
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const [loading, setLoading] = useState(false);
   
   // Animation for logo

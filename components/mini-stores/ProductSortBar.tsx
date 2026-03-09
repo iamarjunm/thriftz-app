@@ -13,7 +13,7 @@ export function ProductSortBar({
   sortBy,
   onSortByChange,
 }: ProductSortBarProps) {
-  const { theme, colors } = useTheme();
+  const { colors } = useTheme();
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const sortOptions: {
@@ -21,10 +21,10 @@ export function ProductSortBar({
     label: string;
     icon: IconSymbolName;
   }[] = [
-    { key: "recent", label: "Recent", icon: "sparkles" },
+    { key: "relevance", label: "Relevance", icon: "line.3.horizontal.decrease" },
     { key: "popular", label: "Popular", icon: "star.fill" },
-    { key: "price-low", label: "Price Low", icon: "tag.fill" },
-    { key: "price-high", label: "Price High", icon: "tag.fill" },
+    { key: "price-high", label: "Price: High to Low", icon: "chevron.down" },
+    { key: "price-low", label: "Price: Low to High", icon: "chevron.up" },
   ];
 
   const currentSort = sortOptions.find((opt) => opt.key === sortBy);
@@ -40,7 +40,7 @@ export function ProductSortBar({
         style={[
           styles.sortBar,
           {
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.background,
             borderBottomColor: colors.border,
           },
         ]}
@@ -50,14 +50,14 @@ export function ProductSortBar({
           style={[
             styles.dropdownButton,
             {
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.background,
               borderColor: colors.border,
             },
           ]}
           onPress={() => setDropdownOpen(true)}
         >
           <IconSymbol
-            name={currentSort?.icon || "tag.fill"}
+            name={currentSort?.icon || "line.3.horizontal.decrease"}
             size={14}
             color={colors.tint}
           />

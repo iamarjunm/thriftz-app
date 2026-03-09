@@ -1,6 +1,5 @@
 import { CategoryCarousels } from "@/components/mini-stores/CategoryCarousels";
 import { CategoryFilter } from "@/components/mini-stores/CategoryFilter";
-import { FeaturedStores } from "@/components/mini-stores/FeaturedStores";
 import { ProductSortBar } from "@/components/mini-stores/ProductSortBar";
 import { SortByType } from "@/components/mini-stores/types";
 import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
@@ -14,13 +13,13 @@ import { useMiniStoreProducts } from "@/hooks/useMiniStoreProducts";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Animated,
-  RefreshControl,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Animated,
+    RefreshControl,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -29,7 +28,7 @@ export default function MiniStoresScreen() {
   const { colors, isDark } = useTheme();
   const scrollY = useRef(new Animated.Value(0)).current;
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [sortBy, setSortBy] = useState<SortByType>("recent");
+  const [sortBy, setSortBy] = useState<SortByType>("relevance");
   const [isCondensed, setIsCondensed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -98,7 +97,7 @@ export default function MiniStoresScreen() {
       <Animated.ScrollView
         style={[styles.content, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[0]} // Category filter becomes sticky
+        stickyHeaderIndices={[0]} // Keep category filter sticky
         onScroll={onScroll}
         scrollEventThrottle={16}
         refreshControl={
@@ -110,10 +109,7 @@ export default function MiniStoresScreen() {
           />
         }
       >
-        {/* Top Spacing for Combined Header */}
-        <View style={styles.headerSpacing} />
-
-        {/* Category Filter - Now sticky */}
+      {/* Sticky Category Filter */}
         <View
           style={[
             styles.categorySection,
@@ -128,10 +124,6 @@ export default function MiniStoresScreen() {
             categories={categories}
             selectedCategory={selectedCategory}
             onSelectCategory={handleSelectCategory}
-          />
-          <ProductSortBar
-            sortBy={sortBy}
-            onSortByChange={setSortBy}
           />
         </View>
 
@@ -188,7 +180,7 @@ export default function MiniStoresScreen() {
               />
             </View>
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              Coming Soon!
+              No Products Yet
             </Text>
             <Text
               style={[
@@ -200,7 +192,7 @@ export default function MiniStoresScreen() {
                 },
               ]}
             >
-              Mini stores are not yet available at your college.
+              No mini store products available right now. Check back soon!
             </Text>
             <Text
               style={[
@@ -213,7 +205,7 @@ export default function MiniStoresScreen() {
                 },
               ]}
             >
-              If you want to apply, mail us at{" "}
+              Want to start a mini store? Mail us at{" "}
               <Text style={{ color: colors.tint, fontWeight: "600" }}>
                 mujthriftz@gmail.com
               </Text>
@@ -223,8 +215,16 @@ export default function MiniStoresScreen() {
 
         {!loading && !error && sortedProducts.length > 0 && (
           <>
-            {/* Stores Near You carousel */}
-            {selectedCategory === "all" && <FeaturedStores />}
+            {/* Sort Bar - Scrollable */}
+            <View style={[styles.sortBarContainer, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+              <ProductSortBar
+                sortBy={sortBy}
+                onSortByChange={setSortBy}
+              />
+            </View>
+
+            {/* Content spacing */}
+            <View style={styles.contentSpacing} />
 
             {/* Per-category product carousels */}
             <CategoryCarousels
@@ -272,99 +272,108 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
-  headerSpacing: {
-    height: 0, // Remove unnecessary spacing
+  contentSpacing: {
+    height: 12,
+  },
+  sortBarContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
   },
   categorySection: {
     borderBottomWidth: 1,
   },
   loadingContainer: {
-    padding: 40,
+    padding: 50,
     alignItems: "center",
     justifyContent: "center",
   },
   loadingText: {
-    marginTop: 12,
+    marginTop: 16,
     fontSize: 14,
+    fontWeight: "500",
   },
   errorContainer: {
     padding: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    borderRadius: 12,
     marginHorizontal: 20,
-    marginTop: 20,
+    marginTop: 30,
   },
   errorIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 20,
   },
   errorTitle: {
     fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 8,
+    fontWeight: "800",
+    marginBottom: 12,
     textAlign: "center",
   },
   errorText: {
     fontSize: 14,
     textAlign: "center",
-    marginBottom: 8,
+    marginBottom: 12,
+    lineHeight: 21,
   },
   errorHint: {
     fontSize: 13,
     textAlign: "center",
     fontStyle: "italic",
+    opacity: 0.8,
   },
   emptyContainer: {
-    padding: 40,
+    padding: 50,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 60,
+    marginTop: 80,
   },
   emptyIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 20,
+    marginBottom: 28,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    marginBottom: 8,
+    fontSize: 22,
+    fontWeight: "800",
+    marginBottom: 12,
     textAlign: "center",
   },
   emptyText: {
     fontSize: 14,
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: 22,
   },
   startStoreSection: {
     marginHorizontal: 16,
-    marginTop: 16,
+    marginTop: 40,
     marginBottom: 80,
-    padding: 16,
-    borderRadius: 14,
-    borderWidth: 1,
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 1.5,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
   },
   startStoreContent: {
     alignItems: "center",
-    gap: 10,
+    gap: 14,
   },
   startStoreTitle: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "700",
     textAlign: "center",
+    letterSpacing: -0.3,
   },
   startStoreSubtitle: {
     fontSize: 12,
@@ -375,19 +384,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 4,
   },
   startStoreButtonText: {
-    fontSize: 13,
-    fontWeight: "600",
+    fontSize: 14,
+    fontWeight: "700",
     color: "#FFFFFF",
+    letterSpacing: -0.2,
   },
 });

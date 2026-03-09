@@ -6,15 +6,15 @@ import { getImageUrl } from "@/lib/sanity";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    FlatList,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -319,23 +319,21 @@ export default function MiniStoreSearchScreen() {
             {item.title}
           </Text>
           <View style={styles.resultMeta}>
-            <Text style={[styles.resultPrice, { color: colors.tint }]}>
-              {originalPrice ? (
-                <>
-                  <Text
-                    style={[
-                      styles.originalPrice,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    ₹{originalPrice.toLocaleString("en-IN")}
-                  </Text>
-                  <Text> ₹{price.toLocaleString("en-IN")}</Text>
-                </>
-              ) : (
-                `₹${price.toLocaleString("en-IN")}`
+            <View style={styles.priceRow}>
+              {originalPrice && (
+                <Text
+                  style={[
+                    styles.originalPrice,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  ₹{originalPrice.toLocaleString("en-IN")}
+                </Text>
               )}
-            </Text>
+              <Text style={[styles.resultPrice, { color: colors.tint }]}>
+                ₹{price.toLocaleString("en-IN")}
+              </Text>
+            </View>
             {item.store && (
               <Text style={[styles.storeName, { color: colors.textSecondary }]}>
                 {item.store.name}
@@ -721,6 +719,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    priceRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
   },
   resultTitle: {
     fontSize: 14,
@@ -734,6 +737,8 @@ const styles = StyleSheet.create({
   originalPrice: {
     fontSize: 12,
     fontWeight: "500",
+    textDecorationLine: "line-through",
+    marginRight: 4,
   },
   resultCategory: {
     fontSize: 12,

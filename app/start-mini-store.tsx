@@ -1,5 +1,5 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
@@ -11,7 +11,7 @@ const WHATSAPP_E164 = '+917204185491';
 const INSTAGRAM_HANDLE = 'thriftz.marketplace';
 
 export default function StartMiniStoreScreen() {
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

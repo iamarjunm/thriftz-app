@@ -8,11 +8,11 @@ import Constants from "expo-constants";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
+    SafeAreaView,
+    useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 type ListingType = "sell" | "lend";
@@ -45,19 +45,35 @@ const CONDITION_OPTIONS = [
 
 export default function CreateListingScreen() {
   const { user, loading: authLoading } = useAuth();
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   const footerHeight = 64;
   const footerBottomPad = Math.max(insets.bottom, 12);
+  const isGuestMode = !authLoading && (!user || user.isAnonymous);
 
-  React.useEffect(() => {
-    if (!authLoading && !user) {
+  useEffect(() => {
+    if (isGuestMode) {
       router.replace("/(auth)/login");
     }
-  }, [user, authLoading, router]);
+  }, [isGuestMode, router]);
+
+  if (isGuestMode) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.background,
+        }}
+      >
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
 
   const [listingType, setListingType] = useState<ListingType>("sell");
   const [title, setTitle] = useState("");

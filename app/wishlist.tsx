@@ -42,14 +42,23 @@ export default function WishlistScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const { wishlistIds, toggleWishlist, clearWishlist } = useWishlist();
+  const isGuestMode = !authLoading && (!user || user.isAnonymous);
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/(auth)/login");
+    if (isGuestMode) {
+      router.replace('/(auth)/login');
     }
-  }, [user, authLoading, router]);
+  }, [isGuestMode, router]);
 
-  if (authLoading || !user) {
+  if (isGuestMode) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
+
+  if (authLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background }}>
         <ActivityIndicator size="large" color={colors.tint} />

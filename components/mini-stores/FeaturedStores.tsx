@@ -3,12 +3,13 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useMiniStores } from "@/hooks/useMiniStores";
 import { getImageUrl } from "@/lib/sanity";
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from "react-native";
 import { StoreCard } from "./StoreCard";
 
@@ -29,12 +30,16 @@ export function FeaturedStores() {
   const router = useRouter();
   const { colors } = useTheme();
   const { stores, loading } = useMiniStores();
+  const premiumStores = useMemo(
+    () => stores.filter((store) => store.subscriptionPlan === "premium"),
+    [stores],
+  );
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>
-          Stores Near You
+          Featured Stores
         </Text>
         <TouchableOpacity onPress={() => router.push("/all-stores")}>
           <Text style={[styles.seeAll, { color: colors.tint }]}>View All</Text>
@@ -45,10 +50,10 @@ export function FeaturedStores() {
         <View style={styles.loadingContainer}>
           <ThriftzLoader size="small" />
         </View>
-      ) : !stores.length ? (
+      ) : !premiumStores.length ? (
         <View style={styles.emptyContainer}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            No stores found near you
+            No premium stores available yet
           </Text>
         </View>
       ) : (
@@ -57,7 +62,7 @@ export function FeaturedStores() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.storesContainer}
         >
-          {stores.map((store) => (
+          {premiumStores.map((store) => (
             <View key={store._id} style={styles.storeCardWrapper}>
               <StoreCard
                 id={store._id}

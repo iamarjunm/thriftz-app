@@ -1,13 +1,13 @@
 // app/_layout.tsx
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
+    DarkTheme,
+    DefaultTheme,
+    ThemeProvider,
 } from "@react-navigation/native";
 import { Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import "react-native-reanimated";
 
@@ -16,8 +16,8 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { CustomAlertProvider } from "@/contexts/CustomAlertContext";
 import {
-  ThemeProvider as CustomThemeProvider,
-  useTheme,
+    ThemeProvider as CustomThemeProvider,
+    useTheme,
 } from "@/contexts/ThemeContext";
 import { UnreadMessagesProvider } from "@/contexts/UnreadMessagesContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
@@ -29,11 +29,12 @@ export const unstable_settings = {
 };
 
 function RootLayoutNav() {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const segments = useSegments();
   const { theme, colors } = useTheme();
   const [isReady, setIsReady] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const guestAuthTransitionRef = useRef(false);
 
   // Register and handle push notifications globally for authenticated users
   const { devicePushToken } = usePushNotifications();
@@ -66,15 +67,28 @@ function RootLayoutNav() {
     }
 
     const inAuthGroup = segments[0] === "(auth)";
+    const isGuestUser = Boolean(user?.isAnonymous);
+
+    // If guest user opens login/signup, end guest session first and stay on auth flow.
+    if (isGuestUser && inAuthGroup) {
+      if (guestAuthTransitionRef.current) return;
+      guestAuthTransitionRef.current = true;
+      signOut().catch((error) => {
+        console.error("Failed to sign out guest session:", error);
+      }).finally(() => {
+        guestAuthTransitionRef.current = false;
+      });
+      return;
+    }
 
     if (!user && !inAuthGroup) {
       // Redirect to login if not authenticated and not in auth group
       router.replace("/(auth)/login");
-    } else if (user && inAuthGroup) {
+    } else if (user && !isGuestUser && inAuthGroup) {
       // Redirect to tabs if authenticated and in auth group
       router.replace("/(tabs)");
     }
-  }, [user, loading, segments, isReady, showOnboarding]);
+  }, [user, loading, segments, isReady, showOnboarding, signOut]);
 
   // Apply global default text color so plain `Text` components follow theme
   useEffect(() => {

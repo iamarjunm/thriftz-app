@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Animated,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
+    Animated,
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+    useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -29,16 +29,16 @@ import { HomeHeader } from "@/components/shared/HomeHeader";
 
 // Premium Brand Theme
 const BRAND_THEME = {
-  primary: "#2B0A3D", // Deep royal purple
-  secondary: "#B98EFF", // Soft lavender
-  accent: "#7C3AED", // Medium purple
-  background: "#FFFFFF", // White base
-  graphite: "#2D3748", // Warm graphite
-  glassWhite: "rgba(255, 255, 255, 0.8)",
-  glassBorder: "rgba(255, 255, 255, 0.3)",
-  shadow: "rgba(43, 10, 61, 0.1)",
-  shadowHigh: "rgba(43, 10, 61, 0.2)",
-  glow: "rgba(185, 142, 255, 0.3)",
+  primary: "#0F172A",
+  secondary: "#0EA5A4",
+  accent: "#F59E0B",
+  background: "#F7F8FA",
+  graphite: "#1F2937",
+  glassWhite: "rgba(255, 255, 255, 0.88)",
+  glassBorder: "rgba(15, 23, 42, 0.08)",
+  shadow: "rgba(15, 23, 42, 0.08)",
+  shadowHigh: "rgba(15, 23, 42, 0.18)",
+  glow: "rgba(14, 165, 164, 0.25)",
 };
 
 export default function HomeScreen() {
@@ -186,6 +186,25 @@ export default function HomeScreen() {
     [],
   );
 
+  const marketplacePicks = useMemo(() => {
+    const boostedMini = miniProducts.filter((p) => p.boosted);
+    const combined = [...boostedMini, ...allProducts];
+    const seen = new Set<string>();
+    return combined.filter((item) => {
+      if (seen.has(item._id)) return false;
+      seen.add(item._id);
+      return true;
+    }).slice(0, 8);
+  }, [miniProducts, allProducts]);
+
+  const budgetProducts = useMemo(
+    () =>
+      allProducts
+        .filter((p) => (p.discountedPrice || p.price || 0) <= 999)
+        .slice(0, 8),
+    [allProducts],
+  );
+
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: BRAND_THEME.background }]}
@@ -226,7 +245,7 @@ export default function HomeScreen() {
             <ThemedText
               style={[styles.sectionTitle, { color: BRAND_THEME.primary }]}
             >
-              Categories
+              Shop by Category
             </ThemedText>
             <TouchableOpacity
               activeOpacity={0.7}
@@ -281,17 +300,23 @@ export default function HomeScreen() {
           </ScrollView>
 
           <ProductCarousel
-            title="Recently uploaded"
-            data={featuredProducts}
+            title="Marketplace Picks"
+            data={marketplacePicks}
             onSeeAll={() => router.push("/buy-lend-search")}
           />
 
           <LeaderboardWidget />
 
           <ProductCarousel
-            title="Featured products"
+            title="Mini Store Spotlight"
             data={shuffledMiniStores.slice(0, 8)}
             onSeeAll={() => router.push("/mini-store-search")}
+          />
+
+          <ProductCarousel
+            title="Budget Finds Under Rs 999"
+            data={budgetProducts}
+            onSeeAll={() => router.push("/buy-lend-search")}
           />
 
           <WishlistPreview />
@@ -304,7 +329,7 @@ export default function HomeScreen() {
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: BRAND_THEME.primary }]}
         onPress={() => {
-          if (!user) {
+          if (!user || user.isAnonymous) {
             router.push("/(auth)/login");
           } else {
             router.push({ pathname: "/create-listing" } as any);

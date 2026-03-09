@@ -16,7 +16,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 
 export default function ProfileScreen() {
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const { user, signOut } = useAuth();
   const { theme, themeMode, colors, isDark, setThemeMode } = useTheme();
   const [sanityName, setSanityName] = useState<string | null>(null);
@@ -153,6 +153,51 @@ export default function ProfileScreen() {
       setRefreshing(false);
     }
   };
+
+  const requireAuthThen = useCallback(
+    (path: string, featureName: string) => {
+      if (!user || user.isAnonymous) {
+        showAlert(
+          "Sign in required",
+          `Please log in or create an account to access ${featureName}.`,
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "Sign Up", onPress: () => router.push("/(auth)/signup") },
+            { text: "Log In", onPress: () => router.push("/(auth)/login") },
+          ],
+        );
+        return;
+      }
+      router.push(path as any);
+    },
+    [showAlert, user],
+  );
+
+  if (user?.isAnonymous) {
+    return (
+      <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={styles.guestModeContainer}>
+          <View style={[styles.guestModeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.guestModeIconWrap, { backgroundColor: `${colors.tint}18` }]}>
+              <IconSymbol name="person.circle.fill" size={52} color={colors.tint} />
+            </View>
+            <ThemedText style={[styles.guestModeTitle, { color: colors.text }]}>You are browsing as Guest</ThemedText>
+            <ThemedText style={[styles.guestModeSubtitle, { color: colors.textSecondary }]}>
+              Log in or sign up to access profile, orders, listings, and wishlist.
+            </ThemedText>
+
+            <TouchableOpacity
+              style={[styles.guestModeButton, { backgroundColor: colors.tint }]}
+              onPress={() => router.replace("/(auth)/login")}
+              activeOpacity={0.85}
+            >
+              <ThemedText style={styles.guestModeButtonText}>Log In / Sign Up</ThemedText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <>
@@ -381,32 +426,28 @@ export default function ProfileScreen() {
             icon="person.fill"
             title="Edit Profile"
             subtitle="Update your personal information"
-            onPress={() => !user?.isAnonymous && router.push("/edit-profile")}
-            disabled={user?.isAnonymous}
+            onPress={() => requireAuthThen("/edit-profile", "Edit Profile")}
             themeMode={themeMode}
           />
           <MenuItem
             icon="bag.fill"
             title="My Orders"
             subtitle="View your purchase history"
-            onPress={() => !user?.isAnonymous && router.push("/my-orders")}
-            disabled={user?.isAnonymous}
+            onPress={() => requireAuthThen("/my-orders", "My Orders")}
             themeMode={themeMode}
           />
           <MenuItem
             icon="list.bullet"
             title="My Listings"
             subtitle="Manage your active listings"
-            onPress={() => !user?.isAnonymous && router.push("/my-listings")}
-            disabled={user?.isAnonymous}
+            onPress={() => requireAuthThen("/my-listings", "My Listings")}
             themeMode={themeMode}
           />
           <MenuItem
             icon="heart.fill"
             title="Favorites"
             subtitle="Items you've saved"
-            onPress={() => !user?.isAnonymous && router.push("/wishlist")}
-            disabled={user?.isAnonymous}
+            onPress={() => requireAuthThen("/wishlist", "Favorites")}
             themeMode={themeMode}
           />
         </View>
@@ -599,6 +640,52 @@ function MenuItem({
 }
 
 const styles = StyleSheet.create({
+  guestModeContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 30,
+  },
+  guestModeCard: {
+    width: "100%",
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 22,
+    alignItems: "center",
+  },
+  guestModeIconWrap: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  guestModeTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  guestModeSubtitle: {
+    fontSize: 14,
+    textAlign: "center",
+    marginTop: 8,
+    lineHeight: 20,
+    marginBottom: 18,
+  },
+  guestModeButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  guestModeButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
   // --- Delete Modal ---
   modalOverlay: {
     flex: 1,

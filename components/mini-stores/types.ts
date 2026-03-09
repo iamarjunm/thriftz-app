@@ -1,6 +1,6 @@
 // --- MINI STORES TYPES ---
 
-export type SortByType = 'recent' | 'popular' | 'price-low' | 'price-high';
+export type SortByType = 'relevance' | 'popular' | 'price-low' | 'price-high';
 
 export interface Product {
   id: string;

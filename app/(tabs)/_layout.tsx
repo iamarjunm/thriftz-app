@@ -133,8 +133,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="messages"
           options={{
-            title: 'Messages',
-            tabBarIcon: renderTabIcon('Messages', 'message.fill'),
+            href: null,
           }}
         />
         <Tabs.Screen

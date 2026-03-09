@@ -6,18 +6,18 @@ import { sanityClient } from "@/lib/sanity";
 import { Link, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    Dimensions,
+    FlatList,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 interface College {
@@ -30,7 +30,7 @@ interface College {
 export default function SignupScreen() {
   const { signUp } = useAuth();
   const router = useRouter();
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
 
   // Get screen dimensions for responsive design
   const { width, height } = Dimensions.get("window");

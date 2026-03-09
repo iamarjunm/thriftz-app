@@ -49,7 +49,7 @@ function formatTime(dateString: string): string {
 }
 
 export default function MessagesScreen() {
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const { colors } = useTheme();
   const router = useRouter();
   const { totalUnread, refresh: refreshUnread } = useUnreadMessages();

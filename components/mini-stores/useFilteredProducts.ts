@@ -36,7 +36,7 @@ export function useFilteredProducts(
 
       // 2. Then apply the selected sort
       switch (sortBy) {
-        case "recent":
+        case "relevance":
           return (
             new Date(b._createdAt || 0).getTime() -
             new Date(a._createdAt || 0).getTime()
@@ -61,7 +61,10 @@ export function useFilteredProducts(
         }
 
         default:
-          return 0;
+          return (
+            new Date(b._createdAt || 0).getTime() -
+            new Date(a._createdAt || 0).getTime()
+          );
       }
     });
 

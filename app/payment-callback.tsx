@@ -63,7 +63,7 @@ async function ensureUserProfileDocId(uid: string) {
 }
 
 export default function PaymentCallbackScreen() {
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const { cart, clear } = useCart();

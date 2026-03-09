@@ -26,12 +26,28 @@ export default function MyListingsScreen() {
   const alert = useCustomAlert().alert;
   const router = useRouter();
   const { colors } = useTheme();
+  const isGuestMode = !authLoading && (!user || user.isAnonymous);
 
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (isGuestMode) {
       router.replace("/(auth)/login");
     }
-  }, [user, authLoading, router]);
+  }, [isGuestMode, router]);
+
+  if (isGuestMode) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.background,
+        }}
+      >
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
 
   const [items, setItems] = useState<Listing[]>([]);
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);

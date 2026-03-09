@@ -10,8 +10,8 @@ import { updateProfile } from "firebase/auth";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
+    SafeAreaView,
+    useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 interface College {
@@ -65,11 +65,33 @@ async function uploadProfileImage(uri: string) {
 }
 
 export default function EditProfileScreen() {
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const isGuestMode = !authLoading && (!user || user.isAnonymous);
+
+  useEffect(() => {
+    if (isGuestMode) {
+      router.replace("/(auth)/login");
+    }
+  }, [isGuestMode, router]);
+
+  if (isGuestMode) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.background,
+        }}
+      >
+        <IconSymbol name="person.circle.fill" size={36} color={colors.tint} />
+      </View>
+    );
+  }
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

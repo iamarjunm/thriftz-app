@@ -107,10 +107,11 @@ export function useProductListings() {
       setLoading(true);
       setError(null);
 
-      // Don't early return if no college, instead log and continue with global fetch
+      // Guest mode (no college): fetch all listings globally
+      // Logged in: fetch listings from user's college only
       if (!college?._id) {
-        console.log("No college selected, fetching marketplace globally for guest mode");
-      } else if (college) {
+        console.log("Guest mode: fetching all marketplace listings (not filtered by college)");
+      } else {
         console.log(
           "Fetching marketplace products for college:",
           college._id,
@@ -122,7 +123,7 @@ export function useProductListings() {
       const data = await sanityClient.fetch(query);
 
       console.log(
-        `Fetched ${data?.length || 0} marketplace products ${college ? `for college ${college.name}` : "globally"}`,
+        `Fetched ${data?.length || 0} marketplace products ${college ? `for ${college.name}` : "(all colleges)"}`,
       );
 
       setProducts(data || []);
@@ -143,16 +144,13 @@ export function useProductListings() {
     // Fetch products
     fetchProducts();
 
-    // Set up real-time listener for product listings - only if we have a college AND on web
-    if (!college?._id) {
-      return;
-    }
-
+    // Set up real-time listener for product listings (web only)
     const shouldUseRealtime = Platform.OS === "web";
     if (!shouldUseRealtime) {
       return;
     }
 
+    // In guest mode, listen to all listings; otherwise filter by college
     const queryFilter = college?._id
       ? `&& seller->college._ref == "${college._id}"`
       : "";

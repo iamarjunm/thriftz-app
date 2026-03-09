@@ -1,5 +1,5 @@
-import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo } from 'react';
@@ -32,7 +32,7 @@ type TimelineItem = {
 };
 
 export default function AboutThriftzScreen() {
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { colors, isDark } = useTheme();
 

@@ -57,10 +57,7 @@ export interface MiniStoreProduct {
 
 const QUERY_TEMPLATE = (
   collegeId?: string,
-) => `*[_type == "miniStoreProduct" && isActive == true ${collegeId
-  ? `&& (!defined(store->college) || store->college._ref == "${collegeId}")`
-  : ""
-}] | order(_createdAt desc) {
+) => `*[_type == "miniStoreProduct" && isActive == true] | order(_createdAt desc) {
   _id,
   _type,
   _createdAt,
@@ -104,27 +101,17 @@ export function useMiniStoreProducts() {
       setLoading(true);
       setError(null);
 
-      // Don't early return if no college, instead log and continue with global fetch
-      if (!college?._id) {
-        console.log("No college selected, fetching products globally for guest mode");
-      } else if (college) {
-        console.log("Fetching products for college:", college._id, college.name);
-      }
+      // Fetch all mini store products (available to all colleges)
+      console.log("Fetching all mini store products");
 
-      // Only fetch products for user's college if available
-      const query = QUERY_TEMPLATE(college?._id);
+      const query = QUERY_TEMPLATE();
       const data = await sanityClient.fetch<MiniStoreProduct[]>(query);
 
-      console.log(
-        `Fetched ${data?.length || 0} mini store products ${college ? `for college ${college.name}` : "globally"}`,
-      );
+      console.log(`Fetched ${data?.length || 0} mini store products`);
 
-      // Only show products for the user's college; do not fetch all as fallback
       if (!data || data.length === 0) {
-        console.log("No products found for this college.");
+        console.log("No mini store products found.");
       }
-
-      console.log(`Fetched ${data?.length || 0} products`);
       setProducts(data || []);
     } catch (err) {
       console.error("Error fetching mini store products:", err);
@@ -143,9 +130,9 @@ export function useMiniStoreProducts() {
     // Fetch products
     fetchProducts();
 
-    // Set up real-time listener (web only) - only if we have a college
-    const shouldUseRealtime = Platform.OS === "web" && college?._id;
-    const query = QUERY_TEMPLATE(college?._id);
+    // Set up real-time listener (web only)
+    const shouldUseRealtime = Platform.OS === "web";
+    const query = QUERY_TEMPLATE();
     const subscription = shouldUseRealtime
       ? sanityClient.listen(query).subscribe({
         next: (update) => {
@@ -163,7 +150,7 @@ export function useMiniStoreProducts() {
     return () => {
       subscription?.unsubscribe();
     };
-  }, [college?._id, collegeLoading]);
+  }, [collegeLoading]);
 
   const refetch = () => {
     fetchProducts();

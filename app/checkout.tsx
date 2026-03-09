@@ -13,8 +13,8 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
+    SafeAreaView,
+    useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 type ShippingAddress = {
@@ -58,7 +58,7 @@ async function ensureUserProfileDocId(uid: string) {
 
 export default function CheckoutScreen() {
   const { user, loading: authLoading } = useAuth();
-  const { alert: showAlert } = useCustomshowAlert();
+  const { alert: showAlert } = useCustomAlert();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -66,12 +66,28 @@ export default function CheckoutScreen() {
   const [address, setAddress] = useState<ShippingAddress | null>(null);
   const [placing, setPlacing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "razorpay">("cod");
+  const isGuestMode = !authLoading && (!user || user.isAnonymous);
 
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (isGuestMode) {
       router.replace("/(auth)/login");
     }
-  }, [user, authLoading, router]);
+  }, [isGuestMode, router]);
+
+  if (isGuestMode) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.background,
+        }}
+      >
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
 
   const items = cart.items || [];
   const hasItems = items.length > 0;
