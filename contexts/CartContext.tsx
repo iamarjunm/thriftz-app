@@ -1,5 +1,5 @@
 import { auth } from "@/lib/firebase";
-import { sanityClient } from "@/lib/sanity";
+import { sanityClient, sanityCreate, sanityPatch } from "@/lib/sanity";
 import { getUid } from "@/lib/userProfileUtils";
 import React, {
   createContext,
@@ -107,7 +107,7 @@ async function ensureUserProfileDocId(uid: string) {
   );
   if (existing?._id) return existing._id;
 
-  const created = await sanityClient.create({
+  const created = await sanityCreate("userProfile", {
     _type: "userProfile",
     uid,
     fullName: "User",
@@ -120,7 +120,10 @@ async function ensureUserProfileDocId(uid: string) {
     extraListingsPurchased: 0,
     cartItems: [],
   });
-  return created._id;
+  if (!created?._id) {
+    throw new Error("Failed to create user profile");
+  }
+  return String(created._id);
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -261,12 +264,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           updatedItems = [...existingItems, newItem];
         }
 
-        // Use patch with returnDocuments to get updated profile in one call
-        const updatedProfile = await sanityClient
-          .patch(docId)
-          .set({ cartItems: updatedItems })
-          .commit({ returnDocuments: true });
-
+        // Patch via backend (Sanity token stays server-side)
+        const updatedProfile = await sanityPatch(docId, { cartItems: updatedItems });
         setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
       } catch (e: any) {
         setError(e?.message || "Failed to add item");
@@ -328,12 +327,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           it._key === itemId ? { ...it, quantity: qty } : it,
         );
 
-        // Use patch with returnDocuments to get updated profile in one call
-        const updatedProfile = await sanityClient
-          .patch(docId)
-          .set({ cartItems: updatedItems })
-          .commit({ returnDocuments: true });
-
+        const updatedProfile = await sanityPatch(docId, { cartItems: updatedItems });
         setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
       } catch (e: any) {
         setError(e?.message || "Failed to update quantity");
@@ -354,8 +348,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const profile = await sanityClient.getDocument<any>(docId);
       const existingItems = normalizeCartItems(profile?.cartItems || []);
       const updatedItems = existingItems.filter((it) => it._key !== itemId);
-      await sanityClient.patch(docId).set({ cartItems: updatedItems }).commit();
-      const updatedProfile = await sanityClient.getDocument<any>(docId);
+      const updatedProfile = await sanityPatch(docId, { cartItems: updatedItems });
       setCart({ items: serializeCartItems(updatedProfile?.cartItems || []) });
     } catch (e: any) {
       setError(e?.message || "Failed to remove item");
@@ -371,7 +364,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const uid = await getUid();
       const docId = await ensureUserProfileDocId(uid);
-      await sanityClient.patch(docId).set({ cartItems: [] }).commit();
+      await sanityPatch(docId, { cartItems: [] });
       setCart({ items: [] });
     } catch (e: any) {
       setError(e?.message || "Failed to clear cart");

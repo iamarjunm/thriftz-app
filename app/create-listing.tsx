@@ -54,27 +54,6 @@ export default function CreateListingScreen() {
   const footerBottomPad = Math.max(insets.bottom, 12);
   const isGuestMode = !authLoading && (!user || user.isAnonymous);
 
-  useEffect(() => {
-    if (isGuestMode) {
-      router.replace("/(auth)/login");
-    }
-  }, [isGuestMode, router]);
-
-  if (isGuestMode) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: colors.background,
-        }}
-      >
-        <ActivityIndicator size="large" color={colors.tint} />
-      </View>
-    );
-  }
-
   const [listingType, setListingType] = useState<ListingType>("sell");
   const [title, setTitle] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
@@ -95,6 +74,27 @@ export default function CreateListingScreen() {
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    if (isGuestMode) {
+      router.replace("/(auth)/login");
+    }
+  }, [isGuestMode, router]);
+
+  if (isGuestMode) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.background,
+        }}
+      >
+        <ActivityIndicator size="large" color={colors.tint} />
+      </View>
+    );
+  }
 
   const addKeyword = useCallback(() => {
     const trimmed = currentKeyword.trim().toLowerCase();
