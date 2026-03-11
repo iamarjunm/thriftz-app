@@ -310,7 +310,6 @@ export default function HomeScreen() {
           <ProductCarousel
             title="Mini Store Spotlight"
             data={shuffledMiniStores.slice(0, 8)}
-            onSeeAll={() => router.push("/mini-store-search")}
           />
 
           <ProductCarousel
