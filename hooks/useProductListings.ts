@@ -57,7 +57,7 @@ export type ProductListing = {
 const QUERY_TEMPLATE = (
   collegeId?: string,
 ) => `*[_type == "productListing" && !isAvailable != true ${collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
-}] | order(_createdAt desc) {
+} && (!defined(approvalStatus) || approvalStatus == "approved")] | order(_createdAt desc) {
   _id,
   _createdAt,
   _updatedAt,
@@ -93,7 +93,8 @@ const QUERY_TEMPLATE = (
   tags,
   isAvailable,
   expirationDate,
-  isBoosted
+  isBoosted,
+  approvalStatus
 }`;
 
 export function useProductListings() {
@@ -157,7 +158,7 @@ export function useProductListings() {
 
     const subscription = sanityClient
       .listen(
-        `*[_type == "productListing" && !isAvailable != true ${queryFilter}]`,
+        `*[_type == "productListing" && !isAvailable != true && (!defined(approvalStatus) || approvalStatus == "approved") ${queryFilter}]`,
       )
       .subscribe({
         next: (update) => {
@@ -193,7 +194,7 @@ export function useProductBySlug(slug: string) {
       try {
         setLoading(true);
         setError(null);
-        const query = `*[_type == "productListing" && (slug.current == $slug || _id == $slug) && !isAvailable != true ${college?._id ? `&& seller->college._ref == "${college._id}"` : ""
+        const query = `*[_type == "productListing" && (slug.current == $slug || _id == $slug) && !isAvailable != true && (!defined(approvalStatus) || approvalStatus == "approved") ${college?._id ? `&& seller->college._ref == "${college._id}"` : ""
           }][0] {
           _id,
           _createdAt,
@@ -226,7 +227,8 @@ export function useProductBySlug(slug: string) {
           tags,
           isAvailable,
           expirationDate,
-          isBoosted
+          isBoosted,
+          approvalStatus
         }`;
         const data = await sanityClient.fetch(query, { slug });
         setProduct(data);

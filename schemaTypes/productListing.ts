@@ -221,8 +221,8 @@ export default defineType({
         ],
         layout: "radio"
       },
-      initialValue: "approved",
-      description: "All user listings default to approved. Admins can reject to remove from feed & stats."
+      initialValue: "pending",
+      description: "New user listings default to pending and must be approved in Thriftz HQ before they appear in the marketplace."
     },
     {
       name: "createdAt",

@@ -4,7 +4,7 @@ import { sanityClient } from '@/lib/sanity';
 export const searchProductsByKeyword = async (keyword: string, collegeId?: string) => {
   try {
     const query = `
-      *[_type == "productListing" && !isAvailable != true ${
+      *[_type == "productListing" && !isAvailable != true && (!defined(approvalStatus) || approvalStatus == "approved") ${
         collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
       } && (
         title match $keyword || 
@@ -66,7 +66,7 @@ export const searchProductsByKeyword = async (keyword: string, collegeId?: strin
 export const getAllProductKeywords = async (collegeId?: string) => {
   try {
     const query = `
-      *[_type == "productListing" && !isAvailable != true ${
+      *[_type == "productListing" && !isAvailable != true && (!defined(approvalStatus) || approvalStatus == "approved") ${
         collegeId ? `&& seller->college._ref == "${collegeId}"` : ""
       }] {
         tags[]

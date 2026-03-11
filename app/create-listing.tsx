@@ -416,6 +416,7 @@ export default function CreateListingScreen() {
         listingType,
         images: sanityImages,
         tags: keywords,
+        approvalStatus: "pending",
         ...(listingType === "sell" ? { price: Number(price || 0) } : {}),
         ...(listingType === "lend"
           ? {
@@ -440,10 +441,10 @@ export default function CreateListingScreen() {
       console.log("🔸 Sanity create result:", result);
 
       showAlert(
-        "Success!",
-        "Your listing has been successfully published and is now live on the marketplace.",
+        "Listing under Review",
+        "Listing under Review and should be approved soon",
         [
-          { text: "View Listing", onPress: () => router.back() },
+          { text: "OK", onPress: () => router.back() },
           {
             text: "Create Another",
             onPress: () => {

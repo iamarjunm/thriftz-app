@@ -19,6 +19,7 @@ type Listing = {
   isAvailable?: boolean;
   imageUrl?: string | null;
   createdAt?: string;
+  approvalStatus?: "pending" | "approved" | "rejected";
 };
 
 export default function MyListingsScreen() {
@@ -70,6 +71,7 @@ export default function MyListingsScreen() {
       rentalRate,
       isAvailable,
       createdAt,
+      approvalStatus,
       "imageUrl": images[0].asset->url
     }`;
 
@@ -198,6 +200,18 @@ export default function MyListingsScreen() {
               const isSell = it.listingType === "sell";
               const price = isSell ? it.price : it.rentalRate?.amount;
               const suffix = isSell ? "" : `/${it.rentalRate?.duration || ""}`;
+              const approvalLabel =
+                it.approvalStatus === "approved"
+                  ? "Approved"
+                  : it.approvalStatus === "rejected"
+                    ? "Rejected"
+                    : "Pending review";
+              const approvalColor =
+                it.approvalStatus === "approved"
+                  ? colors.success
+                  : it.approvalStatus === "rejected"
+                    ? colors.danger
+                    : colors.textSecondary;
               return (
                 <View
                   key={it._id}
@@ -258,6 +272,9 @@ export default function MyListingsScreen() {
                       ]}
                     >
                       {it.isAvailable ? "Available" : "Unavailable"}
+                    </Text>
+                    <Text style={[styles.meta, { color: approvalColor }]}>
+                      {approvalLabel}
                     </Text>
                   </TouchableOpacity>
 

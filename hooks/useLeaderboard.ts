@@ -70,7 +70,7 @@ export function useLeaderboard(collegeId?: string) {
             // Removed 7-day threshold per user request to show all-time accurate listing numbers
 
             // National Query
-            const nationalQuery = `*[_type == "productListing"] {
+            const nationalQuery = `*[_type == "productListing" && isAvailable == true && (!defined(approvalStatus) || approvalStatus == "approved")] {
                 price,
                 listingType,
                 title,
@@ -93,7 +93,7 @@ export function useLeaderboard(collegeId?: string) {
 
             // College Query
             if (collegeId) {
-                const collegeQuery = `*[_type == "productListing" && seller->college._ref == "${collegeId}"] {
+                const collegeQuery = `*[_type == "productListing" && seller->college._ref == "${collegeId}" && isAvailable == true && (!defined(approvalStatus) || approvalStatus == "approved")] {
                     price,
                     listingType,
                     title,

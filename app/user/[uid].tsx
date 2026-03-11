@@ -36,7 +36,7 @@ export default function PublicProfileScreen() {
         setProfile(p);
 
         // 2. Fetch User Stats (Approved + specific UID)
-        const query = `*[_type == "productListing" && seller->uid == $uid] {
+        const query = `*[_type == "productListing" && seller->uid == $uid && isAvailable == true && (!defined(approvalStatus) || approvalStatus == "approved")] {
                     price,
                     listingType
                 }`;
@@ -61,7 +61,7 @@ export default function PublicProfileScreen() {
         });
 
         // 3. Fetch recent listings to display
-        const listingQuery = `*[_type == "productListing" && seller->uid == $uid && isAvailable == true] | order(_createdAt desc)[0...10] {
+        const listingQuery = `*[_type == "productListing" && seller->uid == $uid && isAvailable == true && (!defined(approvalStatus) || approvalStatus == "approved")] | order(_createdAt desc)[0...10] {
                     _id,
                     title,
                     price,
