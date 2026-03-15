@@ -1,14 +1,11 @@
 // app/(tabs)/_layout.tsx
 import { HapticTab } from '@/components/haptic-tab';
 import { TabBarIcon } from '@/components/navigation/TabBarIcon';
-import { PhonePromptDialog } from '@/components/PhonePromptDialog';
 import { type IconSymbolName } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { getUserProfile } from '@/lib/sanity';
 import { Tabs } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
 export default function TabLayout() {
@@ -18,25 +15,6 @@ export default function TabLayout() {
   const { user } = useAuth();
   const isLargeScreen = width >= 768;
   const tabBarRadius = isLargeScreen ? 28 : 24;
-
-  const [showPhonePrompt, setShowPhonePrompt] = useState(false);
-
-  useEffect(() => {
-    async function checkPhonePrompt() {
-      if (user?.uid) {
-        try {
-          const profile = await getUserProfile(user.uid);
-          if (profile && !profile.phone) {
-            // Delay to prevent flashing during initial load
-            setTimeout(() => setShowPhonePrompt(true), 1500);
-          }
-        } catch (err) {
-          console.error("Failed to check user profile for phone prompt:", err);
-        }
-      }
-    }
-    checkPhonePrompt();
-  }, [user]);
 
   const cartCount = (cart.items || []).reduce((sum, it) => sum + Number(it.quantity || 1), 0);
 
@@ -150,12 +128,6 @@ export default function TabLayout() {
           }}
         />
       </Tabs>
-
-      <PhonePromptDialog
-        visible={showPhonePrompt}
-        onDismiss={() => setShowPhonePrompt(false)}
-        onSuccess={() => setShowPhonePrompt(false)}
-      />
     </View>
   );
 }

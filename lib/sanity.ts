@@ -46,6 +46,7 @@ const builder = imageUrlBuilder(sanityClient);
 export function urlFor(source: any) {
   return builder.image(source);
 }
+export const imageUrlFor = urlFor;
 
 // Helper to get optimized image URL with width/height
 export function getImageUrl(source: any, width?: number, height?: number) {

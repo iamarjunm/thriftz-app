@@ -125,11 +125,8 @@ export function useMiniStoreProductReviews(productId?: string) {
     try {
       // First, try to fetch from Sanity (primary source)
       try {
-        console.log('Fetching reviews from Sanity for product:', productId);
         const sanityQuery = `*[_type == "miniStoreProductReview" && product._ref == "${productId}" && isApproved == true] | order(_createdAt desc) [0...50]`;
         const sanityReviews = await sanityClient.fetch(sanityQuery);
-
-        console.log('Sanity reviews fetched:', sanityReviews);
 
         if (sanityReviews && sanityReviews.length > 0) {
           // Transform Sanity reviews to match our interface
@@ -156,7 +153,6 @@ export function useMiniStoreProductReviews(productId?: string) {
             storeResponse: review.storeResponse,
           }));
 
-          console.log('Transformed reviews:', transformedReviews);
           setReviews(transformedReviews);
 
           // Calculate stats from Sanity reviews
@@ -189,7 +185,6 @@ export function useMiniStoreProductReviews(productId?: string) {
             hasReviews: totalReviews > 0
           };
 
-          console.log('Stats calculated from Sanity:', newStats);
           setStats(newStats);
         }
       } catch (sanityError) {
@@ -199,7 +194,8 @@ export function useMiniStoreProductReviews(productId?: string) {
 
       // Fallback to API if Sanity has no reviews or fails
       if (reviews.length === 0) {
-        console.log('Fallback to API for reviews');
+        // Only log if explicitly needed for debugging
+        // console.log('Fallback to API for reviews');
         const reviewsResponse = await fetch(
           `${API_URL}/reviews?targetId=${productId}&reviewType=product&limit=50`,
           {
@@ -252,9 +248,7 @@ export function useMiniStoreProductReviews(productId?: string) {
     const subscription = sanityClient.listen(
       `*[_type == "miniStoreProductReview" && product._ref == "${productId}" && isApproved == true] | order(_createdAt desc) [0...50]`
     ).subscribe((update: any) => {
-      // We get individual updates, so we should refetch the whole list to keep it simple
-      // or just log the update and rely on the polling
-      console.log('Real-time Sanity update received:', update);
+      // Just re-fetch silently
       fetchReviews();
     });
 
@@ -269,11 +263,8 @@ export function useMiniStoreProductReviews(productId?: string) {
   const refetchImmediately = async () => {
     // Clear cache and fetch immediately from Sanity
     try {
-      console.log('Immediate refetch from Sanity for product:', productId);
       const sanityQuery = `*[_type == "miniStoreProductReview" && product._ref == "${productId}" && isApproved == true] | order(_createdAt desc) [0...50]`;
       const sanityReviews = await sanityClient.fetch(sanityQuery);
-
-      console.log('Sanity reviews fetched immediately:', sanityReviews);
 
       if (sanityReviews && sanityReviews.length > 0) {
         // Transform Sanity reviews to match our interface
@@ -300,7 +291,6 @@ export function useMiniStoreProductReviews(productId?: string) {
           storeResponse: review.storeResponse,
         }));
 
-        console.log('Transformed reviews (immediate):', transformedReviews);
         setReviews(transformedReviews);
 
         // Calculate stats from Sanity reviews
@@ -333,7 +323,6 @@ export function useMiniStoreProductReviews(productId?: string) {
           hasReviews: totalReviews > 0
         };
 
-        console.log('Stats calculated from Sanity (immediate):', newStats);
         setStats(newStats);
       }
     } catch (err) {
@@ -344,8 +333,9 @@ export function useMiniStoreProductReviews(productId?: string) {
   useEffect(() => {
     fetchReviews();
 
-    // Poll for new reviews every 10 seconds (reduced from 30 for better UX)
-    const interval = setInterval(fetchReviews, 10000);
+    // Poll for new reviews every 5 minutes (reduced from 10s to reduce logging/load)
+    // Since we have real-time subscriptions, polling is just a fallback
+    const interval = setInterval(fetchReviews, 300000);
     return () => clearInterval(interval);
   }, [productId]);
 

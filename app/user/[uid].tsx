@@ -1,8 +1,10 @@
 import { ProductCard } from '@/components/buy-lend/ProductCard';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { ReportModal } from '@/components/ReportModal';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCustomAlert } from '@/contexts/CustomAlertContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { getUserProfile, sanityClient } from '@/lib/sanity';
+import { getUserProfile, sanityClient, sanityCreate } from '@/lib/sanity';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -20,11 +22,46 @@ export default function PublicProfileScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const { alert: showAlert } = useCustomAlert();
+  const { user: authUser } = useAuth();
 
   const [profile, setProfile] = useState<any>(null);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
   const [stats, setStats] = useState<UserStats>({ totalListings: 0, keptInCirculation: 0, sellerLevel: 'Starter Seller' });
   const [listings, setListings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const submitReport = async (reason: string, description: string) => {
+    if (!profile) return;
+    
+    try {
+      await sanityCreate('report', {
+        targetType: 'user',
+        targetUser: {
+          _type: 'reference',
+          _ref: profile._id
+        },
+        reporter: authUser ? {
+          uid: authUser.uid,
+          email: authUser.email,
+          displayName: authUser.displayName
+        } : undefined,
+        reason,
+        description,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      });
+      
+      setReportModalVisible(false);
+      showAlert(
+        "Report Submitted",
+        "Thank you for your report. Our moderation team will review this user shortly.",
+        [{ text: "OK" }]
+      );
+    } catch (err) {
+      console.error("Error submitting report:", err);
+      throw err;
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -144,38 +181,10 @@ export default function PublicProfileScreen() {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <TouchableOpacity
-            onPress={() => alert(
-              "Report User",
-              "Are you sure you want to report this user for violating guidelines?",
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: "Report",
-                  style: "destructive",
-                  onPress: () => alert("Reported", "Thank you. This user has been flagged and our moderation team will review their profile.", [{ text: "OK" }])
-                }
-              ]
-            )}
+            onPress={() => setReportModalVisible(true)}
             style={styles.headerIconButton}
           >
             <IconSymbol name="flag.fill" size={20} color={colors.danger} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => alert(
-              "Block User",
-              "Are you sure you want to block this user? You will no longer see their listings or receive messages from them.",
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: "Block",
-                  style: "destructive",
-                  onPress: () => alert("Blocked", "This user has been blocked. Their content will be hidden from your view.", [{ text: "OK" }])
-                }
-              ]
-            )}
-            style={styles.headerIconButton}
-          >
-            <IconSymbol name="nosign" size={20} color={colors.danger} />
           </TouchableOpacity>
         </View>
       </View>
@@ -252,6 +261,13 @@ export default function PublicProfileScreen() {
           </View>
         )}
       </ScrollView>
+
+      <ReportModal
+        visible={reportModalVisible}
+        onClose={() => setReportModalVisible(false)}
+        onSubmit={submitReport}
+        title="Report User"
+      />
     </SafeAreaView>
   );
 }

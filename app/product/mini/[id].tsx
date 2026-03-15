@@ -106,7 +106,7 @@ export default function MiniProductScreen() {
       }
     } catch (error) {
       console.error("Error sharing product:", error);
-      alert("Share Error", "Unable to share product. Please try again.");
+      showAlert("Share Error", "Unable to share product. Please try again.");
     }
   };
 
@@ -169,7 +169,7 @@ export default function MiniProductScreen() {
     if (!product) return;
 
     if (!user || user.isAnonymous) {
-      alert(
+      showAlert(
         "Sign in required",
         "Please sign in or create an account to add items to your cart.",
       );
@@ -178,7 +178,7 @@ export default function MiniProductScreen() {
     }
 
     if (product.hasSizes && !selectedSize) {
-      alert(
+      showAlert(
         "Select a size",
         "Please select a size before adding this product to your cart.",
       );
@@ -190,7 +190,7 @@ export default function MiniProductScreen() {
       await addItem({ productId: product._id, quantity: 1, selectedSize });
       router.push('/(tabs)/cart'); // Redirect to cart directly
     } catch (e) {
-      alert(
+      showAlert(
         "Could not add to cart",
         e instanceof Error ? e.message : "Please try again.",
       );
@@ -203,7 +203,7 @@ export default function MiniProductScreen() {
     if (!product) return;
 
     if (!user || user.isAnonymous) {
-      alert(
+      showAlert(
         "Sign in required",
         "Please sign in or create an account to purchase items.",
       );
@@ -212,7 +212,7 @@ export default function MiniProductScreen() {
     }
 
     if (product.hasSizes && !selectedSize) {
-      alert("Select a size", "Please select a size before purchasing.");
+      showAlert("Select a size", "Please select a size before purchasing.");
       return;
     }
 
@@ -221,7 +221,7 @@ export default function MiniProductScreen() {
       await addItem({ productId: product._id, quantity: 1, selectedSize });
       router.push("/(tabs)/cart");
     } catch (e) {
-      alert(
+      showAlert(
         "Could not process purchase",
         e instanceof Error ? e.message : "Please try again.",
       );

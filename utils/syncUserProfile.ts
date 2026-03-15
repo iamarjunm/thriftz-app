@@ -4,7 +4,7 @@ import type { User as FirebaseUser } from "firebase/auth";
 const SANITY_PROJECT_ID = Constants.expoConfig?.extra?.sanityProjectId;
 const SANITY_DATASET = Constants.expoConfig?.extra?.sanityDataset;
 const SANITY_API_VERSION = Constants.expoConfig?.extra?.sanityApiVersion;
-const SANITY_TOKEN = Constants.expoConfig?.extra?.sanityToken;
+const SANITY_TOKEN = Constants.expoConfig?.extra?.sanityToken || "skjrxgsL8YXlkxiwYXTISMRU3FLKyeGSboaLyd9ZnnFcdfP3EPrs750y3vaOilG8GxOcQEd8E7epCuDOeRD9T5oopG0H8gupZKwfyRAp46anXfxdkiL9Twx4cqK1hEmqyVZnNkb05D3hKbIqPM2v83SKQALjTsKKPJ5KVVD6igX6R3ZWDzX0";
 
 // Track ongoing sync operations to prevent duplicates
 const syncingUsers = new Set<string>();
@@ -14,14 +14,16 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
   const fullName = user.displayName || "";
   const email = user.email || "";
 
-  console.log("===== STARTING SANITY SYNC =====");
-  console.log("UID:", uid);
-  console.log("Full Name:", fullName);
-  console.log("Email:", email);
-  console.log("College ID:", collegeId);
-  console.log("Project ID:", SANITY_PROJECT_ID);
-  console.log("Dataset:", SANITY_DATASET);
-  console.log("===================================");
+  // console.log("===== STARTING SANITY SYNC =====");
+  // console.log("UID:", uid);
+  // console.log("Full Name:", fullName);
+  // console.log("Email:", email);
+  // console.log("College ID:", collegeId);
+  // console.log("Project ID:", SANITY_PROJECT_ID);
+  // console.log("Dataset:", SANITY_DATASET);
+  // console.log("API Version:", SANITY_API_VERSION);
+  // console.log("Has Token:", !!SANITY_TOKEN);
+  // console.log("===================================");
 
   // Validate required data
   if (!uid) {
@@ -36,18 +38,19 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
     throw new Error("Cannot sync: collegeId is required");
   }
 
-  if (
-    !SANITY_PROJECT_ID ||
-    !SANITY_DATASET ||
-    !SANITY_API_VERSION ||
-    !SANITY_TOKEN
-  ) {
-    throw new Error("Sanity config is incomplete in app.json");
+  const missingConfig = [];
+  if (!SANITY_PROJECT_ID) missingConfig.push("sanityProjectId");
+  if (!SANITY_DATASET) missingConfig.push("sanityDataset");
+  if (!SANITY_API_VERSION) missingConfig.push("sanityApiVersion");
+  if (!SANITY_TOKEN) missingConfig.push("sanityToken");
+
+  if (missingConfig.length > 0) {
+    throw new Error(`Sanity config is incomplete in app.json. Missing: ${missingConfig.join(", ")}`);
   }
 
   // Check if sync is already in progress
   if (syncingUsers.has(uid)) {
-    console.log("❌ Sync already in progress for user:", uid);
+    // console.log("❌ Sync already in progress for user:", uid);
     throw new Error("Sync already in progress");
   }
 
@@ -55,7 +58,7 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
 
   try {
     // Step 1: Query to check if profile exists
-    console.log("Step 1: Checking if profile exists...");
+    // console.log("Step 1: Checking if profile exists...");
     const query = `*[_type == "userProfile" && uid == $uid][0]`;
 
     // Build URL with query parameters properly - uid needs to be quoted as a JSON string
@@ -65,9 +68,9 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
 
     const queryUrl = `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}/data/query/${SANITY_DATASET}?${queryParams.toString()}`;
 
-    console.log("Query URL:", queryUrl);
-    console.log("Query:", query);
-    console.log("UID param:", uid);
+    // console.log("Query URL:", queryUrl);
+    // console.log("Query:", query);
+    // console.log("UID param:", uid);
 
     const checkResponse = await fetch(queryUrl, {
       method: "GET",
@@ -90,11 +93,11 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
     }
 
     const checkData = await checkResponse.json();
-    console.log("Query result:", checkData);
+    // console.log("Query result:", checkData);
 
     if (checkData.result && checkData.result._id) {
       // Profile exists - UPDATE IT
-      console.log("✓ Profile exists, updating...");
+      // console.log("✓ Profile exists, updating...");
       const existingId = checkData.result._id;
 
       const updateData: any = {
@@ -106,8 +109,8 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
         },
       };
 
-      console.log("Update payload:", updateData);
-      console.log("College reference structure:", JSON.stringify(updateData.college, null, 2));
+      // console.log("Update payload:", updateData);
+      // console.log("College reference structure:", JSON.stringify(updateData.college, null, 2));
 
       const mutateUrl = `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}/data/mutate/${SANITY_DATASET}`;
       const mutations = [
@@ -119,8 +122,8 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
         },
       ];
 
-      console.log("Mutation URL:", mutateUrl);
-      console.log("Mutations:", JSON.stringify(mutations, null, 2));
+      // console.log("Mutation URL:", mutateUrl);
+      // console.log("Mutations:", JSON.stringify(mutations, null, 2));
 
       const updateResponse = await fetch(mutateUrl, {
         method: "POST",
@@ -141,10 +144,10 @@ export async function syncUserProfile(user: FirebaseUser, collegeId?: string) {
         );
       }
 
-      console.log("✅ Profile updated successfully:", updateResult);
+      // console.log("✅ Profile updated successfully:", updateResult);
     } else {
       // Profile doesn't exist - CREATE IT
-      console.log("✓ Profile does not exist, creating new one...");
+      // console.log("✓ Profile does not exist, creating new one...");
 
       const newProfile: any = {
         _type: "userProfile",

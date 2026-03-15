@@ -2,7 +2,9 @@ import adContent from "./adContent";
 import adPosition from "./adPosition";
 import cancelledOrder from "./cancelledOrder";
 import college from "./college";
+import collegeRequest from "./collegeRequest";
 import contactForm from "./contactForm";
+import report from "./report";
 import discountCode from "./discountCode";
 import eventsOffers from "./eventsOffers";
 import financeTransaction from "./financeTransaction";
@@ -67,4 +69,5 @@ export const schemaTypes = [
   reward,
   collegeRequest,
   cancelledOrder,
+  report,
 ]

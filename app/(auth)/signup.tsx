@@ -89,7 +89,8 @@ export default function SignupScreen() {
   useEffect(() => {
     const fetchColleges = async () => {
       try {
-        const query = `*[_type == "college" && isActive == true] {
+        // Include colleges that are explicitly active OR where isActive is not set (backwards compatibility)
+        const query = `*[_type == "college" && (isActive == true || !defined(isActive))]{
           _id,
           name,
           emailDomain,
@@ -242,13 +243,8 @@ export default function SignupScreen() {
         phone || undefined,
       );
 
-      console.log("✅ Signup completed successfully, redirecting to login...");
-      showAlert("Account Created", "Your account has been created successfully. Please login with your new credentials.", [
-        {
-          text: "Login",
-          onPress: () => router.replace("/(auth)/login"),
-        },
-      ]);
+      console.log("✅ Signup completed successfully!");
+      // Automatic redirection will happen via AuthContext state change logic in _layout.tsx
     } catch (error) {
       console.error("❌ Signup error caught:", error);
       const errorMessage =

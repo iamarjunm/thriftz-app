@@ -42,10 +42,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Listen to Firebase auth state changes
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      // If a signup is in progress, do not update state yet.
+      // The signUp function will manually handle state updates once Sanity sync is complete.
       if (isSigningUpGlobal) {
-        console.log("Ignoring auth state change during signup.");
         return;
       }
+
       setUser(firebaseUser);
       setLoading(false);
 
@@ -72,16 +74,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           // Only show prompt if user doesn't have a phone number
           if (profile && !profile.phone) {
-            // Check if we've already shown the prompt for this user (using localStorage)
+            // Check if we've already shown the prompt for this user (using AsyncStorage)
             const promptShownKey = `phone_prompt_shown_${firebaseUser.uid}`;
-            const hasBeenShown = localStorage.getItem(promptShownKey);
+            const hasBeenShown = await AsyncStorage.getItem(promptShownKey);
 
             if (!hasBeenShown) {
               // Show phone prompt after a short delay to allow app to load
-              setTimeout(() => {
+              setTimeout(async () => {
                 setShowPhonePrompt(true);
                 // Mark that we've shown the prompt for this user
-                localStorage.setItem(promptShownKey, "true");
+                await AsyncStorage.setItem(promptShownKey, "true");
               }, 2000);
             }
           }
@@ -158,21 +160,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // This ensures the user profile is created in Sanity before app navigates
       console.log("Starting Sanity sync...");
       await syncUserProfile(firebaseUser, collegeId);
-      console.log(
-        "User profile synced successfully to Sanity:",
-        firebaseUser.uid,
-      );
+      console.log("User profile synced successfully to Sanity:", firebaseUser.uid);
 
       await AsyncStorage.removeItem("pendingCollegeId");
 
-      // Sign out immediately so they must log in manually
-      await firebaseSignOut(auth);
-      console.log("Automatically signed out after signup.");
+      // Explicitly set the user after successful Sanity sync
+      // This is required because we blocked the auth listener during signup (isSigningUpGlobal)
+      // to prevent the app from loading before the Sanity profile is ready.
+      setUser(firebaseUser);
+      setLoading(false);
+
+      // New users won't have a phone number, so trigger the prompt after a delay
+      setTimeout(() => setShowPhonePrompt(true), 2000);
+      
     } catch (error: any) {
       console.error("❌ Signup failed:", error.message);
+      
+      // Rollback: Force signout if sync failed so we don't leave the app with a broken user session (no sanity profile)
+      try {
+        await firebaseSignOut(auth);
+        setUser(null);
+      } catch (e) {
+        console.error("Failed to rollback signup:", e);
+      }
+
       throw new Error(error.message || "Failed to sign up");
     } finally {
       isSigningUpGlobal = false;
+      // If successful, we manually updated state. If failed, we rolled back.
     }
   };
 

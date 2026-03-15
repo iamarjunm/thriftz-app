@@ -7,25 +7,33 @@ import { getImageUrl } from "@/lib/sanity";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-    Dimensions,
-    FlatList,
-    Image,
-    SafeAreaView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Dimensions,
+  FlatList,
+  Image,
+  RefreshControl,
+  SafeAreaView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+type ViewMode = "grid" | "list";
 
 export default function BuyLendSearchScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string }>();
   const { colors, isDark } = useTheme();
-  const { products: marketplaceProducts, loading } = useProductListings();
+  const insets = useSafeAreaInsets();
+  const { products: marketplaceProducts, loading, refetch } = useProductListings();
   const [searchQuery, setSearchQuery] = useState(params.q || "");
   const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [refreshing, setRefreshing] = useState(false);
+  const [showSortMenu, setShowSortMenu] = useState(false);
   const [filters, setFilters] = useState<FilterOptions>({
     sortBy: "recent",
     categories: [],
@@ -37,14 +45,13 @@ export default function BuyLendSearchScreen() {
     location: [],
   });
 
-  // Get screen dimensions for responsive design
   const { width: screenWidth } = Dimensions.get("window");
 
   // Apply all filters and search
   const filteredProducts = useMemo(() => {
     let results = [...marketplaceProducts];
 
-    // Search filter with keyword support
+    // Search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       results = results.filter(
@@ -53,27 +60,28 @@ export default function BuyLendSearchScreen() {
           (product.description &&
             product.description.toLowerCase().includes(query)) ||
           product.category.toLowerCase().includes(query) ||
-          (product.tags && product.tags.some(tag => tag.toLowerCase().includes(query))) ||
+          (product.tags &&
+            product.tags.some((tag) => tag.toLowerCase().includes(query))) ||
           (product.seller?.fullName &&
-            product.seller.fullName.toLowerCase().includes(query)),
+            product.seller.fullName.toLowerCase().includes(query))
       );
     }
 
-    // Type filter (sell/lend)
+    // Type filter
     if (filters.type !== "all") {
       results = results.filter(
-        (product) => product.listingType === filters.type,
+        (product) => product.listingType === filters.type
       );
     }
 
     // Category filter
     if (filters.categories.length > 0) {
       results = results.filter((product) =>
-        filters.categories.includes(product.category),
+        filters.categories.includes(product.category)
       );
     }
 
-    // Price range filter (for sale items)
+    // Price range filter
     if (filters.priceRange.min || filters.priceRange.max) {
       results = results.filter((product) => {
         if (product.listingType !== "sell") return true;
@@ -83,7 +91,7 @@ export default function BuyLendSearchScreen() {
       });
     }
 
-    // Rental price range filter (for rent items)
+    // Rental price range filter
     if (filters.rentalPriceRange.min || filters.rentalPriceRange.max) {
       results = results.filter((product) => {
         if (product.listingType !== "lend") return true;
@@ -99,15 +107,9 @@ export default function BuyLendSearchScreen() {
     // Condition filter
     if (filters.condition.length > 0) {
       results = results.filter((product) =>
-        filters.condition.includes(product.condition),
+        filters.condition.includes(product.condition)
       );
     }
-
-    // Negotiable filter - temporarily disabled due to missing property
-    // if (filters.negotiable !== 'all') {
-    //   const isNegotiable = filters.negotiable === 'yes';
-    //   results = results.filter(product => (product.isNegotiable || false) === isNegotiable);
-    // }
 
     // Location filter
     if (filters.location.length > 0) {
@@ -124,18 +126,26 @@ export default function BuyLendSearchScreen() {
       case "price-low":
         results.sort((a, b) => {
           const priceA =
-            a.listingType === "sell" ? a.price || 0 : a.rentalRate?.amount || 0;
+            a.listingType === "sell"
+              ? a.price || 0
+              : a.rentalRate?.amount || 0;
           const priceB =
-            b.listingType === "sell" ? b.price || 0 : b.rentalRate?.amount || 0;
+            b.listingType === "sell"
+              ? b.price || 0
+              : b.rentalRate?.amount || 0;
           return priceA - priceB;
         });
         break;
       case "price-high":
         results.sort((a, b) => {
           const priceA =
-            a.listingType === "sell" ? a.price || 0 : a.rentalRate?.amount || 0;
+            a.listingType === "sell"
+              ? a.price || 0
+              : a.rentalRate?.amount || 0;
           const priceB =
-            b.listingType === "sell" ? b.price || 0 : b.rentalRate?.amount || 0;
+            b.listingType === "sell"
+              ? b.price || 0
+              : b.rentalRate?.amount || 0;
           return priceB - priceA;
         });
         break;
@@ -147,7 +157,7 @@ export default function BuyLendSearchScreen() {
         results.sort(
           (a, b) =>
             new Date(b._createdAt || 0).getTime() -
-            new Date(a._createdAt || 0).getTime(),
+            new Date(a._createdAt || 0).getTime()
         );
         break;
     }
@@ -168,6 +178,12 @@ export default function BuyLendSearchScreen() {
     return count;
   }, [filters]);
 
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
+
   const handleApplyFilters = (newFilters: FilterOptions) => {
     setFilters(newFilters);
   };
@@ -179,10 +195,17 @@ export default function BuyLendSearchScreen() {
     });
   };
 
-  const renderProduct = ({ item }: { item: any }) => {
+  const sortOptions = [
+    { label: "Newest First", value: "recent", icon: "clock.fill" },
+    { label: "Price: Low to High", value: "price-low", icon: "arrow.up" },
+    { label: "Price: High to Low", value: "price-high", icon: "arrow.down" },
+    { label: "Name (A-Z)", value: "name", icon: "textformat" },
+  ];
+
+  const renderProductGrid = ({ item }: { item: any }) => {
     const imageUrl =
       item.images && item.images.length > 0
-        ? getImageUrl(item.images[0], 200, 200)
+        ? getImageUrl(item.images[0], 400, 400)
         : null;
     const displayPrice =
       item.listingType === "sell"
@@ -195,25 +218,32 @@ export default function BuyLendSearchScreen() {
 
     return (
       <TouchableOpacity
-        style={styles.productItem}
+        style={[
+          styles.gridProductCard,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            width: (screenWidth - 48) / 2,
+          },
+        ]}
         onPress={() => handleProductPress(item)}
         activeOpacity={0.7}
       >
-        <View style={styles.productImage}>
+        <View style={styles.gridImageContainer}>
           {imageUrl ? (
             <Image
               source={{ uri: imageUrl }}
-              style={styles.productImageContent}
+              style={styles.gridProductImage}
               resizeMode="cover"
             />
           ) : (
             <View
               style={[
-                styles.productImagePlaceholder,
+                styles.gridImagePlaceholder,
                 { backgroundColor: colors.neutral },
               ]}
             >
-              <IconSymbol name="bag.fill" size={24} color={colors.border} />
+              <IconSymbol name="bag.fill" size={32} color={colors.textSecondary} />
             </View>
           )}
           <View
@@ -221,7 +251,7 @@ export default function BuyLendSearchScreen() {
               styles.typeBadge,
               {
                 backgroundColor:
-                  item.listingType === "sell" ? colors.tint : "#3B82F6",
+                  item.listingType === "sell" ? "#10B981" : "#3B82F6",
               },
             ]}
           >
@@ -230,40 +260,139 @@ export default function BuyLendSearchScreen() {
             </Text>
           </View>
         </View>
-        <View style={styles.productInfo}>
+        <View style={styles.gridProductInfo}>
           <Text
-            style={[styles.productTitle, { color: colors.text }]}
+            style={[styles.gridProductTitle, { color: colors.text }]}
             numberOfLines={2}
           >
             {item.title}
           </Text>
-          <View style={styles.productMeta}>
-            <Text style={[styles.productPrice, { color: colors.tint }]}>
+          <View style={styles.gridPriceRow}>
+            <Text style={[styles.gridProductPrice, { color: colors.tint }]}>
               ₹{displayPrice.toLocaleString("en-IN")}
+            </Text>
+            {priceLabel && (
+              <Text
+                style={[styles.gridPriceLabel, { color: colors.textSecondary }]}
+              >
+                {priceLabel}
+              </Text>
+            )}
+          </View>
+          {item.category && (
+            <Text
+              style={[styles.gridProductCategory, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
+              {item.category.charAt(0).toUpperCase() + item.category.slice(1)}
+            </Text>
+          )}
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  const renderProductList = ({ item }: { item: any }) => {
+    const imageUrl =
+      item.images && item.images.length > 0
+        ? getImageUrl(item.images[0], 300, 300)
+        : null;
+    const displayPrice =
+      item.listingType === "sell"
+        ? item.price || 0
+        : item.rentalRate?.amount || 0;
+    const priceLabel =
+      item.listingType === "sell"
+        ? ""
+        : `/${item.rentalRate?.duration || "day"}`;
+
+    return (
+      <TouchableOpacity
+        style={[
+          styles.listProductCard,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+        onPress={() => handleProductPress(item)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.listImageContainer}>
+          {imageUrl ? (
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.listProductImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={[
+                styles.listImagePlaceholder,
+                { backgroundColor: colors.neutral },
+              ]}
+            >
+              <IconSymbol name="bag.fill" size={32} color={colors.textSecondary} />
+            </View>
+          )}
+          <View
+            style={[
+              styles.typeBadge,
+              {
+                backgroundColor:
+                  item.listingType === "sell" ? "#10B981" : "#3B82F6",
+              },
+            ]}
+          >
+            <Text style={styles.typeBadgeText}>
+              {item.listingType === "sell" ? "SELL" : "RENT"}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.listProductInfo}>
+          <View style={styles.listProductHeader}>
+            <View style={styles.listTitleSection}>
+              <Text
+                style={[styles.listProductTitle, { color: colors.text }]}
+                numberOfLines={2}
+              >
+                {item.title}
+              </Text>
+              {item.category && (
+                <Text
+                  style={[
+                    styles.listProductCategory,
+                    { color: colors.textSecondary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.category.charAt(0).toUpperCase() + item.category.slice(1)}
+                </Text>
+              )}
+            </View>
+          </View>
+          <View style={styles.listProductFooter}>
+            <View style={styles.listPriceSection}>
+              <Text style={[styles.listProductPrice, { color: colors.tint }]}>
+                ₹{displayPrice.toLocaleString("en-IN")}
+              </Text>
               {priceLabel && (
                 <Text
-                  style={[styles.priceLabel, { color: colors.textSecondary }]}
+                  style={[styles.listPriceLabel, { color: colors.textSecondary }]}
                 >
                   {priceLabel}
                 </Text>
               )}
+            </View>
+            <Text
+              style={[styles.listSellerName, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
+              {item.isAnonymous
+                ? item.anonymousName || "Anonymous"
+                : item.seller?.fullName || "Unknown User"}
             </Text>
-            {item.category && (
-              <Text
-                style={[
-                  styles.productCategory,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {item.category.charAt(0).toUpperCase() + item.category.slice(1)}
-              </Text>
-            )}
           </View>
-          <Text style={[styles.sellerName, { color: colors.textSecondary }]}>
-            {item.isAnonymous
-              ? item.anonymousName || "Anonymous"
-              : item.seller?.fullName || "Unknown User"}
-          </Text>
         </View>
       </TouchableOpacity>
     );
@@ -275,64 +404,180 @@ export default function BuyLendSearchScreen() {
     >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-      {/* Header with back button and title */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <IconSymbol name="chevron.left" size={22} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>
-          Marketplace Search
-        </Text>
-      </View>
-
-      {/* Search Input */}
-      <View style={styles.searchSection}>
-        <View
-          style={[
-            styles.searchInputContainer,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <IconSymbol
-            name="magnifyingglass"
-            size={18}
-            color={colors.textSecondary}
-          />
-          <TextInput
-            style={[styles.searchInput, { color: colors.text }]}
-            placeholder="Search marketplace..."
-            placeholderTextColor={colors.textSecondary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoFocus={true}
-          />
-        </View>
-      </View>
-
-      {/* Filter Button */}
+      {/* Modern Header */}
       <View
         style={[
-          styles.filterSection,
-          { backgroundColor: colors.card, borderBottomColor: colors.border },
+          styles.header,
+          {
+            backgroundColor: colors.card,
+            paddingTop: insets.top + 8,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <View style={styles.headerTop}>
+          <TouchableOpacity
+            style={[
+              styles.headerButton,
+              { backgroundColor: isDark ? colors.neutral : "#f5f5f5" },
+            ]}
+            onPress={() => router.back()}
+          >
+            <IconSymbol name="chevron.left" size={20} color={colors.text} />
+          </TouchableOpacity>
+
+          <View style={styles.headerTitleContainer}>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>
+              Marketplace
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+              {filteredProducts.length} {filteredProducts.length === 1 ? "item" : "items"}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.headerButton,
+              { backgroundColor: isDark ? colors.neutral : "#f5f5f5" },
+            ]}
+            onPress={() => setShowSortMenu(!showSortMenu)}
+          >
+            <IconSymbol name="chevron.up" size={18} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Search Bar */}
+        <View style={styles.searchContainer}>
+          <View
+            style={[
+              styles.searchBar,
+              {
+                backgroundColor: isDark ? colors.neutral : "#f8f8f8",
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <IconSymbol
+              name="magnifyingglass"
+              size={18}
+              color={colors.textSecondary}
+            />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder="Search products, sellers, categories..."
+              placeholderTextColor={colors.textSecondary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity
+                onPress={() => setSearchQuery("")}
+                style={styles.clearButton}
+              >
+                <IconSymbol
+                  name="xmark"
+                  size={18}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
+        {/* Sort Menu */}
+        {showSortMenu && (
+          <View
+            style={[
+              styles.sortMenu,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                shadowColor: isDark ? "#000" : "#000",
+              },
+            ]}
+          >
+            {sortOptions.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  styles.sortOption,
+                  filters.sortBy === option.value && {
+                    backgroundColor: isDark ? colors.neutral : "#f0f0f0",
+                  },
+                ]}
+                onPress={() => {
+                  setFilters({ ...filters, sortBy: option.value as any });
+                  setShowSortMenu(false);
+                }}
+              >
+                <IconSymbol
+                  name={option.icon as any}
+                  size={16}
+                  color={
+                    filters.sortBy === option.value
+                      ? colors.tint
+                      : colors.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.sortOptionText,
+                    {
+                      color:
+                        filters.sortBy === option.value
+                          ? colors.tint
+                          : colors.text,
+                    },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+                {filters.sortBy === option.value && (
+                  <IconSymbol name="checkmark" size={16} color={colors.tint} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* Filter and View Toggle Bar */}
+      <View
+        style={[
+          styles.controlsBar,
+          {
+            backgroundColor: colors.card,
+            borderBottomColor: colors.border,
+          },
         ]}
       >
         <TouchableOpacity
           style={[
             styles.filterButton,
-            { backgroundColor: isDark ? colors.neutral : "#f5f5f5" },
+            {
+              backgroundColor: isDark ? colors.neutral : "#f5f5f5",
+              borderColor: activeFiltersCount > 0 ? colors.tint : colors.border,
+            },
           ]}
           onPress={() => setShowFilters(true)}
         >
           <IconSymbol
             name="line.3.horizontal.decrease"
-            size={24}
-            color={colors.text}
+            size={18}
+            color={activeFiltersCount > 0 ? colors.tint : colors.text}
           />
+          <Text
+            style={[
+              styles.filterButtonText,
+              {
+                color: activeFiltersCount > 0 ? colors.tint : colors.text,
+              },
+            ]}
+          >
+            Filters
+          </Text>
           {activeFiltersCount > 0 && (
             <View
               style={[styles.filterBadge, { backgroundColor: colors.tint }]}
@@ -341,6 +586,44 @@ export default function BuyLendSearchScreen() {
             </View>
           )}
         </TouchableOpacity>
+
+        <View style={styles.viewToggleContainer}>
+          <Text style={[styles.viewToggleLabel, { color: colors.textSecondary }]}>
+            View:
+          </Text>
+          <View style={styles.viewToggleButtons}>
+            <TouchableOpacity
+              style={[
+                styles.viewToggleButton,
+                viewMode === "list" && {
+                  backgroundColor: colors.tint,
+                },
+              ]}
+              onPress={() => setViewMode("list")}
+            >
+              <IconSymbol
+                name="list.bullet"
+                size={16}
+                color={viewMode === "list" ? "#fff" : colors.textSecondary}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.viewToggleButton,
+                viewMode === "grid" && {
+                  backgroundColor: colors.tint,
+                },
+              ]}
+              onPress={() => setViewMode("grid")}
+            >
+              <IconSymbol
+                name="square.grid.2x2.fill"
+                size={16}
+                color={viewMode === "grid" ? "#fff" : colors.textSecondary}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
 
       {/* Active Filters Summary */}
@@ -348,14 +631,16 @@ export default function BuyLendSearchScreen() {
         <View
           style={[
             styles.activeFiltersSummary,
-            { backgroundColor: colors.card, borderBottomColor: colors.border },
+            {
+              backgroundColor: colors.card,
+              borderBottomColor: colors.border,
+            },
           ]}
         >
           <Text
             style={[styles.activeFiltersText, { color: colors.textSecondary }]}
           >
-            {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""}{" "}
-            active
+            {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} active
           </Text>
           <TouchableOpacity
             onPress={() =>
@@ -379,7 +664,7 @@ export default function BuyLendSearchScreen() {
       )}
 
       {/* Results */}
-      {loading ? (
+      {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
           <ThriftzLoader size="large" />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
@@ -387,39 +672,66 @@ export default function BuyLendSearchScreen() {
           </Text>
         </View>
       ) : (
-        <>
-          <View style={styles.resultsHeader}>
-            <Text style={[styles.resultsCount, { color: colors.text }]}>
-              {filteredProducts.length}{" "}
-              {filteredProducts.length === 1 ? "result" : "results"}
-            </Text>
-          </View>
-
-          <FlatList
-            data={filteredProducts}
-            renderItem={renderProduct}
-            keyExtractor={(item) => item._id}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <IconSymbol
-                  name="magnifyingglass"
-                  size={64}
-                  color={colors.textSecondary}
-                />
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                  No products found
-                </Text>
-                <Text
-                  style={[styles.emptyText, { color: colors.textSecondary }]}
+        <FlatList
+          data={filteredProducts}
+          renderItem={viewMode === "grid" ? renderProductGrid : renderProductList}
+          keyExtractor={(item) => item._id}
+          numColumns={viewMode === "grid" ? 2 : 1}
+          key={viewMode}
+          columnWrapperStyle={viewMode === "grid" ? styles.gridRow : undefined}
+          contentContainerStyle={[
+            styles.listContent,
+            viewMode === "grid" && styles.gridContent,
+          ]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.tint}
+              colors={[colors.tint]}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <IconSymbol
+                name="magnifyingglass"
+                size={80}
+                color={isDark ? colors.neutral : "#d1d5db"}
+              />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                No products found
+              </Text>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                {searchQuery || activeFiltersCount > 0
+                  ? "Try adjusting your search or filters"
+                  : "Start exploring the marketplace"}
+              </Text>
+              {(searchQuery || activeFiltersCount > 0) && (
+                <TouchableOpacity
+                  style={[styles.clearFiltersButton, { borderColor: colors.tint }]}
+                  onPress={() => {
+                    setSearchQuery("");
+                    setFilters({
+                      sortBy: "recent",
+                      categories: [],
+                      type: "all",
+                      priceRange: { min: "", max: "" },
+                      rentalPriceRange: { min: "", max: "" },
+                      condition: [],
+                      negotiable: "all",
+                      location: [],
+                    });
+                  }}
                 >
-                  Try adjusting your search or filters
-                </Text>
-              </View>
-            }
-          />
-        </>
+                  <Text style={[styles.clearFiltersButtonText, { color: colors.tint }]}>
+                    Clear All
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          }
+        />
       )}
 
       {/* Filter Modal */}
@@ -437,186 +749,322 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  filterSection: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-  },
   header: {
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  headerTop: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingBottom: 12,
     gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.1)",
   },
-  backButton: {
+  headerButton: {
     width: 40,
     height: 40,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  searchBar: {
+  headerTitleContainer: {
     flex: 1,
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    marginTop: 2,
+    fontWeight: "500",
+  },
+  searchContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
-    backgroundColor: "#1A1A1A",
     borderWidth: 1,
-    borderColor: "rgba(0, 0, 0, 0.3)",
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "500",
-    color: "#FFFFFF",
   },
-  clearText: {
-    fontSize: 20,
-    fontWeight: "300",
-    color: "#A0A0A0",
+  clearButton: {
+    padding: 4,
+  },
+  sortMenu: {
+    marginTop: 8,
+    marginHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: "hidden",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  sortOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  sortOptionText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  controlsBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    gap: 12,
   },
   filterButton: {
-    width: 40,
-    height: 40,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 12,
-    position: "relative",
-    backgroundColor: "#1A1A1A",
+    gap: 8,
+    borderWidth: 1.5,
+  },
+  filterButtonText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   filterBadge: {
-    position: "absolute",
-    top: -2,
-    right: -2,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 4,
-    backgroundColor: "#000",
+    paddingHorizontal: 6,
+    marginLeft: 4,
   },
   filterBadgeText: {
-    color: "#FFFFFF",
+    color: "#fff",
     fontSize: 11,
     fontWeight: "700",
+  },
+  viewToggleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  viewToggleLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  viewToggleButtons: {
+    flexDirection: "row",
+    gap: 6,
+    backgroundColor: "#f5f5f5",
+    borderRadius: 10,
+    padding: 4,
+  },
+  viewToggleButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
   },
   activeFiltersSummary: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.1)",
   },
   activeFiltersText: {
     fontSize: 13,
     fontWeight: "500",
-    color: "#A0A0A0",
   },
   clearFiltersText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#000",
-  },
-  resultsHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-  },
-  resultsCount: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#FFFFFF",
   },
   listContent: {
     paddingHorizontal: 16,
+    paddingTop: 16,
     paddingBottom: 24,
   },
-  row: {
-    gap: 16,
+  gridContent: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
-  productWrapper: {
-    flex: 1,
+  gridRow: {
+    justifyContent: "space-between",
     marginBottom: 16,
-  },
-  productItem: {
-    flexDirection: "row",
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
     gap: 12,
-    marginBottom: 12,
   },
-  productImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
+  // Grid View Styles
+  gridProductCard: {
+    borderRadius: 16,
     overflow: "hidden",
-    position: "relative",
+    borderWidth: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  productImageContent: {
+  gridImageContainer: {
+    width: "100%",
+    aspectRatio: 1,
+    position: "relative",
+    backgroundColor: "#f8f8f8",
+  },
+  gridProductImage: {
     width: "100%",
     height: "100%",
   },
-  productImagePlaceholder: {
+  gridImagePlaceholder: {
     width: "100%",
     height: "100%",
     alignItems: "center",
     justifyContent: "center",
   },
+  gridProductInfo: {
+    padding: 12,
+    gap: 6,
+  },
+  gridProductTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 18,
+  },
+  gridPriceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
+  },
+  gridProductPrice: {
+    fontSize: 16,
+    fontWeight: "800",
+    letterSpacing: -0.4,
+  },
+  gridPriceLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  gridProductCategory: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  // List View Styles
+  listProductCard: {
+    flexDirection: "row",
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+    gap: 12,
+  },
+  listImageContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+    overflow: "hidden",
+    position: "relative",
+    backgroundColor: "#f8f8f8",
+  },
+  listProductImage: {
+    width: "100%",
+    height: "100%",
+  },
+  listImagePlaceholder: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listProductInfo: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  listProductHeader: {
+    marginBottom: 8,
+  },
+  listTitleSection: {
+    gap: 4,
+  },
+  listProductTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    lineHeight: 20,
+  },
+  listProductCategory: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  listProductFooter: {
+    gap: 6,
+  },
+  listPriceSection: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+  },
+  listProductPrice: {
+    fontSize: 18,
+    fontWeight: "800",
+    letterSpacing: -0.4,
+  },
+  listPriceLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  listSellerName: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
   typeBadge: {
     position: "absolute",
-    top: 4,
-    right: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    top: 8,
+    right: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
   typeBadgeText: {
     color: "#fff",
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.5,
-  },
-  productInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  productTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 18,
-  },
-  productMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  productPrice: {
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  priceLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  productCategory: {
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  sellerName: {
-    fontSize: 12,
-    fontWeight: "500",
   },
   loadingContainer: {
     flex: 1,
@@ -627,41 +1075,34 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 14,
+    fontWeight: "500",
   },
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 120,
-    paddingHorizontal: 40,
+    paddingVertical: 100,
+    paddingHorizontal: 32,
   },
   emptyTitle: {
-    fontSize: 22,
-    fontWeight: "700",
+    fontSize: 24,
+    fontWeight: "800",
     marginTop: 24,
-    marginBottom: 12,
-    color: "#FFFFFF",
+    marginBottom: 8,
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: 15,
     textAlign: "center",
-    color: "#A0A0A0",
+    lineHeight: 22,
+    marginBottom: 24,
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginLeft: 16,
-  },
-  searchSection: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  searchInputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
+  clearFiltersButton: {
+    paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
-    borderWidth: 1,
-    gap: 12,
+    borderWidth: 1.5,
+  },
+  clearFiltersButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
   },
 });

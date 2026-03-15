@@ -7,7 +7,7 @@ import {
   useProductBySlug,
   useProductListings,
 } from "@/hooks/useProductListings";
-import { getImageUrl } from "@/lib/sanity";
+import { sanityCreate, getImageUrl } from "@/lib/sanity";
 import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -16,6 +16,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { ReportModal } from "@/components/ReportModal";
 
 const CONDITION_MAP = {
   new: { label: "Brand New", color: "#10B981" },
@@ -36,6 +37,7 @@ export default function BuyLendProductScreen() {
 
   const [startingChat, setStartingChat] = useState(false);
   const [imagePreviewVisible, setImagePreviewVisible] = useState(false);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
 
   const { product, loading, error } = useProductBySlug(slug || "");
   const { products: allProducts } = useProductListings();
@@ -70,23 +72,41 @@ export default function BuyLendProductScreen() {
       }
     } catch (error) {
       console.error("Error sharing product:", error);
-      alert("Share Error", "Unable to share product. Please try again.");
+      showAlert("Share Error", "Unable to share product. Please try again.");
     }
   };
 
-  const handleReport = () => {
-    alert(
-      "Report Listing",
-      "Are you sure you want to report this listing for violating our guidelines?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Report",
-          style: "destructive",
-          onPress: () => alert("Reported", "Thank you. This listing has been flagged and our moderation team will review it within 24 hours.", [{ text: "OK" }])
-        }
-      ]
-    );
+  const submitReport = async (reason: string, description: string) => {
+    if (!product) return;
+    
+    try {
+      await sanityCreate('report', {
+        targetType: 'listing',
+        targetListing: {
+          _type: 'reference',
+          _ref: product._id
+        },
+        reporter: authUser ? {
+          uid: authUser.uid,
+          email: authUser.email,
+          displayName: authUser.displayName
+        } : undefined,
+        reason,
+        description,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      });
+      
+      setReportModalVisible(false);
+      showAlert(
+        "Report Submitted",
+        "Thank you for your report. Our moderation team will review this listing shortly.",
+        [{ text: "OK" }]
+      );
+    } catch (err) {
+      console.error("Error submitting report:", err);
+      throw err; // Re-throw to be handled by modal
+    }
   };
 
   const bottomPadding = Math.max(insets.bottom, 18) + 100;
@@ -115,30 +135,30 @@ export default function BuyLendProductScreen() {
     if (!product) return;
 
     if (product.isAnonymous) {
-      alert("Unavailable", "You cannot message anonymous listings.");
+      alert("You cannot message anonymous listings.");
       return;
     }
 
     const sellerUid = product.seller?.uid ? String(product.seller.uid) : "";
     if (!sellerUid) {
-      alert("Unavailable", "Seller account is missing.");
+      alert("Seller account is missing.");
       return;
     }
 
     if (!authUser || authUser.isAnonymous) {
-      alert("Sign in required", "Please sign in to message the seller.");
+      showAlert("Sign in required", "Please sign in to message the seller.");
       router.push("/(auth)/login");
       return;
     }
 
     if (String(authUser.uid) === sellerUid) {
-      alert("Notice", "This is your own listing.");
+      alert("This is your own listing.");
       return;
     }
 
     const base = apiBaseUrl();
     if (!base) {
-      alert("Configuration error", "API URL is missing.");
+      alert("Configuration error: API URL is missing.");
       return;
     }
 
@@ -171,7 +191,7 @@ export default function BuyLendProductScreen() {
         } as any);
       }, 500);
     } catch (e: any) {
-      alert("Chat", e?.message || "Could not start chat");
+      alert(e?.message || "Could not start chat");
     } finally {
       setStartingChat(false);
     }
@@ -303,7 +323,7 @@ export default function BuyLendProductScreen() {
               styles.headerIcon,
               { backgroundColor: isDark ? colors.neutral : "#F3F4F6" },
             ]}
-            onPress={handleReport}
+            onPress={() => setReportModalVisible(true)}
           >
             <IconSymbol name="flag.fill" size={20} color={colors.danger} />
           </TouchableOpacity>
@@ -811,6 +831,16 @@ export default function BuyLendProductScreen() {
           )}
         </View>
       </Modal>
+
+      <ReportModal
+        visible={reportModalVisible}
+        onClose={() => setReportModalVisible(false)}
+        onSubmit={async (reason, description) => {
+          await submitReport(reason, description);
+          setReportModalVisible(false);
+        }}
+        title="Report Listing"
+      />
     </SafeAreaView>
   );
 }
