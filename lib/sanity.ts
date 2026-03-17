@@ -6,7 +6,7 @@ export const sanityClient = createClient({
   projectId: Constants.expoConfig?.extra?.sanityProjectId,
   dataset: Constants.expoConfig?.extra?.sanityDataset,
   apiVersion: Constants.expoConfig?.extra?.sanityApiVersion,
-  useCdn: true, // Use CDN for public fetches
+  useCdn: false, // Must be false for real-time reads (addresses, carts)
 });
 
 // Helper for backend mutations

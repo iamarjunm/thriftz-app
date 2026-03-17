@@ -45,25 +45,37 @@ export function ProductSortBar({
           },
         ]}
       >
-        {/* Dropdown Button */}
+        {/* Label + Dropdown Button */}
+        <Text style={[styles.label, { color: colors.textSecondary }]}>
+          Sort by
+        </Text>
         <TouchableOpacity
           style={[
             styles.dropdownButton,
             {
-              backgroundColor: colors.background,
+              backgroundColor: colors.card,
               borderColor: colors.border,
             },
           ]}
           onPress={() => setDropdownOpen(true)}
+          activeOpacity={0.8}
         >
-          <IconSymbol
-            name={currentSort?.icon || "line.3.horizontal.decrease"}
-            size={14}
-            color={colors.tint}
-          />
-          <Text style={[styles.dropdownButtonText, { color: colors.text }]}>
-            {currentSort?.label || "Sort"}
-          </Text>
+          <View style={styles.dropdownContent}>
+            <IconSymbol
+              name={currentSort?.icon || "line.3.horizontal.decrease"}
+              size={14}
+              color={colors.tint}
+            />
+            <Text
+              style={[
+                styles.dropdownButtonText,
+                { color: colors.text },
+              ]}
+              numberOfLines={1}
+            >
+              {currentSort?.label || "Sort"}
+            </Text>
+          </View>
           <IconSymbol
             name="chevron.down"
             size={12}
@@ -139,19 +151,35 @@ export function ProductSortBar({
 
 const styles = StyleSheet.create({
   sortBar: {
-    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 10,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   dropdownButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
+    justifyContent: "space-between",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
     borderWidth: 1,
-    alignSelf: "flex-start",
+    minWidth: 150,
+  },
+  dropdownContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 1,
   },
   dropdownButtonText: {
     fontSize: 12,

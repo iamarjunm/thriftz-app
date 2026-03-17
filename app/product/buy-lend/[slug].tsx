@@ -1149,13 +1149,13 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   suggestedCard: {
-    width: 160,
+    width: 128,
     borderRadius: 16,
     overflow: "hidden",
   },
   suggestedImage: {
     width: "100%",
-    height: 180,
+    height: 130,
     justifyContent: "center",
     alignItems: "center",
   },

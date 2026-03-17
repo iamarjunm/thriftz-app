@@ -68,7 +68,7 @@ export function ProductCard({ product, onPress, cardWidth }: ProductCardProps) {
         selectedSize: null,
       });
 
-      router.push('/(tabs)/cart'); // Redirect to cart directly
+      alert("Added to Cart", "Item added to your cart successfully.");
     } catch (error) {
       console.error("Error adding to cart:", error);
       alert("Error", "Failed to add item to cart. Please try again.");

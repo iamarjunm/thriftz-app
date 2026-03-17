@@ -1,7 +1,7 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useCustomAlert } from "@/contexts/CustomAlertContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { sanityClient } from "@/lib/sanity";
+import { sanityClient, sanityPatch } from "@/lib/sanity";
 import { ensureUserProfileDocId, getUid } from "@/lib/userProfileUtils";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -87,20 +87,17 @@ export default function AddAddressScreen() {
       const uid = await getUid();
       const docId = await ensureUserProfileDocId(uid);
 
-      await sanityClient
-        .patch(docId)
-        .set({
-          defaultShipping: {
-            customerName: form.customerName.trim(),
-            customerPhone: form.customerPhone.trim(),
-            shippingAddress: form.shippingAddress.trim(),
-            shippingCity: form.shippingCity.trim(),
-            shippingState: form.shippingState.trim(),
-            shippingPincode: form.shippingPincode.trim(),
-            deliveryInstructions: form.deliveryInstructions?.trim() || "",
-          },
-        })
-        .commit();
+      await sanityPatch(docId, {
+        defaultShipping: {
+          customerName: form.customerName.trim(),
+          customerPhone: form.customerPhone.trim(),
+          shippingAddress: form.shippingAddress.trim(),
+          shippingCity: form.shippingCity.trim(),
+          shippingState: form.shippingState.trim(),
+          shippingPincode: form.shippingPincode.trim(),
+          deliveryInstructions: form.deliveryInstructions?.trim() || "",
+        },
+      });
 
       router.back();
     } catch (e: any) {

@@ -188,7 +188,10 @@ export default function MiniProductScreen() {
     setAddingToCart(true);
     try {
       await addItem({ productId: product._id, quantity: 1, selectedSize });
-      router.push('/(tabs)/cart'); // Redirect to cart directly
+      showAlert(
+        "Added to Cart",
+        "Item added to your cart successfully."
+      );
     } catch (e) {
       showAlert(
         "Could not add to cart",
@@ -473,99 +476,6 @@ export default function MiniProductScreen() {
         )}
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Highlights
-          </Text>
-          <View style={styles.highlightGrid}>
-            <View
-              style={[
-                styles.highlightCard,
-                {
-                  backgroundColor: isDark ? colors.neutral : "#F9FAFB",
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <IconSymbol
-                name="checkmark.circle"
-                size={20}
-                color={colors.tint}
-              />
-              <Text style={[styles.highlightLabel, { color: colors.text }]}>
-                Verified Seller
-              </Text>
-              <Text
-                style={[styles.highlightValue, { color: colors.textSecondary }]}
-              >
-                Trusted campus partner
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.highlightCard,
-                {
-                  backgroundColor: isDark ? colors.neutral : "#F9FAFB",
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <IconSymbol name="clock" size={20} color={colors.tint} />
-              <Text style={[styles.highlightLabel, { color: colors.text }]}>
-                Fastest Delivery
-              </Text>
-              <Text
-                style={[styles.highlightValue, { color: colors.textSecondary }]}
-              >
-                Quick campus delivery
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.highlightCard,
-                {
-                  backgroundColor: isDark ? colors.neutral : "#F9FAFB",
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <IconSymbol name="shield.fill" size={20} color={colors.tint} />
-              <Text style={[styles.highlightLabel, { color: colors.text }]}>
-                Quality Assured
-              </Text>
-              <Text
-                style={[styles.highlightValue, { color: colors.textSecondary }]}
-              >
-                Verified by Thriftz
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Quality Assurance Note */}
-        <View
-          style={[
-            styles.qualityNote,
-            {
-              backgroundColor: isDark ? colors.neutral : "#F0F9FF",
-              borderColor: colors.tint + "30",
-            },
-          ]}
-        >
-          <View style={styles.qualityHeader}>
-            <IconSymbol name="checkmark.circle" size={24} color={colors.tint} />
-            <Text style={[styles.qualityTitle, { color: colors.text }]}>
-              Thriftz Quality Guarantee
-            </Text>
-          </View>
-          <Text style={[styles.qualityText, { color: colors.textSecondary }]}>
-            All products sold on Thriftz are verified for quality and
-            authenticity by our team. Every store owner has signed a quality
-            assurance agreement, ensuring you receive genuine, high-quality
-            products.
-          </Text>
-        </View>
-
-        <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -722,6 +632,7 @@ export default function MiniProductScreen() {
                 <View key={item._id} style={styles.productCard}>
                   <ProductCard
                     product={item}
+                    cardWidth={128}
                     onPress={() =>
                       router.push({
                         pathname: "/product/mini/[id]",
@@ -750,6 +661,7 @@ export default function MiniProductScreen() {
                 <View key={item._id} style={styles.productCard}>
                   <ProductCard
                     product={item}
+                    cardWidth={128}
                     onPress={() =>
                       router.push({
                         pathname: "/product/mini/[id]",
@@ -763,33 +675,6 @@ export default function MiniProductScreen() {
           </View>
         )}
 
-        {/* Other products */}
-        {otherProducts.length > 0 && (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Other products you may like
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.productsRow}
-            >
-              {otherProducts.map((item) => (
-                <View key={item._id} style={styles.productCard}>
-                  <ProductCard
-                    product={item}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/product/mini/[id]",
-                        params: { id: item._id },
-                      })
-                    }
-                  />
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-        )}
       </ScrollView>
 
       <View
@@ -1247,7 +1132,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   suggestedCard: {
-    width: 200,
+    width: 128,
   },
   productsRow: {
     gap: 12,
@@ -1255,7 +1140,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   productCard: {
-    width: 200,
+    width: 128,
   },
   sectionHeader: {
     flexDirection: "row",

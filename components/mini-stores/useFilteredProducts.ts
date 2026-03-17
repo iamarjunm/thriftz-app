@@ -8,17 +8,12 @@ export function useFilteredProducts(
   sortBy: SortByType,
 ) {
   return useMemo(() => {
-    console.log(
-      `🔍 Filtering: ${products.length} products, category: ${category}, sortBy: ${sortBy}`,
-    );
 
     // Filter by category
     let filtered =
       category === "all"
         ? products
         : products.filter((p) => p.category === category);
-
-    console.log(`📊 Filtered to ${filtered.length} products`);
 
     // Sort products
     const sorted = [...filtered].sort((a, b) => {
@@ -37,13 +32,11 @@ export function useFilteredProducts(
       // 2. Then apply the selected sort
       switch (sortBy) {
         case "relevance":
-          return (
-            new Date(b._createdAt || 0).getTime() -
-            new Date(a._createdAt || 0).getTime()
-          );
+          // Randomize products for relevance
+          return Math.random() - 0.5;
 
         case "popular":
-          // Use store rating and review count as popularity proxies
+          // Use store rating and stock as well as product specific modifiers
           const scoreA = (a.store?.rating || 0) * 10 + (a.stock > 0 ? 1 : 0);
           const scoreB = (b.store?.rating || 0) * 10 + (b.stock > 0 ? 1 : 0);
           return scoreB - scoreA;

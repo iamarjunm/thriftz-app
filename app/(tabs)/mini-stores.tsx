@@ -1,5 +1,5 @@
-import { CategoryCarousels } from "@/components/mini-stores/CategoryCarousels";
 import { CategoryFilter } from "@/components/mini-stores/CategoryFilter";
+import { ProductGrid } from "@/components/mini-stores/ProductGrid";
 import { ProductSortBar } from "@/components/mini-stores/ProductSortBar";
 import { SortByType } from "@/components/mini-stores/types";
 import { ThriftzLoader } from "@/components/ui/ThriftzLoader";
@@ -10,24 +10,33 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useMiniStoreCategories } from "@/hooks/useMiniStoreCategories";
 import { useMiniStoreProducts } from "@/hooks/useMiniStoreProducts";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    Animated,
-    RefreshControl,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Animated,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function MiniStoresScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ category?: string }>();
   const { colors, isDark } = useTheme();
   const scrollY = useRef(new Animated.Value(0)).current;
   const [selectedCategory, setSelectedCategory] = useState("all");
+
+  useEffect(() => {
+    if (params.category) {
+      setSelectedCategory(params.category);
+    }
+  }, [params.category]);
+
   const [sortBy, setSortBy] = useState<SortByType>("relevance");
   const [isCondensed, setIsCondensed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -71,33 +80,49 @@ export default function MiniStoresScreen() {
     { useNativeDriver: false },
   );
 
-  useEffect(() => {
-    const listenerId = scrollY.addListener(({ value }) => {
-      const shouldCondense = value > 80;
-      setIsCondensed((prev) =>
-        prev === shouldCondense ? prev : shouldCondense,
-      );
-    });
-    return () => {
-      scrollY.removeListener(listenerId);
-    };
-  }, [scrollY]);
-
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={["top"]}
     >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-      <HomeHeader
-        searchPlaceholder="Search mini stores..."
-        onSearchPress={handleSearchPress}
-      />
 
+      {/* Hero header for Mini Stores */}
+      <View
+        style={[
+          styles.headerShell,
+          { borderBottomColor: colors.border, backgroundColor: colors.background },
+        ]}
+      >
+        <HomeHeader
+          searchPlaceholder="Search products"
+          onSearchPress={handleSearchPress}
+        />
+      </View>
+
+      {/* Sticky Category Filter Options */}
+      <View
+        style={[
+          styles.categorySection,
+          {
+            backgroundColor: colors.background,
+            borderBottomColor: colors.border,
+            paddingVertical: isCondensed ? 6 : 12,
+            zIndex: 10,
+          },
+        ]}
+      >
+        <CategoryFilter
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={handleSelectCategory}
+        />
+      </View>
+
+      {/* Main content */}
       <Animated.ScrollView
         style={[styles.content, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[0]} // Keep category filter sticky
         onScroll={onScroll}
         scrollEventThrottle={16}
         refreshControl={
@@ -109,22 +134,14 @@ export default function MiniStoresScreen() {
           />
         }
       >
-      {/* Sticky Category Filter */}
+        {/* Sort + meta bar */}
         <View
           style={[
-            styles.categorySection,
-            {
-              backgroundColor: colors.background,
-              borderBottomColor: colors.border,
-              paddingVertical: isCondensed ? 6 : 12,
-            },
+            styles.sortBarWrapper,
+            { backgroundColor: colors.background, borderBottomColor: colors.border },
           ]}
         >
-          <CategoryFilter
-            categories={categories}
-            selectedCategory={selectedCategory}
-            onSelectCategory={handleSelectCategory}
-          />
+          <ProductSortBar sortBy={sortBy} onSortByChange={setSortBy} />
         </View>
 
         {/* Loading State */}
@@ -164,7 +181,7 @@ export default function MiniStoresScreen() {
           </View>
         )}
 
-        {/* Content */}
+        {/* Empty State */}
         {!loading && !error && sortedProducts.length === 0 && (
           <View style={styles.emptyContainer}>
             <View
@@ -213,26 +230,14 @@ export default function MiniStoresScreen() {
           </View>
         )}
 
+        {/* Unified product grid */}
         {!loading && !error && sortedProducts.length > 0 && (
-          <>
-            {/* Sort Bar - Scrollable */}
-            <View style={[styles.sortBarContainer, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-              <ProductSortBar
-                sortBy={sortBy}
-                onSortByChange={setSortBy}
-              />
-            </View>
-
-            {/* Content spacing */}
-            <View style={styles.contentSpacing} />
-
-            {/* Per-category product carousels */}
-            <CategoryCarousels
+          <View style={styles.gridSection}>
+            <ProductGrid
               products={sortedProducts}
-              selectedCategory={selectedCategory}
               onProductPress={handleProductPress}
             />
-          </>
+          </View>
         )}
 
         {/* Start Your Own Store Section */}
@@ -272,16 +277,22 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
-  contentSpacing: {
-    height: 12,
-  },
-  sortBarContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+  headerShell: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   categorySection: {
     borderBottomWidth: 1,
+  },
+  sortBarWrapper: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   loadingContainer: {
     padding: 50,
@@ -351,6 +362,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: "center",
     lineHeight: 22,
+  },
+  gridSection: {
+    paddingTop: 8,
+    paddingBottom: 8,
   },
   startStoreSection: {
     marginHorizontal: 16,

@@ -4,7 +4,7 @@ import type { MiniStoreProduct } from "@/hooks/useMiniStoreProducts";
 import { getProductSubCategory } from "@/lib/mini-store-utils";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
     ScrollView,
     StyleSheet,
@@ -42,15 +42,9 @@ export function CategoryCarousels({
     const { colors, isDark } = useTheme();
     const router = useRouter();
     const { width } = useWindowDimensions();
-    const [dropdownStates, setDropdownStates] = useState<Record<string, boolean>>({});
 
-    // Keep the same card width as 3-column grid
+    // Keep the same card width as 3-column grid for a tight, ecommerce-style look
     const cardWidth = (width - 54) / 3;
-
-    // Toggle dropdown for a specific category
-    const toggleDropdown = (catId: string) => {
-        setDropdownStates((prev) => ({ ...prev, [catId]: !prev[catId] }));
-    };
 
     // Group products by category and then by sub-category
     const hierarchicalGroups = useMemo(() => {
@@ -92,6 +86,8 @@ export function CategoryCarousels({
             : hierarchicalGroups.filter((g) => g.catId === selectedCategory);
 
     const handleViewAll = (catId: string, subCatName: string) => {
+        // Go to a dedicated product listing screen with this category / sub-category
+        // This keeps the mini-stores tab clean while still giving a full view
         router.push({
             pathname: "/mini-store-search",
             params: {
@@ -159,65 +155,39 @@ export function CategoryCarousels({
                                 </View>
 
                                 <TouchableOpacity
-                                    onPress={() => toggleDropdown(`${catId}-${sub.name}`)}
+                                    onPress={() => handleViewAll(catId, sub.name)}
                                     style={styles.viewAllButton}
                                 >
                                     <Text style={[styles.viewAllText, { color: colors.tint }]}>
                                         View All
                                     </Text>
-                                    <IconSymbol 
-                                        name={dropdownStates[`${catId}-${sub.name}`] ? "chevron.up" : "chevron.down"} 
-                                        size={12} 
-                                        color={colors.tint} 
+                                    <IconSymbol
+                                        name="chevron.right"
+                                        size={12}
+                                        color={colors.tint}
                                     />
                                 </TouchableOpacity>
                             </LinearGradient>
 
-                            {/* Dropdown Grid - Show when dropdown is open */}
-                            {dropdownStates[`${catId}-${sub.name}`] && (
-                                <View style={[styles.dropdownContainer, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                                    <ScrollView
-                                        showsVerticalScrollIndicator={true}
-                                        nestedScrollEnabled={true}
-                                        contentContainerStyle={styles.dropdownGrid}
+                            {/* Clean horizontal product carousel for this sub-category */}
+                            <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={styles.carousel}
+                            >
+                                {sub.products.map((product) => (
+                                    <View
+                                        key={product._id}
+                                        style={[styles.cardWrapper, { width: cardWidth }]}
                                     >
-                                        {sub.products.map((product) => (
-                                            <View
-                                                key={product._id}
-                                                style={[styles.dropdownCardWrapper, { width: cardWidth }]}
-                                            >
-                                                <ProductCard
-                                                    product={product}
-                                                    onPress={() => onProductPress?.(product)}
-                                                    cardWidth={cardWidth}
-                                                />
-                                            </View>
-                                        ))}
-                                    </ScrollView>
-                                </View>
-                            )}
-
-                            {/* Horizontal sub-category scroll (show when dropdown is closed) */}
-                            {!dropdownStates[`${catId}-${sub.name}`] && (
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={styles.carousel}
-                                >
-                                    {sub.products.map((product) => (
-                                        <View
-                                            key={product._id}
-                                            style={[styles.cardWrapper, { width: cardWidth }]}
-                                        >
-                                            <ProductCard
-                                                product={product}
-                                                onPress={() => onProductPress?.(product)}
-                                                cardWidth={cardWidth}
-                                            />
-                                        </View>
-                                    ))}
-                                </ScrollView>
-                            )}
+                                        <ProductCard
+                                            product={product}
+                                            onPress={() => onProductPress?.(product)}
+                                            cardWidth={cardWidth}
+                                        />
+                                    </View>
+                                ))}
+                            </ScrollView>
                         </View>
                     ))}
                 </View>

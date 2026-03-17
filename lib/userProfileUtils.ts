@@ -26,9 +26,9 @@ export async function ensureUserProfileDocId(uid: string): Promise<string> {
     return existing._id;
   }
 
-  // Create new profile if it doesn't exist
-  const created = await sanityClient.create({
-    _type: "userProfile",
+  // Create new profile if it doesn't exist via backend create function
+  const { sanityCreate } = await import('@/lib/sanity');
+  const created = await sanityCreate("userProfile", {
     uid,
     fullName: auth.currentUser?.displayName || "User",
     email: auth.currentUser?.email || "",

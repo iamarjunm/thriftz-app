@@ -40,7 +40,7 @@ async function ensureUserProfileDocId(uid: string) {
   );
   if (existing?._id) return existing._id;
 
-  const created = await sanityCreate({
+  const created = await sanityCreate("userProfile", {
     _type: "userProfile",
     uid,
     fullName: auth.currentUser?.displayName || "User",
@@ -182,13 +182,25 @@ export default function CheckoutScreen() {
     if (!hasItems) throw new Error("Your cart is empty");
     if (total <= 0) throw new Error("Order total must be greater than 0");
 
+    if (Platform.OS === 'web') {
+      throw new Error("Razorpay native checkout is not supported on Web in this app. Please use a native device.");
+    }
+
     const order = await createRazorpayOrder(total);
     const razorpayKey = Constants.expoConfig?.extra?.razorpayKeyId as string;
     if (!razorpayKey) throw new Error("Razorpay key not configured");
 
     try {
-      const RazorpayCheckout = (await import("react-native-razorpay")).default;
-      if (!RazorpayCheckout) throw new Error("Razorpay module not available.");
+      let RazorpayCheckout;
+      try {
+        RazorpayCheckout = require("react-native-razorpay").default;
+      } catch (e) {
+        throw new Error("Razorpay module is not available. Ensure you are using a Development Build (not Expo Go).");
+      }
+      
+      if (!RazorpayCheckout || !RazorpayCheckout.open) {
+        throw new Error("Razorpay module loaded but invalid. Are you in Expo Go instead of a Dev Client?");
+      }
 
       const rawContact = String(address.customerPhone || "");
       const digitsOnly = rawContact.replace(/\D/g, "");
@@ -232,12 +244,13 @@ export default function CheckoutScreen() {
             resolve(data);
           })
           .catch((error: any) => {
-            const reason = error?.error?.reason || error?.reason;
+            console.error("Razorpay Error:", error);
+            const reason = error?.error?.reason || error?.reason || error?.description || "Unknown error";
             if (reason === "payment_cancelled" || error.code === "E_CANCELLED") {
               reject(new Error("Payment cancelled by user"));
               return;
             }
-            reject(new Error(error?.message || "Payment failed"));
+            reject(new Error(error?.message || reason || "Payment failed"));
           });
       });
     } catch (error: any) {
