@@ -4,7 +4,7 @@ import type { User as FirebaseUser } from "firebase/auth";
 const SANITY_PROJECT_ID = Constants.expoConfig?.extra?.sanityProjectId;
 const SANITY_DATASET = Constants.expoConfig?.extra?.sanityDataset;
 const SANITY_API_VERSION = Constants.expoConfig?.extra?.sanityApiVersion;
-const SANITY_TOKEN = Constants.expoConfig?.extra?.sanityToken || "skjrxgsL8YXlkxiwYXTISMRU3FLKyeGSboaLyd9ZnnFcdfP3EPrs750y3vaOilG8GxOcQEd8E7epCuDOeRD9T5oopG0H8gupZKwfyRAp46anXfxdkiL9Twx4cqK1hEmqyVZnNkb05D3hKbIqPM2v83SKQALjTsKKPJ5KVVD6igX6R3ZWDzX0";
+const SANITY_TOKEN = Constants.expoConfig?.extra?.sanityToken;
 
 // Track ongoing sync operations to prevent duplicates
 const syncingUsers = new Set<string>();
