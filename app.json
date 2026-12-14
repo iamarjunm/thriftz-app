@@ -54,29 +54,6 @@
     "experiments": {
       "typedRoutes": true
     },
-    "extra": {
-      "sanityProjectId": "d1luwhf2",
-      "sanityDataset": "production",
-      "sanityApiVersion": "2024-01-01",
-      "sanityToken": "skjrxgsL8YXlkxiwYXTISMRU3FLKyeGSboaLyd9ZnnFcdfP3EPrs750y3vaOilG8GxOcQEd8E7epCuDOeRD9T5oopG0H8gupZKwfyRAp46anXfxdkiL9Twx4cqK1hEmqyVZnNkb05D3hKbIqPM2v83SKQALjTsKKPJ5KVVD6igX6R3ZWDzX0",
-      "apiUrl": "https://mujthriftz.in/api",
-      "firebaseApiKey": "AIzaSyDxI2Y7fiOy7D5qLXfFT4CB0BmRvM_pOf8",
-      "firebaseAuthDomain": "mujthriftz.firebaseapp.com",
-      "firebaseProjectId": "mujthriftz",
-      "firebaseStorageBucket": "mujthriftz.firebasestorage.app",
-      "firebaseMessagingSenderId": "157245187258",
-      "firebaseAppId": "1:157245187258:web:47d0f9de2b16c57a9d8e83",
-      "firebaseMeasurementId": "G-PCY8813Y3Y",
-      "firebaseWebClientId": "157245187258-steklctf8j7edevu88nvromuc8ckhii6.apps.googleusercontent.com",
-      "firebaseAndroidClientId": "PASTE_YOUR_ANDROID_CLIENT_ID_HERE",
-      "firebaseIosClientId": "PASTE_YOUR_IOS_CLIENT_ID_HERE_IF_YOU_HAVE_ONE",
-      "razorpayKeyId": "rzp_live_SA7bzzNDOrG4gw",
-      "razorpayKeySecret": "bTLeH0rnFhdSevo0Rh4oi92h",
-      "router": {},
-      "eas": {
-        "projectId": "3008ea73-172d-41bc-9002-f3ca7fc36845"
-      }
-    },
     "runtimeVersion": {
       "policy": "appVersion"
     }
